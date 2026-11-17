@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SO101 Jog Panel</title>
+<style>
+:root {
+  --bg: #f4f3ef; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a65; --line: #dcdad3;
+  --accent: #2f6fdf; --ok: #2c8a4b; --warn: #b7791f; --bad: #c0392b; --track: #e8e6df; --zone: #d3e2fb;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151514; --panel: #1f1f1d; --ink: #ecebe6; --muted: #9b9a94; --line: #34332f;
+          --accent: #6b9cff; --ok: #4cc06e; --warn: #e0a840; --bad: #ff6b5b; --track: #2b2a27; --zone: #24375a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+main { max-width: 1440px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 18px; margin: 0; }
+.sim { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--warn); color: #000; margin-left: 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: inherit; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.freeze { background: var(--warn); color: #000; border-color: transparent; font-weight: 600; }
+button.release { background: var(--bad); color: #fff; border-color: transparent; font-weight: 600; }
+button.on { background: var(--ok); color: #fff; border-color: transparent; }
+.banner { display: none; padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; font-weight: 600; }
+.banner.fault { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--bad); color: #fff; }
+.banner.frozen { display: block; background: var(--warn); color: #000; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.joint { display: grid; grid-template-columns: 150px 1fr 190px; gap: 12px; align-items: center; padding: 12px; border-bottom: 1px solid var(--line); }
+.joint:last-child { border-bottom: 0; }
+.joint.sel { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+.name { font-weight: 600; }
+.key { color: var(--muted); font-weight: 400; font-size: 12px; }
+.meta { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.big { font-size: 18px; font-weight: 600; }
+.track { position: relative; height: 34px; }
+.track .bar { position: absolute; left: 0; right: 0; top: 14px; height: 6px; background: var(--track); border-radius: 3px; }
+.track .zone { position: absolute; top: 14px; height: 6px; background: var(--zone); border-radius: 3px; }
+.track .present { position: absolute; top: 6px; width: 3px; height: 22px; margin-left: -1px; background: var(--ink); border-radius: 2px; }
+.track input { position: absolute; inset: 0; width: 100%; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
+.track input::-webkit-slider-runnable-track { background: transparent; height: 34px; }
+.track input::-moz-range-track { background: transparent; }
+.track input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+.track input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--panel); }
+.track input:disabled::-webkit-slider-thumb { background: var(--muted); }
+.track input:disabled::-moz-range-thumb { background: var(--muted); }
+.jog { display: flex; gap: 6px; margin-top: 4px; }
+.jog button { padding: 2px 10px; }
+.loadbar { height: 4px; background: var(--track); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.loadbar div { height: 100%; background: var(--ok); width: 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.box { padding: 12px; }
+.box h2 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+#log { font: 12px/1.5 ui-monospace, monospace; max-height: 220px; overflow: auto; white-space: pre-wrap; margin: 0; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+ul { margin: 0; padding-left: 18px; }
+select, input[type=range].speed { vertical-align: middle; }
+.layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: start; }
+.cams { display: grid; gap: 12px; }
+.cam { overflow: hidden; }
+.cam .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.cam img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #000; }
+.cam .err { padding: 24px 12px; color: var(--bad); font-weight: 600; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; text-align: center; }
+.cam [hidden] { display: none; }
+.cam.none { padding: 24px 12px; color: var(--muted); text-align: center; }
+.joint { grid-template-columns: 130px 1fr 170px; }
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } .cams { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } }
+@media (max-width: 720px) {
+  .joint { grid-template-columns: 1fr; }
+  .row2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SO101 left arm, jog panel<span id="sim" class="sim" hidden>SIMULATION</span></h1>
+    <div class="controls">
+      <label>Speed <input class="speed" id="speed" type="range" min="2" max="30" step="1"> <span id="speedv"></span>°/s</label>
+      <label>Step <select id="step"><option>1</option><option selected>5</option><option>10</option></select>°</label>
+      <button class="freeze" id="freeze" title="Space">Freeze (Space)</button>
+      <button class="release" id="releaseAll" title="Shift+Esc">Release all torque</button>
+    </div>
+  </header>
+  <div id="banner" class="banner"></div>
+  <div class="layout">
+    <div class="cams" id="cams"></div>
+    <section class="card" id="joints"></section>
+  </div>
+  <div class="row2">
+    <section class="card box">
+      <h2>How to use</h2>
+      <ul>
+        <li>Click <b>Enable</b> on one joint. It holds where it is, it does not move.</li>
+        <li>Drag the slider, or select a joint with <kbd>1</kbd>–<kbd>6</kbd> and jog with <kbd>←</kbd> <kbd>→</kbd>.</li>
+        <li>Blue zone is the allowed travel. Black tick is the actual position.</li>
+        <li><b>Freeze</b> holds every joint where it is. <b>Release</b> removes torque, so support the arm first.</li>
+        <li>Closing or hiding this tab freezes the arm within about a second.</li>
+        <li>Anything unexpected: pull the 12 V motor power.</li>
+      </ul>
+    </section>
+    <section class="card box">
+      <h2>Event log</h2>
+      <pre id="log"></pre>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null, selected = 0, dragging = null, lastSent = 0, built = false;
+let cpd = 4096 / 360;
+
+async function cmd(body) {
+  try {
+    const r = await fetch('/cmd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); console.warn(j.error); }
+  } catch (e) { console.warn(e); }
+}
+const deg = (j, raw) => ((raw - (j.cal[0] + j.cal[1]) / 2) / cpd);
+const fmt = (v) => (v >= 0 ? '+' : '') + v.toFixed(1) + '°';
+
+function build(joints) {
+  const root = $('joints');
+  root.innerHTML = '';
+  joints.forEach((j, i) => {
+    const row = document.createElement('div');
+    row.className = 'joint'; row.id = 'row' + i;
+    row.innerHTML = `
+      <div>
+        <div class="name">${j.name} <span class="key">[${i + 1}]</span></div>
+        <div class="jog"><button data-act="toggle">Enable</button></div>
+      </div>
+      <div>
+        <div class="track">
+          <div class="bar"></div><div class="zone"></div><div class="present"></div>
+          <input type="range" min="${j.cal[0]}" max="${j.cal[1]}" step="1" disabled>
+        </div>
+        <div class="jog">
+          <button data-act="minus">−</button><button data-act="plus">+</button>
+          <span class="meta" data-f="lim"></span>
+        </div>
+      </div>
+      <div class="num">
+        <div class="big" data-f="pos"></div>
+        <div class="meta" data-f="tgt"></div>
+        <div class="meta" data-f="misc"></div>
+        <div class="loadbar"><div data-f="load"></div></div>
+      </div>`;
+    root.appendChild(row);
+    const span = j.cal[1] - j.cal[0];
+    const zone = row.querySelector('.zone');
+    zone.style.left = ((j.limits[0] - j.cal[0]) / span * 100) + '%';
+    zone.style.width = ((j.limits[1] - j.limits[0]) / span * 100) + '%';
+    row.querySelector('[data-f=lim]').textContent = `allowed ${fmt(deg(j, j.limits[0]))} … ${fmt(deg(j, j.limits[1]))}`;
+    const slider = row.querySelector('input');
+    slider.addEventListener('pointerdown', () => { dragging = i; selected = i; });
+    slider.addEventListener('input', () => {
+      const now = performance.now();
+      if (now - lastSent > 60) { lastSent = now; cmd({ op: 'target', joint: j.name, value: +slider.value }); }
+    });
+    slider.addEventListener('change', () => { cmd({ op: 'target', joint: j.name, value: +slider.value }); dragging = null; });
+    row.addEventListener('click', (e) => {
+      selected = i;
+      const act = e.target.dataset && e.target.dataset.act;
+      const cur = state.joints[i];
+      if (act === 'toggle') {
+        if (cur.enabled) {
+          if (confirm(`Release torque on ${cur.name}? Support it first, it may drop.`)) cmd({ op: 'release', joint: cur.name });
+        } else cmd({ op: 'enable', joint: cur.name });
+      }
+      if (act === 'plus' || act === 'minus') jog(i, act === 'plus' ? 1 : -1);
+    });
+  });
+  built = true;
+}
+
+function buildCams(cams) {
+  const root = $('cams');
+  if (!cams.length) { root.innerHTML = '<div class="card cam none">No USB camera found. Plug one in and restart the panel.</div>'; return; }
+  cams.forEach((c, i) => {
+    const el = document.createElement('section');
+    el.className = 'card cam'; el.id = 'cam' + i;
+    el.innerHTML = `<div class="head"><span><b>${c.label}</b> <span class="meta" data-f="info"></span></span>
+      <button data-act="save">Save image</button></div>
+      <img alt="Live view from ${c.label}" src="/cam/${i}/stream"><div class="err" hidden></div>`;
+    el.querySelector('[data-act=save]').onclick = async (e) => {
+      const r = await fetch(`/cam/${i}/save`, { method: 'POST' }).then(r => r.json()).catch(() => ({}));
+      e.target.textContent = r.saved ? 'Saved ✓' : 'No frame yet';
+      setTimeout(() => e.target.textContent = 'Save image', 1500);
+    };
+    root.appendChild(el);
+  });
+}
+
+function jog(i, dir) {
+  const j = state.joints[i];
+  cmd({ op: 'jog', joint: j.name, value: dir * (+$('step').value) * cpd });
+}
+
+function render(s) {
+  state = s; cpd = s.counts_per_deg;
+  if (!built) {
+    build(s.joints);
+    $('speed').max = s.max_speed_deg; $('speed').value = s.speed_deg;
+    $('sim').hidden = !s.simulate;
+    buildCams(s.cameras || []);
+  }
+  (s.cameras || []).forEach((c, i) => {
+    const el = $('cam' + i);
+    if (!el) return;
+    el.querySelector('[data-f=info]').textContent = c.error ? 'error' : c.size ? `${c.size[0]}×${c.size[1]} · ${c.fps} fps` : 'starting…';
+    const err = el.querySelector('.err');
+    if (c.error && err.hidden) { err.hidden = false; err.textContent = c.error; el.querySelector('img').hidden = true; }
+  });
+  if (document.activeElement !== $('speed')) $('speed').value = s.speed_deg;
+  $('speedv').textContent = s.speed_deg;
+  const b = $('banner');
+  if (s.fault) {
+    b.className = 'banner fault';
+    b.innerHTML = `<span>FAULT: ${s.fault}</span><button id="clear">Clear fault</button>`;
+    $('clear').onclick = () => cmd({ op: 'clear_fault' });
+  } else if (s.frozen && s.joints.some(j => j.enabled)) {
+    b.className = 'banner frozen'; b.textContent = 'Frozen: ' + s.frozen + '. Move a slider to continue.';
+  } else { b.className = 'banner'; b.textContent = ''; }
+  s.joints.forEach((j, i) => {
+    const row = $('row' + i);
+    row.classList.toggle('sel', i === selected);
+    const span = j.cal[1] - j.cal[0];
+    row.querySelector('.present').style.left = ((j.present - j.cal[0]) / span * 100) + '%';
+    const slider = row.querySelector('input');
+    slider.disabled = !j.enabled || !!s.fault;
+    if (dragging !== i) slider.value = j.enabled ? j.desired : j.present;
+    const t = row.querySelector('[data-act=toggle]');
+    t.textContent = j.enabled ? 'Torque ON · release' : 'Enable';
+    t.className = j.enabled ? 'on' : '';
+    row.querySelector('[data-f=pos]').textContent = fmt(deg(j, j.present));
+    row.querySelector('[data-f=tgt]').textContent = j.enabled ? `target ${fmt(deg(j, j.desired))} · raw ${j.present}` : `raw ${j.present} · torque off`;
+    const parts = [];
+    if (j.temp != null) parts.push(j.temp + ' °C' + (j.temp_max > j.temp + 3 ? ` (max ${j.temp_max})` : ''));
+    if (j.volt != null) parts.push(j.volt.toFixed(1) + ' V');
+    if (j.status) parts.push('ALARM 0x' + j.status.toString(16));
+    parts.push('load ' + (j.load / 10).toFixed(0) + '%');
+    row.querySelector('[data-f=misc]').textContent = parts.join(' · ');
+    const lb = row.querySelector('[data-f=load]');
+    const frac = Math.min(1, Math.abs(j.load) / j.cap);
+    lb.style.width = (frac * 100) + '%';
+    lb.style.background = frac > 0.8 ? 'var(--bad)' : frac > 0.5 ? 'var(--warn)' : 'var(--ok)';
+  });
+  const log = $('log');
+  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  log.textContent = s.log.join('\n');
+  if (atBottom) log.scrollTop = log.scrollHeight;
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/state', { cache: 'no-store' });
+    render(await r.json());
+  } catch (e) {
+    $('banner').className = 'banner fault';
+    $('banner').textContent = 'Lost connection to the panel process. The arm froze or the program stopped.';
+  }
+  setTimeout(poll, 100);
+}
+
+$('freeze').onclick = () => cmd({ op: 'freeze' });
+$('releaseAll').onclick = () => { if (confirm('Release torque on ALL joints? Support the arm first, it will drop.')) cmd({ op: 'release_all' }); };
+$('speed').oninput = () => cmd({ op: 'speed', value: +$('speed').value });
+document.addEventListener('keydown', (e) => {
+  if (!state || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); cmd({ op: 'freeze' }); }
+  else if (e.key >= '1' && e.key <= String(state.joints.length)) selected = +e.key - 1;
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); jog(selected, 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); jog(selected, -1); }
+  else if (e.key === 'Escape' && e.shiftKey) $('releaseAll').click();
+});
+poll();
+</script>
+</body>
