@@ -39,7 +39,8 @@ class SafetyTests(unittest.TestCase):
 
     def test_gripper_cannot_skip_joint_test_approval(self):
         profile = dict(approved=True, specification_source="test fixture only", reviewed_by="test", speed_raw=1,
-                       acceleration_raw=1, step_raw=1, max_step_raw=1, tracking_tolerance_raw=1,
+                       acceleration_raw=1, torque_limit_raw=1, step_raw=1, max_step_raw=1, max_session_displacement_raw=1,
+                       max_motion_commands=2, tracking_tolerance_raw=1,
                        settle_timeout_seconds=1, validated_ranges_raw={"gripper": [1, 2]}, joint_tests_passed=False)
         with self.assertRaisesRegex(ValueError, "completed joint tests"):
             manual.validated_profile(profile, "gripper", True)

@@ -58,7 +58,10 @@ Read [hardware/README.md](hardware/README.md) before connecting anything. In sho
 cd hardware
 bash scripts/install.sh                                   # LeRobot 0.7 environment in hardware/.venv
 cp configs/hardware.example.json configs/hardware.json    # then set the serial port of your controller
-python scripts/jog_panel.py --simulate                    # try the browser jog panel with fake motors
+cp configs/motion.example.json configs/motion.json        # motion stays disabled until you approve it
+source scripts/env.sh
+python -m unittest discover -s tests                      # 50 safety tests, fake motors only
+python scripts/jog_panel.py --simulate                    # browser jog panel with fake motors
 ```
 
 Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/motion.json`) are not committed. The real-rig scripts in `scripts/` find the hardware folder automatically. Set `SO101_HARDWARE` to use a different one.
