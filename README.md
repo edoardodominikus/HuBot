@@ -34,7 +34,7 @@ Mount positions, clamp size and camera pose are documented with their measuremen
 
 ## Quick start: simulation
 
-Needs Ubuntu with Python 3.12. A GPU is optional: without one, rendering falls back to the CPU (slower, same results).
+Needs Ubuntu with Python 3.12. On a desktop MuJoCo can use the display. For headless CPU rendering, install OSMesa with `sudo apt install libosmesa6` and run the jobs with `DISPLAY` unset.
 
 ```bash
 git clone <this repo> && cd so101-lack-testbed
@@ -76,6 +76,7 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 | Two arms together on hardware | Not implemented. Two-arm coordination exists only in simulation. |
 | D435i | Preview and table pose scripts in `scripts/d435i_*.py`. Needs Intel `pyrealsense2`. |
 | Real tile grasp | `scripts/grasp_tile.py`, wrist-camera guided, single arm. Experimental. |
+| Real tile standing | Experimental. The reference left arm model rejects the example grab pose before enabling torque. The offline tests report two expected failures for this pose. |
 
 `hardware/HANDOFF.md` and `hardware/diagnostics/STATUS.md` are historical test records. Some entries predate the 2026-11-19 tests.
 
