@@ -1,0 +1,44 @@
+# Requests address a face type. Physical tile indices are expected test outcomes only.
+slots: [[-0.09, -0.14], [0.015, -0.14], [-0.09, 0.14], [0.015, 0.14]]
+cases:
+  pick_5_dots_left:
+    tile_types: [1m, 5p, 7s, 1z]
+    request: 5p
+    arm: left
+    expected_instance: 1
+  pick_7_bamboo_right:
+    tile_types: [1m, 5p, 1z, 7s]
+    request: 7s
+    arm: right
+    expected_instance: 3
+  pick_east_right:
+    tile_types: [1m, 5p, 1z, 7s]
+    request: 1z
+    arm: right
+    expected_instance: 2
+  duplicate_5_dots_right:
+    tile_types: [5p, 1m, 5p, 7s]
+    request: 5p
+    arm: right
+    expected_instance: 2
+  duplicate_5_dots_left:
+    tile_types: [5p, 1m, 5p, 7s]
+    request: 5p
+    arm: left
+    expected_instance: 0
+  skip_unreachable_duplicate:
+    tile_types: [5p, 5p, 7s, 1z]
+    request: 5p
+    arm: left
+    xy_overrides: {0: [0.30, -0.14]}
+    expected_instance: 1
+  missing_red_dragon:
+    tile_types: [1m, 5p, 7s, 1z]
+    request: 7z
+    arm: left
+    expected_refusal: true
+  only_other_arm_has_match:
+    tile_types: [1m, 5p, 7s, 7s]
+    request: 7s
+    arm: left
+    expected_refusal: true

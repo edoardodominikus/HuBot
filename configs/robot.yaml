@@ -1,0 +1,11 @@
+# Test fixtures for two follower arms, not a measured XLeRobot cart mount.
+mounts:
+  left: [-0.26, -0.14, 0.0]
+  right: [-0.26, 0.14, 0.0]
+pregrasp_height: 0.065
+grasp_site_height: 0.012
+frame_to_tile_offset: 0.008
+
+base_quaternions:
+  left: [1, 0, 0, 0]
+  right: [1, 0, 0, 0]

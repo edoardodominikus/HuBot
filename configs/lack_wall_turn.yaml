@@ -1,0 +1,58 @@
+# Two independent episodes on the flush-clamped D435i fixture.
+left:
+  discard_slot: 2
+  discard_grasp: {sign: 1, height_m: 0.022, opening_rad: 0.7, tilt_deg: 0}
+  discard_placement:
+    center_m: [-0.030, 0.111, 0.018]
+    above_m: 0.064
+    opening_rad: 1.2
+  discard_final_xy_m: [0.0, 0.111]
+  tip_discard: {sign: 1, height_m: 0.032, start_offset_m: 0.027}
+  draw_grasp: {height_m: 0.0256, tilt_deg: 10}
+  draw_placement:
+    center_m: [-0.068, 0.089, 0.024]
+    above_m: 0.080
+    opening_rad: 0.48
+    carry_close_rad: -0.09
+right:
+  discard_slot: 13
+  discard_grasp: {sign: 1, height_m: 0.025, opening_rad: 0.55, tilt_deg: 10}
+  discard_placement:
+    center_m: [0.011, -0.100, 0.019]
+    above_m: 0.086
+    opening_rad: 0.34
+    tolerance_m: 0.006
+    carry_s: 1.35
+    lower_s: 0.9
+    retreat_s: 0.8
+    park_s: 1.25
+  discard_final_xy_m: [0.040, -0.100]
+  tip_discard:
+    sign: 1
+    height_m: 0.032
+    start_offset_m: 0.008
+    sweep_m: 0.024
+    tolerance_m: 0.011
+  draw_grasp: {height_m: 0.026, tilt_deg: 0}
+  draw_placement:
+    center_m: [-0.067, -0.166, 0.025]
+    above_m: 0.086
+    opening_rad: 0.48
+    vertical: true
+    carry_close_rad: -0.09
+  reveal:
+    flip_center_m: [0.059, -0.146, 0.039]
+    flip_pitch_deg: 22
+    first_regrasp: {sign: 1, tilt_deg: 15, height_m: 0.020, offset_m: 0.0105, opening_rad: 0.48}
+    turn:
+      yaw_deg: 85
+      center_m: [-0.065, -0.127, 0.018]
+      above_m: 0.080
+      opening_rad: 0.37
+      carry_close_rad: -0.09
+      tolerance_m: 0.012
+      carry_s: 1.5
+      lower_s: 0.9
+      release_s: 0.45
+      retreat_s: 0.8
+    second_regrasp: {sign: -1, tilt_deg: 0, height_m: 0.022, offset_m: 0.0125, opening_rad: 0.42}

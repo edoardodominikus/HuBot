@@ -1,0 +1,22 @@
+# Nominal RealSense D435i / Benro TSL08AS2CSH placement for the dual-arm LACK.
+# World z = 0 at the tabletop, and negative x is the robot side.
+rgb_position_m: [-0.49, 0, 0.38]
+aim_m: [-0.02, 0, 0.015]
+hand_row_inward_cm: 17.1
+near_wall_shift_cm: 5.1
+right_wall_shift_cm: 2.0
+rgb:
+  resolution: [848, 480]
+  vertical_fov_deg: 42
+depth:
+  resolution: [848, 480]
+  vertical_fov_deg: 58
+  min_z_m: 0.195
+  max_z_m: 3.0
+  rgb_offset_left_m: 0.015
+  stereo_baseline_m: 0.050
+tripod:
+  model: Benro TSL08AS2CSH
+  head: S2CSH
+  leg_outer_diameters_m: [0.0218, 0.0184, 0.015, 0.012]
+  foot_radius_m: 0.28  # schematic stance, check actual feet on the floor

@@ -1,0 +1,20 @@
+relocate:
+  arms: 1
+  initial_xy: [[-0.07, -0.14], [-0.1, 0.08], [0, 0.08], [0.1, 0.08]]
+  moves:
+    - {tile: 0, arm: left, target: [-0.015, -0.14, 0.008]}
+dual_sort:
+  arms: 2
+  initial_xy: [[-0.09, -0.14], [0.015, -0.14], [-0.09, 0.14], [0.015, 0.14]]
+  moves:
+    - {tile: 0, arm: left, target: [-0.065, -0.205, 0.008]}
+    - {tile: 1, arm: left, target: [-0.01, -0.205, 0.008]}
+    - {tile: 2, arm: right, target: [-0.065, 0.205, 0.008]}
+    - {tile: 3, arm: right, target: [-0.01, 0.205, 0.008]}
+row:
+  arms: 1
+  align_radial: true
+  initial_xy: [[-0.09, -0.205], [0.015, -0.205], [-0.1, 0.08], [0.1, 0.08]]
+  moves:
+    - {tile: 0, arm: left, target: [-0.08, -0.14, 0.008]}
+    - {tile: 1, arm: left, target: [-0.015, -0.14, 0.008]}
