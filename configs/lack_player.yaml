@@ -1,0 +1,22 @@
+# Negative X is the robot edge in the same tabletop frame as lack_single_arm.yaml.
+hand_x: -0.195
+hand: [2p, 4p, 5p, 5p, 4m, 5m, 7m, 1s, 4s, 4s, 6s, 6s, 3z]
+discard_type: 5p
+discard_xy: [0.012, 0.035]
+tile_gap: 0.001
+# Offset the clamp along the player edge so the camera looks past the arm.
+clamp_offset_y: 0.170
+camera_park_joints: [-1.3, -0.6, 0.8, 0.9, 0, 1.2]
+# Remaining stock in an illustrative playing snapshot.
+walls:
+  - {axis: y, fixed: 0.156, start: -0.161, stacks: 15}
+  - {name: right, axis: x, fixed: -0.183, start: -0.150, stacks: 13}
+  - {name: near, axis: y, fixed: -0.086, start: -0.146, stacks: 8}
+  - {axis: x, fixed: 0.183, start: 0.015, stacks: 5}
+wall_end_xy: [0.156, 0.184]
+rgbd:
+  position: [-0.550, -0.015, 0.270]
+  target: [-0.020, 0, 0.015]
+  vertical_fov: 42
+  width: 960
+  height: 720

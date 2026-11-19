@@ -1,0 +1,7 @@
+# Full table arrangement for layout and camera tests, outside the validated arm workspace.
+table_size: [0.90, 0.90, 0.03]
+wall_radius: 0.245
+hand_radius: 0.35
+tile_gap: 0.001
+seed: 21
+timestep: 0.001

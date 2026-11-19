@@ -1,0 +1,67 @@
+{
+  "hover_test": {
+    "raw": {
+      "shoulder_pan": 2864,
+      "shoulder_lift": 1654,
+      "elbow_flex": 2282,
+      "wrist_flex": 3070,
+      "wrist_roll": 2980
+    },
+    "intended_jaw_tip_world_mm": [
+      -170,
+      60,
+      80
+    ],
+    "fingers_from_vertical_deg": 8.4,
+    "source": "MahjongBot sim IK through configs/real_joint_map.yaml (wrist-camera fit, about 1-2 cm accurate), 2026-11-19. Straight joint-space path from the rest pose keeps the jaw tip above 78 mm and link origins above 119 mm in sim.",
+    "note": "First whole-arm target. Over the empty table, about 10 cm from the real tile. Expect the real tip within about 2 cm of the intended point."
+  },
+  "hover_tile": {
+    "via": "hover_test",
+    "raw": {
+      "shoulder_pan": 2727,
+      "shoulder_lift": 2217,
+      "elbow_flex": 1722,
+      "wrist_flex": 3090,
+      "wrist_roll": 2980
+    },
+    "intended_jaw_tip_world_mm": [
+      -103.0,
+      -6.7,
+      95.0
+    ],
+    "fingers_from_vertical_deg": 6.8,
+    "tile": {
+      "x_mm": -103.0,
+      "y_mm": -6.7,
+      "z_top_mm": 15.0,
+      "yaw_deg": -14.9,
+      "size_mm": [
+        41.3,
+        24.2
+      ]
+    },
+    "source": "plan_hover.py 2026-11-19T18:16:14: overhead RGB tile detection, IK through real_joint_map.yaml (about 1-2 cm), wrist roll kept at rest. Path rest -> hover_test -> hover_tile: jaw tip >= 78 mm, links >= 119 mm."
+  },
+  "rest_folded": {
+    "raw": {
+      "shoulder_pan": 2111,
+      "shoulder_lift": 1032,
+      "elbow_flex": 2833,
+      "wrist_flex": 2375,
+      "wrist_roll": 2980
+    },
+    "note": "Folded rest with the gripper tipped up (wrist_flex as in the 2026-11-19 rest pose). Self-supporting with torque off; use with --stay.",
+    "source": "2026-11-19: current limp pose with wrist_flex 2864 -> 2375 and wrist_roll 3491 -> 2980"
+  },
+  "lift_clear": {
+    "raw": {
+      "shoulder_pan": 2663,
+      "shoulder_lift": 2148,
+      "elbow_flex": 1798,
+      "wrist_flex": 3100,
+      "wrist_roll": 3426
+    },
+    "note": "Straight up 80 mm from where the arm was released beside the tile (2026-11-19 attempt 2)"
+  }
+}

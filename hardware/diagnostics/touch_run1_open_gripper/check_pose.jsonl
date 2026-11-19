@@ -1,0 +1,1 @@
+{"kind": "point", "step": "CHECK", "note": "top centre of the real tile (saved to the check file)", "timestamp_utc": "2026-11-18T13:25:28.081346+00:00", "raw": {"shoulder_pan": 2671, "shoulder_lift": 2425, "elbow_flex": 1835, "wrist_flex": 2827, "wrist_roll": 1318, "gripper": 2349}, "world_mm": [-98.0, -8.0, 15.0]}

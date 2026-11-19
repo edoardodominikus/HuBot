@@ -1,0 +1,66 @@
+{
+  "approved": false,
+  "calibration_file": "configs/calibration/so101_left.json",
+  "specification_source": "FEETECH STS memory table, https://ftservo.github.io/ftservo-wiki/en/reference/parameter/memory-sts/",
+  "reviewed_by": "2026-11-19 supervised shoulder-pan retest only. Operator approved 50-count step, 10-count tolerance, 50-count session window after two 12-count nudges stalled 6 counts short (P=16, I=0). Speed 50, acceleration 1, torque cap 300 unchanged. Live operator confirmation required by controller. 2026-11-19: shoulder_pan 50-count test PASSED. Operator approved wrist_roll cable-safe range [2150, 4000] (cable tight at 2053 and past the 4095/0 seam at 1446; neutral ~2950) for the stage 3 single-joint wrist_roll test. 2026-11-19: wrist_roll test PASSED. Operator approved wrist_flex range [1583, 3130] (calibration range less 50 counts each end) for the stage 4 single-joint test. 2026-11-19: wrist_flex return sagged 14 counts (timeout). Operator approved settle-and-correct: up to 3 Goal_Position corrections, goal at most 40 counts past target, inside the range. 2026-11-19: wrist_flex retest PASSED with one correction. Operator approved elbow_flex range [701, 2841] (bottom 50 counts in; top at the calibrated limit because the rest pose reads 2835) for the stage 5 single-joint test. 2026-11-19: elbow_flex PASSED; settle logic fixed (1.5 s minimum before correcting). Operator approved shoulder_lift range [1015, 3198] (bottom at calibrated limit because rest pose reads 1023; top 50 counts in) for the stage 6 single-joint test. 2026-11-19: shoulder_lift PASSED; all five arm joints passed. Operator approved joint_tests_passed=true, gripper_open_direction=+1 (open 2827, closed 2047 observed), gripper range [2047, 2998], and asked the assistant to run the gripper test ('go gripper') with the operator supervising. 2026-11-19: gripper PASSED (functional). Operator approved whole-arm motion settings (multi_joint) and asked the assistant to run the 10 s hold test with the operator supervising. 2026-11-19: hover_test PASSED (move-20261119T090024Z.json); elbow lagged up to 58 counts lifting the forearm. Operator approved elbow_flex tracking limit 90 (others stay 60). 2026-11-19: operator approved grasp settings (gripper cap 300, descent 12 counts/s, contact delta 20) and asked for the grasp_tile.py dry run. 2026-11-19: operator approved faster whole-arm moves (40 counts/s, servo cap 80) and shoulder_lift tracking limit 75.",
+  "joint_tests_passed": true,
+  "speed_raw": 50,
+  "acceleration_raw": 1,
+  "torque_limit_raw": 300,
+  "step_raw": 50,
+  "max_step_raw": 50,
+  "max_session_displacement_raw": 50,
+  "max_motion_commands": 2,
+  "tracking_tolerance_raw": 10,
+  "settle_timeout_seconds": 5.0,
+  "validated_ranges_raw": {
+    "shoulder_pan": [
+      814,
+      3379
+    ],
+    "wrist_roll": [
+      2150,
+      4000
+    ],
+    "wrist_flex": [
+      1548,
+      3165
+    ],
+    "elbow_flex": [
+      701,
+      2841
+    ],
+    "shoulder_lift": [
+      1015,
+      3198
+    ],
+    "gripper": [
+      2047,
+      2998
+    ]
+  },
+  "gripper_open_direction": 1,
+  "settle_corrections_max": 3,
+  "settle_correction_max_raw": 40,
+  "multi_joint": {
+    "approved": false,
+    "max_speed_raw_per_s": 70,
+    "torque_limit_raw": 300,
+    "track_limit_raw": 80,
+    "max_move_raw": 800,
+    "note": "40 counts/s average (about 3.5 deg/s), smoothstep peak 60 under the whole-arm servo cap 80 (single-joint tool keeps speed_raw 50). Approved by the operator 2026-11-19 ('approve speed').",
+    "track_limit_overrides_raw": {
+      "elbow_flex": 110,
+      "shoulder_lift": 100
+    },
+    "servo_speed_raw": 120
+  },
+  "grasp": {
+    "approved": false,
+    "gripper_torque_limit_raw": 500,
+    "descend_speed_raw_per_s": 20,
+    "contact_lag_delta_raw": 20,
+    "note": "Used by arm_server.py (MahjongBot grasp_tile.py). Descent about 1 deg/s with contact stop when a lift/elbow/wrist-flex lag changes by 20 counts; gripper at 30% torque. Approved by the operator 2026-11-19 ('yes approve, go dry run')."
+  },
+  "_note": "Settings validated on the LEFT arm on 2026-11-19. Every 'approved' flag is switched off on purpose. Copy to motion.json and set approved=true yourself only after reading the ranges and limits, with the arm in front of you."
+}

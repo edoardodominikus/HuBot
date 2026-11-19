@@ -1,0 +1,18 @@
+# Environments and caches
+.venv/
+.venv-yolo/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.cache/
+.tmp/
+MUJOCO_LOG.TXT
+
+# Generated results. Share selected media through docs/media or a GitHub Release.
+outputs/
+
+# Per-machine settings: copy the *.example.json files and fill them in locally
+hardware/configs/hardware.json
+hardware/configs/motion.json

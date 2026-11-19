@@ -1,0 +1,24 @@
+{
+  "robot_type": "so101_follower",
+  "robot_id": "so101_left",
+  "port": "",
+  "baudrate": 1000000,
+  "expected_model": "sts3215",
+  "hardware_confirmed": false,
+  "evidence": "",
+  "motors": {
+    "shoulder_pan": 1,
+    "shoulder_lift": 2,
+    "elbow_flex": 3,
+    "wrist_flex": 4,
+    "wrist_roll": 5,
+    "gripper": 6
+  },
+  "camera_candidates": [],
+  "wrist_camera": null,
+  "motor_inventory_verified": false,
+  "servo_voltage_variant_label_verified": false,
+  "servo_voltage_variant_confirmed": false,
+  "joint_id_mapping_physically_verified": false,
+  "calibration_verified": false
+}

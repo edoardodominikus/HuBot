@@ -1,0 +1,6 @@
+# Install using scripts/install.sh to select the CUDA and CPU decoder indexes.
+lerobot[core_scripts,feetech]==0.7.0
+feetech-servo-sdk==1.0.0
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+torchcodec==0.10.0

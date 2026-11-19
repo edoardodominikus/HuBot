@@ -1,0 +1,13 @@
+# Optional detector environment, separate from the physics environment.
+# Install torch and torchvision from the CUDA wheel index first, see docs/yolo-testing.md.
+ultralytics==8.4.41
+torch==2.8.0
+torchvision==0.23.0
+mujoco==3.3.7
+numpy==2.5.4
+opencv-python==5.0.0.93
+scipy==1.17.1
+matplotlib==3.10.7
+Pillow==12.0.0
+PyYAML==6.0.3
+pytest==9.2.0

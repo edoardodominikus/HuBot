@@ -1,0 +1,9 @@
+# One player turn fixture, two reachable face up slots plus an upright reserve row.
+hand_slots: [[-0.09, -0.14], [0.015, -0.14]]
+active_types: [1m, 7s]
+draw_type: 5p
+draw_source: [-0.09, -0.205, 0.008]
+draw_staging: [-0.015, -0.205, 0.008]
+discard_target: [-0.04, -0.075, 0.008]
+reserve_row_y: -0.32
+seed: 21
