@@ -1,16 +1,17 @@
 """The planner and the window draw from the arm model at the same time; IK must stay correct."""
-import sys, threading, unittest
-from pathlib import Path
+import threading
+import unittest
+
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from real_arm_model import RealArmModel
+
+from test_grasp_flow import reference_arm_model
 
 POS = {"shoulder_pan": 2668, "shoulder_lift": 2205, "elbow_flex": 1992, "wrist_flex": 2866, "wrist_roll": 3493}
 
 
 class ThreadTests(unittest.TestCase):
     def test_ik_correct_while_another_thread_uses_the_model(self):
-        m = RealArmModel()
+        m = reference_arm_model()
         q = m.q(POS)
         tip = m.tip(q)
         stop = threading.Event()

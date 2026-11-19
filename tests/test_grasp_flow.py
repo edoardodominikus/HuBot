@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest import mock
 import cv2, numpy as np
 ROOT = Path(__file__).resolve().parents[1]
+REFERENCE_HARDWARE = ROOT / "hardware"
 sys.path.insert(0, str(ROOT / "scripts"))
 import grasp_tile as gt
 from detect_tile import TableView
@@ -11,6 +12,12 @@ from real_arm_model import RealArmModel, ARM
 
 REST = {"shoulder_pan": 2190, "shoulder_lift": 1044, "elbow_flex": 2830, "wrist_flex": 2375, "wrist_roll": 2980}
 TILE_W = (-93.4, -6.2)  # where the wrist camera put the tile in the model's world
+
+
+def reference_arm_model():
+    motion = json.loads((REFERENCE_HARDWARE / "configs/motion.left-validated.json").read_text())
+    with mock.patch("real_arm_model.motion_settings", return_value=motion):
+        return RealArmModel()
 
 
 class FakeFeed:
@@ -55,11 +62,12 @@ def fake_wrist_detect(model, frame, q, z=0.015, half_mm=100):
 
 
 def run_job(dry, **client_kw):
-    model = RealArmModel()
+    model = reference_arm_model()
     ov = cv2.imread(str(ROOT / "tests/fixtures/overhead.png"))
     wr = cv2.imread(str(ROOT / "tests/fixtures/wrist.png"))
     args = types.SimpleNamespace(dry_run=dry, grasp=not dry, open_raw=2500, tile_width=24.0, grip_torque=15.0, grip_squeeze=15, auto=client_kw.pop("auto", False))
-    job = gt.Grasp(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))
+    with mock.patch.object(gt, "WS", REFERENCE_HARDWARE):
+        job = gt.Grasp(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))
     for _ in range(20): job.keys.put("c")
     holder = {}
     def make_client(log):
@@ -115,7 +123,6 @@ class GraspFlowTests(unittest.TestCase):
         self.assertIn("too close to the table", job.status)
 
     def test_auto_mode_needs_only_the_first_c(self):
-        model = RealArmModel()
         job, c, _ = run_job(False, auto=True)
         self.assertFalse(c.torque, job.status)
         self.assertIn("grasp complete", " ".join(e.get("status", "") for e in job.events))

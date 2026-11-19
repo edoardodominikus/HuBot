@@ -9,10 +9,10 @@ sys.path.insert(0, str(ROOT / "scripts")); sys.path.insert(0, str(ROOT / "tests"
 import stand_tile as st
 import grasp_tile as gt
 from detect_tile import TableView
-from real_arm_model import RealArmModel, ARM
-from test_grasp_flow import FakeClient, FakeFeed
+from real_arm_model import ARM
+from test_grasp_flow import REFERENCE_HARDWARE, FakeClient, FakeFeed, reference_arm_model
 
-m0 = RealArmModel()
+m0 = reference_arm_model()
 LINE = np.array([-0.106, 0.0]) - m0.base[:2]; LINE /= np.linalg.norm(LINE)
 SPOT = (m0.base[:2] + LINE * 0.26) * 1000
 YAW = float(np.degrees(np.arctan2(LINE[1], LINE[0])))
@@ -20,11 +20,12 @@ TILE = {"x_mm": float(SPOT[0]), "y_mm": float(SPOT[1]), "yaw_deg": YAW, "size_mm
 
 
 def run_stand(tile=TILE, grip_on_tile=2330, continues=30):
-    model = RealArmModel()
+    model = reference_arm_model()
     ov = cv2.imread(str(ROOT / "tests/fixtures/overhead.png")); wr = cv2.imread(str(ROOT / "tests/fixtures/wrist.png"))
     args = types.SimpleNamespace(tile=[33.0, 24.0, 15.0], hold_torque=34.0, dry_run=False, grasp=True, auto=False,
                                  open_raw=2494, tile_width=24.0, grip_torque=34.0, grip_squeeze=0)
-    job = st.Stand(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))
+    with mock.patch.object(gt, "WS", REFERENCE_HARDWARE):
+        job = st.Stand(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))
     for _ in range(continues):
         job.keys.put("c")
     job.keys.put("stop")
