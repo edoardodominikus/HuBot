@@ -6,8 +6,9 @@ export MUJOCO_GL=egl
 if [[ -n "${CUDA_VISIBLE_DEVICES:-}" ]]; then
   export MUJOCO_EGL_DEVICE_ID="${CUDA_VISIBLE_DEVICES%%,*}"
 else
-  export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-  export LIBGL_ALWAYS_SOFTWARE=1
+  # No GPU assigned. On a desktop, use MuJoCo's default renderer through the display.
+  # Headless without a GPU, use CPU rendering (needs: sudo apt install libosmesa6).
+  if [[ -n "${DISPLAY:-}" ]]; then unset MUJOCO_GL; else export MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa; fi
   unset MUJOCO_EGL_DEVICE_ID
 fi
 exec "${MAHJONG_PYTHON:-.venv/bin/python}" -m demos.lack_d435i "$@"
