@@ -21,6 +21,20 @@ from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[1]
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))
+
+
+def motion_settings(ws=None):
+    """Joint ranges for planning: your own motion.json if present, else the committed left-arm reference.
+
+    Only ranges and limits are read here. Motion approvals are enforced by hardware/scripts/arm_server.py,
+    which always requires your own motion.json.
+    """
+    ws = Path(ws or WS)
+    for name in ("motion.json", "motion.left-validated.json"):
+        path = ws / "configs" / name
+        if path.exists():
+            return json.loads(path.read_text())
+    raise FileNotFoundError(f"No motion settings in {ws / 'configs'}")
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 CPR = 4096 / (2 * np.pi)
 MJ_TO_CV = np.diag([1.0, -1.0, -1.0])
@@ -69,7 +83,7 @@ class RealArmModel:
         self.cam_rot = R.reshape(3, 3)
         self.gripper = self.m.body("gripper").id
         self.jaw_joint = self.m.joint("gripper").id
-        motion = json.loads((WS / "configs/motion.json").read_text())
+        motion = motion_settings()
         self.ranges = {n: tuple(motion["validated_ranges_raw"][n]) for n in ARM}
 
     # Conversions -------------------------------------------------------------

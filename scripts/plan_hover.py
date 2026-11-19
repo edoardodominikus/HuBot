@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "src"))
 from detect_tile import TableView, detect, draw, grab  # noqa: E402
 from fit_wrist_joint_map import JAW_TIP, ArmCamera  # noqa: E402
+from real_arm_model import motion_settings  # noqa: E402
 from xlerobot_mahjong.real_joints import JOINTS, RealJointMap  # noqa: E402
 
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))
@@ -72,7 +73,7 @@ def main():
     rest, src = latest_rest()
     rest_raw = np.array([rest[j] for j in ARM] + [2058])
     q0 = jm.raw_to_sim(rest_raw)[:5]
-    motion = json.loads((WS / "configs/motion.json").read_text())
+    motion = motion_settings(WS)
     ranges = np.array([motion["validated_ranges_raw"][j] for j in ARM], float)
     lo = jm.raw_to_sim(np.r_[ranges[:, 0] + RANGE_MARGIN, 2100])[:5]
     hi = jm.raw_to_sim(np.r_[ranges[:, 1] - RANGE_MARGIN, 2100])[:5]
