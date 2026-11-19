@@ -20,7 +20,7 @@ TILE = {"x_mm": float(SPOT[0]), "y_mm": float(SPOT[1]), "yaw_deg": YAW, "size_mm
 
 def run_stand(tile=TILE, grip_on_tile=2330):
     model = RealArmModel()
-    ov = cv2.imread(str(ROOT / "outputs/tile_detect/overhead.png")); wr = cv2.imread(str(ROOT / "outputs/hover_tile/wrist.png"))
+    ov = cv2.imread(str(ROOT / "tests/fixtures/overhead.png")); wr = cv2.imread(str(ROOT / "tests/fixtures/wrist.png"))
     args = types.SimpleNamespace(tile=[33.0, 24.0, 15.0], hold_torque=34.0, dry_run=False, grasp=True, auto=False,
                                  open_raw=2494, tile_width=24.0, grip_torque=34.0, grip_squeeze=0)
     job = st.Stand(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))

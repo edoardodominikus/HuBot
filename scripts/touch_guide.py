@@ -240,7 +240,7 @@ def draw(frame, marker, step_i, done, joints, sampling, status_msg):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pose-json", type=Path, default=ROOT / "outputs/lack_d435i/first_pick_camera/marker_pose.json")
+    ap.add_argument("--pose-json", type=Path, default=ROOT / "configs/d435i_marker_pose.json")
     ap.add_argument("--marker-mm", type=float, default=96.0)
     ap.add_argument("--output", type=Path, default=SO101 / "diagnostics/reference_poses.jsonl")
     ap.add_argument("--check-output", type=Path, default=SO101 / "diagnostics/check_pose.jsonl")

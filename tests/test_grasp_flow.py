@@ -56,8 +56,8 @@ def fake_wrist_detect(model, frame, q, z=0.015, half_mm=100):
 
 def run_job(dry, **client_kw):
     model = RealArmModel()
-    ov = cv2.imread(str(ROOT / "outputs/tile_detect/overhead.png"))
-    wr = cv2.imread(str(ROOT / "outputs/hover_tile/wrist.png"))
+    ov = cv2.imread(str(ROOT / "tests/fixtures/overhead.png"))
+    wr = cv2.imread(str(ROOT / "tests/fixtures/wrist.png"))
     args = types.SimpleNamespace(dry_run=dry, grasp=not dry, open_raw=2500, tile_width=24.0, grip_torque=15.0, grip_squeeze=15, auto=client_kw.pop("auto", False))
     job = gt.Grasp(args, model, TableView(), (FakeFeed(ov), FakeFeed(wr)))
     for _ in range(20): job.keys.put("c")
