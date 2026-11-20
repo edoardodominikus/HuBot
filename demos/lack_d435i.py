@@ -131,8 +131,11 @@ def save_depth_preview(path, z):
         raise RuntimeError(f"Could not save {path}")
 
 
-def create_scene(*, empty=False, rig=None):
-    """Return the parked LACK scene, arm controllers, and indices of the hand tiles."""
+def create_scene(*, empty=False, rig=None, add_objects=None):
+    """Return the parked LACK scene, arm controllers, and indices of the hand tiles.
+
+    The optional add_objects callback receives the MJCF worldbody before compilation.
+    """
     if rig is None:
         rig = yaml.safe_load((ROOT / "configs/lack_d435i.yaml").read_text())
 
@@ -152,6 +155,7 @@ def create_scene(*, empty=False, rig=None):
         0,
         dual=True,
         configure=configure,
+        add_objects=add_objects,
         near_wall_shift_cm=rig["near_wall_shift_cm"],
         right_wall_shift_cm=rig["right_wall_shift_cm"],
     )

@@ -51,6 +51,7 @@ def trial_scene(
     dual=False,
     *,
     configure=None,
+    add_objects=None,
     near_wall_shift_cm=0,
     right_wall_shift_cm=0,
 ):
@@ -63,7 +64,7 @@ def trial_scene(
     )
     if configure is not None:
         configure(cfg)
-    scene = Scene(cfg, arms=2 if dual else 1)
+    scene = Scene(cfg, arms=2 if dual else 1, add_objects=add_objects)
     arms = {
         side: ArmController(scene, side)
         for side in (("left", "right") if dual else ("left",))

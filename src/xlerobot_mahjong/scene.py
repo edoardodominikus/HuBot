@@ -266,8 +266,10 @@ def random_poses(cfg, seed):
 
 
 class Scene:
-    def __init__(self, config=None, arms=0):
+    def __init__(self, config=None, arms=0, *, add_objects=None):
         root, self.config = build_scene(config)
+        if add_objects is not None:
+            add_objects(root.find("worldbody"))
         if arms:
             from .robot import attach_arms
 
