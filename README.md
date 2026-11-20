@@ -37,12 +37,14 @@ Mount positions, clamp size and camera pose are documented with their measuremen
 Needs Ubuntu with Python 3.12. On a desktop MuJoCo can use the display. For headless CPU rendering, install OSMesa with `sudo apt install libosmesa6` and run the jobs with `DISPLAY` unset.
 
 ```bash
-git clone <this repo> && cd so101-lack-testbed
 bash scripts/setup.sh                       # creates .venv with pinned versions
-bash jobs/demo.sh view_scene --headless     # renders the scene to outputs/
+bash jobs/lack_d435i.sh --empty              # empty table, two arms and D435i
+bash jobs/lack_d435i.sh                      # same rig with the Mahjong layout
 bash jobs/demo.sh dual_arm_sort --headless --video
 bash jobs/tests.sh                          # full test suite
 ```
+
+The empty table command saves an overview, RGB and depth images, and camera calibration to `outputs/lack_empty/`. The Mahjong version saves its results to `outputs/lack_d435i/`.
 
 To render on your own NVIDIA GPU, run `export CUDA_VISIBLE_DEVICES=0` first. LACK rig demos have their own scripts, for example `bash jobs/lack_setup.sh` and `bash jobs/lack_wall_turn.sh`. Results go to `outputs/`, which is not committed.
 
@@ -91,7 +93,7 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 ## Starting your own experiment
 
 1. Create a branch and a folder: `projects/<your-project>/`. Keep your code, configs and notes there.
-2. Reuse the rig through `src/xlerobot_mahjong`: `scene.py` builds the LACK scene from a preset in `configs/`, `robot.py` provides both arms with FK and IK, and `perception.py` has the camera models. Copy a `configs/lack_*.yaml` preset into your folder rather than editing the shared ones.
+2. Load the empty rig with `create_scene(empty=True)` from `demos.lack_d435i`. It returns the MuJoCo scene, the `left` and `right` arm controllers, and an empty list of hand tile indices. Use `scene.rgbd("rgbd")` to capture the simulated color and depth views and `scene.close()` when finished.
 3. Change shared code (`src/`, `hardware/`, `configs/lack_*.yaml`) through a pull request, so the other project is not broken. Run `bash jobs/tests.sh` before opening it.
 4. Never commit `outputs/`, virtual environments, or personal hardware configs. Put a few small result videos in `docs/media/` or attach them to a GitHub Release.
 

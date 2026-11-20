@@ -1,5 +1,6 @@
 import numpy as np
 
+from demos.lack_d435i import create_scene
 from xlerobot_mahjong.scene import Scene
 
 
@@ -55,3 +56,19 @@ def test_facedown_tile_and_workspace_detection():
     assert abs(s.tile_pose(0)[4]) > 0.99
     s.set_tile_pose(0, [0.5, 0, 0.008, 1, 0, 0, 0])
     assert 0 in s.outside_workspace()
+
+
+def test_empty_lack_scene_keeps_both_arms_and_cameras():
+    scene, arms, hand = create_scene(empty=True)
+    try:
+        assert scene.config["count"] == 0
+        assert hand == []
+        bodies = [scene.model.body(i).name for i in range(scene.model.nbody)]
+        assert not any(name.startswith("tile_") for name in bodies)
+        assert set(arms) == {"left", "right"}
+        np.testing.assert_allclose(scene.model.geom("table").size, [0.275, 0.275, 0.025])
+        cameras = ("rgbd", "d435i_ir_left", "d435i_ir_right", "left_wrist_cam", "right_wrist_cam")
+        for camera in cameras:
+            assert scene.model.camera(camera).id >= 0
+    finally:
+        scene.close()

@@ -131,23 +131,45 @@ def save_depth_preview(path, z):
         raise RuntimeError(f"Could not save {path}")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("outputs/lack_d435i"))
-    args = parser.parse_args()
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    out = args.output_dir
-    rig = yaml.safe_load((ROOT / "configs/lack_d435i.yaml").read_text())
+def create_scene(*, empty=False, rig=None):
+    """Return the parked LACK scene, arm controllers, and indices of the hand tiles."""
+    if rig is None:
+        rig = yaml.safe_load((ROOT / "configs/lack_d435i.yaml").read_text())
 
-    print("progress 1/3", flush=True)
+    def configure(cfg):
+        configure_rig(cfg, rig)
+        if empty:
+            cfg.update(
+                count=0,
+                mahjong_faces=False,
+                tile_identities=[],
+                tile_poses=[],
+                player_placements=[],
+            )
+
     scene, arms, hand = trial_scene(
         rig["hand_row_inward_cm"],
         0,
         dual=True,
-        configure=lambda cfg: configure_rig(cfg, rig),
+        configure=configure,
         near_wall_shift_cm=rig["near_wall_shift_cm"],
         right_wall_shift_cm=rig["right_wall_shift_cm"],
     )
+    return scene, arms, [] if empty else hand
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--empty", action="store_true", help="Start with an empty table")
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+    default_output = Path("outputs/lack_empty" if args.empty else "outputs/lack_d435i")
+    out = args.output_dir or default_output
+    out.mkdir(parents=True, exist_ok=True)
+    rig = yaml.safe_load((ROOT / "configs/lack_d435i.yaml").read_text())
+
+    print("progress 1/3", flush=True)
+    scene, arms, hand = create_scene(empty=args.empty, rig=rig)
     scene.model.vis.quality.offsamples = 0
     try:
         print("progress 2/3", flush=True)
@@ -170,20 +192,22 @@ def main():
         native[y[common], x[common]] = left[y[common], x[common]]
         aligned = align_to_rgb(world[common], rgb_cal, (rh, rw))
         rgb = scene.rgb("rgbd", rw, rh)
-        scene.renderer.enable_segmentation_rendering()
-        try:
-            ids = scene.renderer.render()
-        finally:
-            scene.renderer.disable_segmentation_rendering()
-
         print("progress 3/3", flush=True)
-        faces = face_visibility(scene, rgb_cal, ids, aligned)
-        for face, tile in zip(faces, hand, strict=True):
-            geom = scene.model.geom(f"tile_{tile}_face").id
-            pixels = (ids[:, :, 0] == geom) & (ids[:, :, 1] == mujoco.mjtObj.mjOBJ_GEOM)
-            valid = aligned[pixels & np.isfinite(aligned)]
-            face["valid_depth_fraction"] = float(len(valid) / max(1, pixels.sum()))
-            face["median_depth_m"] = float(np.median(valid)) if len(valid) else None
+        faces = []
+        if hand:
+            scene.renderer.enable_segmentation_rendering()
+            try:
+                ids = scene.renderer.render()
+            finally:
+                scene.renderer.disable_segmentation_rendering()
+
+            faces = face_visibility(scene, rgb_cal, ids, aligned)
+            for face, tile in zip(faces, hand, strict=True):
+                geom = scene.model.geom(f"tile_{tile}_face").id
+                pixels = (ids[:, :, 0] == geom) & (ids[:, :, 1] == mujoco.mjtObj.mjOBJ_GEOM)
+                valid = aligned[pixels & np.isfinite(aligned)]
+                face["valid_depth_fraction"] = float(len(valid) / max(1, pixels.sum()))
+                face["median_depth_m"] = float(np.median(valid)) if len(valid) else None
         save_rgb(out / "rgb.png", rgb)
         # Fill light for the exterior views so the tripod and lenses read clearly.
         scene.model.vis.headlight.ambient[:] = 0.35
