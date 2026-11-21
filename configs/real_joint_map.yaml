@@ -1,0 +1,55 @@
+method: wrist camera views of table ArUco marker
+source_poses: hardware/diagnostics/wrist_marker_poses.jsonl
+calibration: hardware/configs/calibration/so101_left.json
+wrist_intrinsics: configs/wrist_camera.json
+base_position_m:
+- -0.252635
+- 0.17
+- 0.0024
+wrist_camera_mount:
+  turn_about_optical_axis_deg: 0
+  rotation_correction_rotvec:
+  - 0.13527
+  - -0.00433
+  - -6.0e-05
+  translation_correction_m:
+  - -0.00123
+  - 0.00804
+  - -0.05093
+fit:
+  captures: 33
+  held_out: 8
+  corner_rms_px: 15.987
+  held_out_corner_rms_px: 19.955
+  held_out_camera_position_rms_mm: 15.67
+joints:
+  shoulder_pan:
+    sign: 1
+    raw_at_zero: 2043.8
+    range_min: 814
+    range_max: 3379
+  shoulder_lift:
+    sign: 1
+    raw_at_zero: 2202.7
+    range_min: 1015
+    range_max: 3248
+  elbow_flex:
+    sign: 1
+    raw_at_zero: 1837.9
+    range_min: 651
+    range_max: 2841
+  wrist_flex:
+    sign: 1
+    raw_at_zero: 2029.5
+    range_min: 1533
+    range_max: 3180
+  wrist_roll:
+    sign: 1
+    raw_at_zero: 3871.9
+    range_min: 0
+    range_max: 4095
+  gripper:
+    sign: 1
+    raw_at_zero: 2053
+    range_min: 2047
+    range_max: 3048

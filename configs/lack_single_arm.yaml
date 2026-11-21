@@ -1,0 +1,52 @@
+# World origin is the center of the tabletop. All distances are in metres.
+# x points in from the robot side. The robot is mounted at the negative x edge.
+table_size: [0.55, 0.55, 0.05]
+table_height: 0.45
+table_leg_width: 0.05
+table_rgba: [0.94, 0.94, 0.93, 1]
+show_sorting_regions: false
+
+tile_size: [0.022, 0.030, 0.015]
+tile_rgba: [0.96, 0.95, 0.91, 1]
+tile_back_layer:
+  thickness: 0.0075
+  rgba: [0.39, 0.46, 0.34, 1]
+mahjong_faces: true
+tile_photo_dir: assets/textures/lack_tile_photos
+tile_identities: [5p, 7m, 4s, 2p, 4p, 6s, 5m, 4m, 1s, 3z]
+count: 10
+tile_poses:
+  - [-0.125, 0.000, 0.0085, 1, 0, 0, 0]
+  - [-0.125, 0.085, 0.0085, 1, 0, 0, 0]
+  - [-0.125, -0.085, 0.0085, 1, 0, 0, 0]
+  - [-0.075, 0.100, 0.0085, 1, 0, 0, 0]
+  - [-0.075, 0.055, 0.0085, 1, 0, 0, 0]
+  - [-0.075, -0.055, 0.0085, 1, 0, 0, 0]
+  - [-0.075, -0.100, 0.0085, 1, 0, 0, 0]
+  - [-0.025, 0.085, 0.0085, 1, 0, 0, 0]
+  - [-0.163, -0.052, 0.0085, 1, 0, 0, 0]
+  - [-0.025, -0.085, 0.0085, 1, 0, 0, 0]
+robot:
+  mounts:
+    left: [-0.295, 0, 0.01]
+  grasp_site_height: 0.0115
+  pregrasp_height: 0.065
+clamp_nominal_inches: 5
+mount_preview:
+  # Visual placeholder. The nominal size does not specify jaw or throat geometry.
+  - {pos: [-0.289, 0, 0.005], size: [0.040, 0.043, 0.005]}
+  - {pos: [-0.326, 0, -0.025], size: [0.003, 0.043, 0.025]}
+  - {pos: [-0.289, 0, -0.055], size: [0.040, 0.043, 0.005]}
+relocation_target: [-0.055, 0, 0.0075]
+camera_park_joints: [1.3, -0.6, 0.8, 0.9, 0, 1.2]
+
+rgbd:
+  width: 960
+  height: 720
+  # This is the desired camera coverage, not an arm reach guarantee.
+  workspace_xy: [[-0.20, -0.12], [-0.005, 0.12]]
+camera_overrides:
+  rgbd:
+    pos: [-0.10, 0, 0.55]
+    xyaxes: [0, 1, 0, -1, 0, 0]
+    fovy: 42

@@ -1,0 +1,7 @@
+timestep: 0.002
+table_size: [0.7, 0.6, 0.03]
+tile_size: [0.024, 0.032, 0.016]
+tile_mass: 0.014
+tile_friction: [1.0, 0.01, 0.001]
+count: 4
+seed: 21

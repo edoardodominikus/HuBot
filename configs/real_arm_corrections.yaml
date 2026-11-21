@@ -1,0 +1,8 @@
+# Corrections measured on the real arm, applied on top of real_joint_map.yaml by real_arm_model.py.
+# Kept separate so refitting the joint map does not overwrite them; re-measure after any refit.
+base_offset_m: [0.0, 0.0, 0.0]
+# Removed at the operator's request on 2026-11-19 (grasp attempt 3 closed too high; the cause in the log
+# was a false contact stop at 31 mm). Previous value, measured with the arm resting limp on the table
+# near (-99, 15) mm: [0.0, 0.0, -0.0153] (model jaw height 15.3 mm too high there).
+# 2026-11-19 attempt 5 picked the tile with no offset (jaws closed at model height 8 mm), so the 15 mm
+# estimate from the limp, table-resting arm was wrong; keep the offset at zero.

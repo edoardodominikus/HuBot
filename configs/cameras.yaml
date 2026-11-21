@@ -1,0 +1,12 @@
+width: 640
+height: 480
+fps: 30
+cameras:
+  overhead:
+    pos: [0, 0, 0.8]
+    xyaxes: [1, 0, 0, 0, 1, 0]
+    fovy: 50
+  front:
+    pos: [0.65, -0.7, 0.6]
+    xyaxes: [0.732, 0.68, 0, -0.34, 0.366, 0.866]
+    fovy: 50

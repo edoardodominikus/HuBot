@@ -1,18 +1,18 @@
+# Environments and caches
 .venv/
-vendor/
-logs/
-diagnostics/*.json
-diagnostics/*.txt
-camera/*.jpg
-camera/*.json
-calibration_backups/
-configs/calibration/
-configs/hardware.json
-configs/motion.json
+.venv-yolo/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
 .cache/
 .tmp/
-scripts/v4l2_inspect
+MUJOCO_LOG.TXT
+
+# Generated results. Share selected media through docs/media or a GitHub Release.
+outputs/
+
+# Per-machine settings: copy the *.example.json files and fill them in locally
+hardware/configs/hardware.json
+hardware/configs/motion.json
