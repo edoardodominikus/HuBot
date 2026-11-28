@@ -1,0 +1,6 @@
+# Generated datasets, training runs and weights. Regenerate with tools/, share weights through a GitHub Release.
+data/
+runs/
+hubot.yaml
+*.pt
+*.pth
