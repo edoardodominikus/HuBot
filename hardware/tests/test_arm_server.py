@@ -66,7 +66,170 @@ def run(bus, cmds, stop_after=None):
     return [json.loads(l) for l in out.getvalue().splitlines()], arm, grip
 
 
+def run_arm_only(bus, cmds):
+    """The server as main() builds it for an arm with no approved grasp section."""
+    prof = {k: v for k, v in FULL.items() if k != "grasp"}
+    mj, ranges = mp.check_profile(prof, CAL)
+    arm = mp.Arm(bus, prof, mj, ranges, clock=lambda: bus.t, sleep=bus.tick)
+    grip = srv.Gripper(bus, prof, 1, tuple(prof["validated_ranges_raw"]["gripper"]), clock=lambda: bus.t,
+                       sleep=bus.tick, disabled=True)
+    out = io.StringIO()
+    lines = [json.dumps(dict(c, id=i + 1)) + "\n" for i, c in enumerate(cmds)]
+    with mock.patch.object(srv, "OUT", out), mock.patch.object(srv, "read_status", lambda b, j, r: bus.read(j, r)), \
+            mock.patch.object(mp, "read_status", lambda b, j, r: bus.read(j, r)), mock.patch("builtins.print"):
+        srv.serve(arm, grip, None, stream=FakeReader(lines))
+    return [json.loads(l) for l in out.getvalue().splitlines()]
+
+
+class ArmOnlyTests(unittest.TestCase):
+    """2026-11-25: the right arm has no grasp section yet; the server must still run its arm, gripper unpowered."""
+
+    def test_arm_moves_and_the_gripper_is_never_powered_or_written(self):
+        bus = GripBus(REST, gripper=2058)
+        replies = run_arm_only(bus, [{"cmd": "enable"}, {"cmd": "move", "goal": HOVER}, {"cmd": "positions"},
+                                     {"cmd": "gripper", "goal": 2300}, {"cmd": "move", "goal": REST, "gripper": 2300},
+                                     {"cmd": "move", "goal": HOVER, "speed": 12,
+                                      "contact": {"joints": ["shoulder_lift"], "delta": 20}},
+                                     {"cmd": "release"}])
+        ok = [r["ok"] for r in replies]
+        self.assertEqual(ok, [True, True, True, False, False, False, True], replies)
+        self.assertIn("not approved", replies[3]["reason"])
+        self.assertIn("not approved", replies[4]["reason"])
+        self.assertIn("grasp section", replies[5]["error"])
+        self.assertEqual(replies[2]["pos"]["gripper"], 2058)                       # still read
+        self.assertEqual(bus.reg["gripper"]["Torque_Enable"], 0)
+        self.assertFalse([w for w in bus.writes if w[1] == "gripper"], "nothing may be written to the gripper")
+        self.assertLessEqual(max(abs(replies[1]["pos"][j] - HOVER[j]) for j in ARM), 10)
+
+    def test_enable_refuses_a_powered_gripper_it_is_not_approved_to_drive(self):
+        bus = GripBus(REST, gripper=2058)
+        bus.reg["gripper"]["Torque_Enable"] = 1
+        replies = run_arm_only(bus, [{"cmd": "enable"}])
+        self.assertFalse(replies[0]["ok"])
+        self.assertIn("not approved", replies[0]["error"])
+
+
 class ServerTests(unittest.TestCase):
+    def test_read_retries_a_lone_timeout_and_reports_it(self):
+        # 2026-11-25 runs 17:51 and 21:04: one late reply at torque-on stopped the run; the next read worked.
+        import common
+        class Conn:
+            def __init__(self, fails): self.fails, self.calls = fails, 0
+            def read_register_with_error(self, mid, reg, retries=0):
+                self.calls += 1
+                if self.calls <= self.fails:
+                    raise RuntimeError("Operation timed out")
+                return 0, 0
+        bus = mock.Mock(); bus.motors = {"shoulder_pan": mock.Mock(id=1)}
+        bus._connected_bus = Conn(1)
+        err = io.StringIO()
+        with mock.patch("sys.stderr", err):
+            self.assertEqual(common.read_status(bus, "shoulder_pan", "Torque_Enable"), 0)
+        self.assertIn("shoulder_pan (id 1) Torque_Enable read failed", err.getvalue())
+        bus._connected_bus = Conn(3)
+        with mock.patch("sys.stderr", io.StringIO()), \
+                self.assertRaisesRegex(RuntimeError, r"shoulder_pan \(id 1\): reading Torque_Enable failed 3 times"):
+            common.read_status(bus, "shoulder_pan", "Torque_Enable")
+        bus._connected_bus = Conn(0)
+        bus._connected_bus.read_register_with_error = lambda *a, **k: (0, 0x20)
+        with self.assertRaisesRegex(RuntimeError, "status 0x20"):   # alarms are never retried away
+            common.read_status(bus, "shoulder_pan", "Torque_Enable")
+
+    def test_gripper_speed_is_its_own_setting(self):
+        # 2026-11-23: operator approved grasp.gripper_speed_raw 100; single-joint speed_raw stays 50.
+        g, rng = srv.check_grasp(dict(FULL, grasp=dict(GRASP, gripper_speed_raw=100)))
+        bus = GripBus(REST)
+        grip = srv.Gripper(bus, FULL, g["gripper_torque_limit_raw"], rng, clock=lambda: bus.t, sleep=bus.tick,
+                           speed=g.get("gripper_speed_raw"))
+        with mock.patch.object(srv, "read_status", lambda b, j, r: bus.read(j, r)):
+            grip.enable()
+        self.assertEqual(bus.reg["gripper"]["Goal_Speed"], 100)
+        self.assertEqual(FULL["speed_raw"], PROFILE["speed_raw"])
+        for bad in (0, 151, 100.0, "100"):
+            with self.assertRaisesRegex(ValueError, "gripper_speed_raw"):
+                srv.check_grasp(dict(FULL, grasp=dict(GRASP, gripper_speed_raw=bad)))
+        # Without the setting the gripper keeps the single-joint speed.
+        grip2 = srv.Gripper(GripBus(REST), FULL, 300, rng)
+        self.assertEqual(grip2.speed, FULL["speed_raw"])
+
+    def test_live_profile_passes_checks(self):
+        live = json.loads((Path(__file__).resolve().parents[1] / "configs/motion.json").read_text())
+        g, _ = srv.check_grasp(live)
+        self.assertEqual(g["gripper_speed_raw"], 100)
+        self.assertEqual(live["multi_joint"]["max_speed_raw_per_s"], 100)
+        self.assertLessEqual(live["multi_joint"]["max_speed_raw_per_s"] * mp.SMOOTHSTEP_PEAK, live["multi_joint"]["servo_speed_raw"])
+
+    def test_move_with_gripper_runs_both(self):
+        bus = GripBus(REST, gripper=2058)
+        replies, arm, grip = run(bus, [{"cmd": "enable"}, {"cmd": "move", "goal": HOVER, "gripper": 2300},
+                                       {"cmd": "release"}])
+        self.assertTrue(all(r["ok"] for r in replies), replies)
+        self.assertTrue(replies[1]["gripper"]["reached"])
+        self.assertLessEqual(abs(replies[1]["pos"]["gripper"] - 2300), 10)
+        self.assertLessEqual(max(abs(replies[1]["pos"][j] - HOVER[j]) for j in ARM), 10)
+
+    def test_recording_keeps_every_read_and_is_written_on_release(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = str(Path(d) / "arm_state.json")
+            bus = GripBus(REST, gripper=2058)
+            replies, arm, grip = run(bus, [{"cmd": "record_start", "path": path}, {"cmd": "enable"},
+                                           {"cmd": "move", "goal": HOVER, "gripper": 2300}, {"cmd": "release"}])
+            self.assertTrue(all(r["ok"] for r in replies), replies)
+            self.assertEqual(replies[-1]["recorded"]["path"], path)
+            rec = json.loads(Path(path).read_text())
+        self.assertEqual(rec["joints"], list(ARM) + ["gripper"])
+        srcs = {r[1] for r in rec["rows"]}
+        self.assertEqual(srcs, {"move", "grip"})
+        times = [r[0] for r in rec["rows"]]
+        self.assertEqual(times, sorted(times))
+        last_move = [r for r in rec["rows"] if r[1] == "move"][-1]
+        self.assertLessEqual(max(abs(last_move[2][i] - HOVER[j]) for i, j in enumerate(ARM)), 10)
+        self.assertEqual(last_move[3][:5], [HOVER[j] for j in ARM])          # commanded goal
+        self.assertIn(2300, [r[3][5] for r in rec["rows"] if r[1] == "grip"])  # gripper goal
+        self.assertIsNone(arm.recorder)
+
+    def test_record_path_must_be_absolute_json_in_existing_dir(self):
+        for bad in ("rel.json", "/nonexistent-dir-xyz/a.json", "/tmp/a.txt"):
+            replies, arm, _ = run(GripBus(REST), [{"cmd": "record_start", "path": bad}])
+            self.assertFalse(replies[0]["ok"])
+            self.assertIsNone(arm.recorder)
+
+    def test_record_stop_without_recording_is_harmless(self):
+        replies, _, _ = run(GripBus(REST), [{"cmd": "record_stop"}])
+        self.assertTrue(replies[0]["ok"])
+        self.assertIsNone(replies[0]["recorded"])
+
+    def test_gripper_not_allowed_on_contact_moves(self):
+        bus = GripBus(REST, gripper=2058)
+        replies, _, _ = run(bus, [{"cmd": "enable"},
+                                  {"cmd": "move", "goal": HOVER, "gripper": 2300,
+                                   "contact": {"joints": ["shoulder_lift"], "delta": 20}}])
+        self.assertFalse(replies[1]["ok"])
+        self.assertIn("contact-checked", replies[1]["error"])
+        self.assertEqual(bus.reg["gripper"]["Goal_Position"], 2058)
+
+    def test_stop_during_move_also_stops_gripper(self):
+        bus = GripBus(REST, gripper=2058)
+        replies, _, _ = run(bus, [{"cmd": "enable"}, {"cmd": "move", "goal": HOVER, "gripper": 2900}], stop_after=8)
+        self.assertTrue(replies[1].get("stop"), replies[1])
+        g = bus.reg["gripper"]
+        self.assertLess(g["Goal_Position"], 2900)
+        self.assertLessEqual(abs(g["Goal_Position"] - g["Present_Position"]), 5)
+
+    def test_bus_timeout_names_motor_and_register(self):
+        # 2026-11-25: enable failed with a bare "RuntimeError: Operation timed out" (no motor or register named).
+        bus = GripBus(REST)
+        orig = bus.write
+        def write(reg, j, value, normalize=False):
+            if (reg, j) == ("Torque_Limit", "wrist_flex"):
+                raise RuntimeError("Operation timed out")
+            return orig(reg, j, value, normalize)
+        bus.write = write
+        replies, *_ = run(bus, [{"cmd": "enable"}])
+        self.assertFalse(replies[0]["ok"])
+        self.assertIn("wrist_flex: writing Torque_Limit=300 failed: Operation timed out", replies[0]["error"])
+
     def test_grasp_needs_approval(self):
         with self.assertRaisesRegex(RuntimeError, "not approved"):
             srv.check_grasp(dict(FULL, grasp=dict(GRASP, approved=False)))

@@ -1,0 +1,5 @@
+{
+  "runs_dir": "/path/to/data_drive/mahjongbot/grasp_runs",
+  "datasets_dir": "/path/to/data_drive/mahjongbot/datasets",
+  "note": "Copy to configs/storage.json. Real-arm run logs, snapshots and videos go to runs_dir when its drive is mounted, else outputs/grasp_runs. MAHJONG_RUNS_DIR overrides it per run."
+}

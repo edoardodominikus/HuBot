@@ -29,15 +29,23 @@ ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll"
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--device")
-    ap.add_argument("--intrinsics", type=Path, default=ROOT / "configs/wrist_camera.json")
+    ap.add_argument("--arm", choices=("left", "right"), default="left",
+                    help="which arm (right: its wrist camera, lens file and its own output file)")
+    ap.add_argument("--device", help="wrist camera (default for --arm right: configs/stand_setup.json right_wrist_camera)")
+    ap.add_argument("--intrinsics", type=Path)
     ap.add_argument("--marker-mm", type=float, default=96.0)
-    ap.add_argument("--output", type=Path, default=SO101 / "diagnostics/wrist_marker_poses.jsonl")
+    ap.add_argument("--output", type=Path)
     ap.add_argument("--target", type=int, default=40)
     ap.add_argument("--min-change", type=int, default=90, help="Counts (about 8 deg) some joint must differ from every earlier capture")
     ap.add_argument("--no-arm", action="store_true")
     ap.add_argument("--snapshot", type=Path)
     a = ap.parse_args()
+    suffix = "" if a.arm == "left" else f"-{a.arm}"
+    a.intrinsics = a.intrinsics or ROOT / f"configs/wrist_camera{'' if a.arm == 'left' else '_' + a.arm}.json"
+    a.output = a.output or SO101 / f"diagnostics/wrist_marker_poses{suffix}.jsonl"
+    if not a.device:  # both wrist cameras report the same name and serial: never pick one by name
+        a.device = json.loads((ROOT / "configs/stand_setup.json").read_text())[f"{a.arm}_wrist_camera"]
+    print(f"Arm: {a.arm}  camera: {a.device or 'auto'}  lens: {a.intrinsics.name}  output: {a.output}", flush=True)
 
     cal = json.loads(a.intrinsics.read_text())
     K = np.array(cal["camera_matrix"])
@@ -48,11 +56,11 @@ def main():
     params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
     detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), params)
 
-    joints = Joints(a.no_arm or a.snapshot is not None)
+    joints = Joints(a.no_arm or a.snapshot is not None, arm=a.arm)
     saved = []
     if a.output.exists():
         saved = [json.loads(line) for line in a.output.read_text().splitlines() if line.strip()]
-    shots = a.output.parent / "wrist_captures"
+    shots = a.output.parent / f"wrist_captures{suffix}"
     msg = f"{len(saved)} captures already in {a.output.name}" if saved else ""
     frames = 0
     try:

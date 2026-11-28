@@ -57,10 +57,10 @@ def test_lack_clamps_align_stock_flanges():
 
 def test_physical_pick_place():
     s = Scene(arms=1)
-    s.set_tile_pose(0, [-0.07, -0.14, 0.009, 1, 0, 0, 0])
+    s.set_tile_pose(0, [-0.07, -0.14, 0.008, 1, 0, 0, 0])
     s.step(0.5)
     result = MujocoRobotBackend(s).pick_place(
-        OraclePerception(s).observe()[0], [-0.015, -0.14, 0.008]
+        OraclePerception(s).observe()[0], [-0.015, -0.14, 0.007]
     )
     assert result["grasp_success"] and result["placement_success"], result
     assert result["forbidden_collision_steps"] == 0
@@ -83,7 +83,7 @@ def test_lane_coordinator_rejects_conflict():
     from xlerobot_mahjong.planning import TaskCoordinator
 
     s = Scene(arms=1)
-    s.set_tile_pose(0, [-0.07, -0.14, 0.009, 1, 0, 0, 0])
+    s.set_tile_pose(0, [-0.07, -0.14, 0.008, 1, 0, 0, 0])
     coordinator = TaskCoordinator({"left": MujocoRobotBackend(s)})
     with pytest.raises(ValueError, match="separated"):
-        coordinator.execute(OraclePerception(s).observe()[0], [0, 0.1, 0.008])
+        coordinator.execute(OraclePerception(s).observe()[0], [0, 0.1, 0.007])

@@ -26,5 +26,5 @@ def test_rgb_detector_plane_projection_without_oracle():
     transform[2, 3] = 1
     cal = CameraCalibration(np.eye(3), transform)
     result = detector.tabletop_centers([Detection("5p", 0.9, [-1, -1, 1, 1])], cal)
-    np.testing.assert_allclose(result[0]["position"], [0, 0, 0.0162])
+    np.testing.assert_allclose(result[0]["position"], [0, 0, 0.0142])
     assert detector.tabletop_centers([], cal) == []

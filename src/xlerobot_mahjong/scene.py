@@ -12,6 +12,46 @@ COLORS = [
     (0.12, 0.35, 0.85, 1),
     (0.65, 0.22, 0.7, 1),
 ]
+# Face textures, most specific first: per-config photo dir, flatbed scans of
+# the real set (scripts/prepare_scanned_tile_faces.py), procedural fallback.
+FACE_DIRS = ["assets/textures/mahjong_scanned", "assets/textures/mahjong"]
+
+
+def face_texture(identity, photo_dir=None):
+    """Path of the face image used for one tile identity such as '5p'."""
+    for folder in ([photo_dir] if photo_dir else []) + FACE_DIRS:
+        path = ROOT / folder / f"{identity}.png"
+        if path.is_file():
+            return path
+    raise FileNotFoundError(f"No face texture for tile {identity}")
+
+
+def rounded_box_points(half, radius, z_range=None, steps=5):
+    """Vertices of a box with every edge rounded to `radius` (a box shrunk by the radius, swept
+    by a sphere). MuJoCo takes the convex hull. `z_range` cuts it to a slab, for two-tone tiles."""
+    half = np.asarray(half, float)
+    core = half - radius
+    angles = np.linspace(0, np.pi / 2, steps)
+    points = set()
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                for theta in angles:
+                    for phi in angles:
+                        d = np.array([np.sin(theta) * np.cos(phi), np.sin(theta) * np.sin(phi), np.cos(theta)])
+                        p = np.array([sx, sy, sz]) * (core + radius * d)
+                        if z_range is not None:
+                            p[2] = np.clip(p[2], *z_range)
+                        points.add(tuple(np.round(p, 7)))
+    return " ".join(f"{v:.7f}" for point in sorted(points) for v in point)
+
+
+def face_print_half(cfg):
+    """Half width and half length of a tile's face print: it covers 98% of the face, but stays on
+    the flat part inside the rounded edge (tile_corner_radius_m, default 1.5 mm)."""
+    half = np.array(cfg["tile_size"][:2]) / 2
+    corner = cfg.get("tile_corner_radius_m", 0.0015)
+    return [float(min(0.98 * h, h - corner)) for h in half]
 
 
 def build_scene(config=None):
@@ -31,7 +71,11 @@ def build_scene(config=None):
         iterations="100",
     )
     visual = ET.SubElement(root, "visual")
-    ET.SubElement(visual, "global", offwidth="1280", offheight="960")
+    offscreen = cfg.get("offscreen_size", [1280, 960])
+    ET.SubElement(
+        visual, "global", offwidth=str(offscreen[0]), offheight=str(offscreen[1])
+    )
+    ET.SubElement(visual, "quality", shadowsize=str(cfg.get("shadow_size", 4096)))
     ET.SubElement(root, "statistic", center="0 0 0.1", extent=".7")
     world = ET.SubElement(root, "worldbody")
     ET.SubElement(world, "light", pos="0 0 1", dir="0 0 -1", diffuse=".9 .9 .9")
@@ -92,6 +136,18 @@ def build_scene(config=None):
             type="box",
             **{key: " ".join(map(str, value)) for key, value in region.items()},
         )
+    # Collidable fixed parts on the tabletop (e.g. a printed tile stop).
+    for name, part in cfg.get("static_parts", {}).items():
+        ET.SubElement(
+            world,
+            "geom",
+            name=name,
+            type="box",
+            pos=" ".join(map(str, part["pos"])),
+            size=" ".join(map(str, part["size"])),
+            rgba=" ".join(map(str, part.get("rgba", [0.2, 0.35, 0.75, 1]))),
+            friction=" ".join(map(str, part.get("friction", [1, 0.005, 0.0001]))),
+        )
     for i, part in enumerate(cfg.get("mount_preview", [])):
         ET.SubElement(
             world,
@@ -147,15 +203,12 @@ def build_scene(config=None):
         )
     if cfg.get("mahjong_faces"):
         for identity in sorted(set(cfg["tile_identities"])):
-            default = ROOT / f"assets/textures/mahjong/{identity}.png"
-            photo_dir = cfg.get("tile_photo_dir")
-            photo = ROOT / photo_dir / default.name if photo_dir else default
             ET.SubElement(
                 assets,
                 "texture",
                 name="face_" + identity,
                 type="2d",
-                file=str(photo if photo.is_file() else default),
+                file=str(face_texture(identity, cfg.get("tile_photo_dir"))),
             )
             ET.SubElement(
                 assets,
@@ -164,6 +217,22 @@ def build_scene(config=None):
                 texture="face_" + identity,
                 rgba="1 1 1 1",
             )
+    # Real tiles have rounded edges. Only the look changes: contacts still use the plain box,
+    # so the tuned grasps and pushes behave exactly as before. 0 turns the rounding off.
+    corner = cfg.get("tile_corner_radius_m", 0.0015)
+    half = np.array(cfg["tile_size"]) / 2
+    if corner:
+        if "tile_back_layer" in cfg:
+            cut = -half[2] + cfg["tile_back_layer"]["thickness"]
+            ET.SubElement(assets, "mesh", name="tile_round_front",
+                          vertex=rounded_box_points(half, corner, (cut, half[2])))
+            # A hair larger, so the colored back wins where the two parts meet.
+            ET.SubElement(assets, "mesh", name="tile_round_back",
+                          vertex=rounded_box_points(half + 0.00002, corner, (-half[2] - 0.00002, cut)))
+        else:
+            ET.SubElement(assets, "mesh", name="tile_round", vertex=rounded_box_points(half, corner))
+    # Face and back prints stay on the flat part of the face, inside the rounded edge.
+    print_half = face_print_half(cfg)
     positions = cfg.get("tile_poses") or random_poses(cfg, cfg["seed"])
     if len(positions) != cfg["count"]:
         raise ValueError("tile_poses must match count")
@@ -187,8 +256,19 @@ def build_scene(config=None):
             condim="4",
             solref=".008 1",
             rgba=" ".join(map(str, cfg.get("tile_rgba", [0.95, 0.93, 0.83, 1]))),
+            # Hidden behind the rounded shell (group 3 is not drawn by default).
+            **({"group": "3"} if corner else {}),
         )
-        if "tile_back_layer" in cfg:
+        tile_rgba = " ".join(map(str, cfg.get("tile_rgba", [0.95, 0.93, 0.83, 1])))
+        if corner:
+            for part in (("front", "back") if "tile_back_layer" in cfg else ("",)):
+                ET.SubElement(
+                    b, "geom", name=f"tile_{i}_shell" + (f"_{part}" if part else ""), type="mesh",
+                    mesh="tile_round" + (f"_{part}" if part else ""),
+                    rgba=" ".join(map(str, cfg["tile_back_layer"]["rgba"])) if part == "back" else tile_rgba,
+                    contype="0", conaffinity="0", mass="0",
+                )
+        if "tile_back_layer" in cfg and not corner:
             layer = cfg["tile_back_layer"]
             thickness = layer["thickness"]
             if not 0 < thickness < cfg["tile_size"][2]:
@@ -207,13 +287,13 @@ def build_scene(config=None):
                 conaffinity="0",
                 mass="0",
             )
-        elif cfg.get("mahjong_faces"):
+        elif "tile_back_layer" not in cfg and cfg.get("mahjong_faces"):
             ET.SubElement(
                 b,
                 "geom",
                 name=f"tile_{i}_back",
                 type="box",
-                size=f"{cfg['tile_size'][0] * 0.49} {cfg['tile_size'][1] * 0.49} .0001",
+                size=f"{print_half[0]} {print_half[1]} .0001",
                 pos=f"0 0 {-cfg['tile_size'][2] / 2 - 0.0001}",
                 rgba=".04 .40 .24 1",
                 contype="0",
@@ -226,7 +306,11 @@ def build_scene(config=None):
             "geom",
             name=f"tile_{i}_face",
             type="box",
-            size=f"{cfg['tile_size'][0] * (0.49 if cfg.get('mahjong_faces') else 0.38)} {cfg['tile_size'][1] * (0.49 if cfg.get('mahjong_faces') else 0.38)} .0001",
+            size=(
+                f"{print_half[0]} {print_half[1]} .0001"
+                if cfg.get("mahjong_faces")
+                else f"{cfg['tile_size'][0] * 0.38} {cfg['tile_size'][1] * 0.38} .0001"
+            ),
             pos=f"0 0 {cfg['tile_size'][2] / 2 + 0.0001}",
             material=(
                 "face_" + cfg["tile_identities"][i]

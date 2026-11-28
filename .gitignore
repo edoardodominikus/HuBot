@@ -16,3 +16,9 @@ outputs/
 # Per-machine settings: copy the *.example.json files and fill them in locally
 hardware/configs/hardware.json
 hardware/configs/motion.json
+
+# Per-machine settings for the right arm
+hardware/configs/right/hardware.json
+hardware/configs/right/motion.json
+configs/storage.json
+configs/stand_setup.json

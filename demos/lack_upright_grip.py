@@ -97,7 +97,7 @@ def try_grasp(
     on_step=None,
 ):
     pose = scene.tile_pose(tile)
-    # Closing across table X pinches the 15 mm thickness of an upright tile.
+    # Closing across table X pinches the 14 mm thickness of an upright tile.
     close_axis = np.array([float(sign), 0.0, 0.0])
     base = scene.data.body(arm.side + "_base").xpos
     radial = pose[:2] - base[:2]

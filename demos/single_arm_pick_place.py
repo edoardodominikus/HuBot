@@ -130,7 +130,7 @@ def run(dual=False, argv=None):
                     placement_success=bool(
                         result["grasp_success"]
                         and error < 0.015
-                        and abs(final[2] - 0.008) < 0.003
+                        and abs(final[2] - 0.007) < 0.003
                     ),
                 )
                 if args.task == "row":

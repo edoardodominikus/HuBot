@@ -4,7 +4,7 @@ The [IKEA LACK 104.499.09](https://www.ikea.com.tw/en/products/sofa-tables/sofa-
 
 The fixture records a nominal clamp size of 5 inches (127 mm). The drawing represents a generic edge clamp. The actual jaw opening, throat reach, pad positions and orientation still need measurements or a side photo with a ruler.
 
-The tiles have a 22 × 30 mm face, a thickness of 15 mm and a matcha green layer 7.5 mm thick. The back color is approximated from the supplied side photo. Mass and friction remain provisional. Each tile uses one rigid collision box.
+The tiles have a 22 × 30 mm face, a thickness of 14 mm and a matcha green layer 7 mm thick. The back color is approximated from the supplied side photo. Mass and friction remain provisional. Each tile uses one rigid collision box.
 
 ## Player camera placement
 
@@ -12,7 +12,7 @@ The [player layout](../configs/lack_player.yaml) uses the same LACK and measured
 
 Put the camera on the robot side. In the verified preview, the lens is 27 cm above the tabletop (72 cm above the floor), 27.5 cm back from that edge and 1.5 cm off the edge midpoint toward the side opposite the arm. Aim across the table and about 26° below horizontal. Mount the SO-101 base 17 cm along the edge from the midpoint to leave the sight line clear. It parks out toward that corner. The original centered mount blocked multiple hand faces at this angle. Use the annotated overview to see the direction of the offset.
 
-At 960 × 720 with 42° vertical field of view, all thirteen hand faces fit in frame with the arm parked. Each face is about 46 to 48 pixels wide. The simulated median optical depth per hand tile is between 42.0 and 42.7 cm. Check the specific camera's depth range around that distance before finalizing the mount. The arm can enter the view during motion. This preset verifies camera visibility and a stable playing arrangement. Grasping upright tiles, drawing from the wall and reaching the full hand from the shifted base still need testing.
+At 960 × 720 with 42° vertical field of view, all thirteen hand faces fit in frame with the arm parked. Each face is about 46 to 48 pixels wide. The simulated median optical depth per hand tile is between 42.1 and 42.8 cm (re-run with 14 mm tiles, 2026-11-26). Check the specific camera's depth range around that distance before finalizing the mount. The arm can enter the view during motion. This preset verifies camera visibility and a stable playing arrangement. Grasping upright tiles, drawing from the wall and reaching the full hand from the shifted base still need testing.
 
 ```bash
 env -u CUDA_VISIBLE_DEVICES bash jobs/lack_setup.sh --layout player
@@ -41,7 +41,7 @@ env -u CUDA_VISIBLE_DEVICES bash jobs/lack_setup.sh
 
 The command above uses CPU Mesa rendering. The launcher can also run as a reserved GPU job using the existing shared wrapper when the GPU queue is available. The demo records overall progress. Use `--preview-only` to capture the camera without running the relocation. Outputs are in `outputs/lack_setup` and include aligned RGB, floating point depth in metres, a depth preview, and a report with camera geometry and manipulation metrics. Depth is from simulated geometry. It does not model real sensor noise, infrared response or the depth camera's minimum range.
 
-The one arm physically moved Five Dots from 15.0 cm to 22.0 cm inward from the arm side edge, with 0.80 mm horizontal error and zero recorded arm versus tabletop collisions or joint limit violations during relocation. The other nine tiles showed zero measured net displacement. All ten tile centers were visible in the parked RGB‑D capture. The grasp used the simulator tile pose.
+The one arm physically moved Five Dots from 15.0 cm to 22.0 cm inward from the arm side edge, with 0.81 mm horizontal error and zero recorded arm versus tabletop collisions or joint limit violations during relocation. The other nine tiles showed zero measured net displacement. All ten tile centers were visible in the parked RGB‑D capture. The grasp used the simulator tile pose.
 
 ## Upright hand grip test with the original mount
 
@@ -49,7 +49,7 @@ The player fixture keeps the arm at the original mark, 17 cm left of the edge mi
 
 The centered row was tested at 8, 10, 12, 14 and 16 cm from the edge. Moving a centered row farther in did not give a full hand. At 12 and 14 cm, the straight and tilted grasp trials together picked up slots 1 through 11, counted left to right. Slots 12 and 13 failed both tested approaches. At 16 cm, the nearby wall and the longer reach make this arrangement less useful.
 
-The layout that picked up all 13 had the row 12 cm inward, with its midpoint 7 cm left of the table midpoint. The seventh tile sits at that mark. Tiles stood upright with approximately 1 mm gaps. Tile centers extend from 20.8 cm left to 6.8 cm right of the table midpoint. Every slot was tested independently with all other tiles and walls present. Each success retained physical contact on both jaws for the full 200 ms hold. The minimum lift was 48.2 mm, maximum other tile movement was 0.58 mm, and the passing attempts recorded no arm versus tabletop collisions or joint limit violations. This tests removal from the row, through the lift. A subsequent discard or reinsertion was outside this test.
+The layout that picked up all 13 had the row 12 cm inward, with its midpoint 7 cm left of the table midpoint. The seventh tile sits at that mark. Tiles stood upright with approximately 1 mm gaps. Tile centers extend from 20.8 cm left to 6.8 cm right of the table midpoint. Every slot was tested independently with all other tiles and walls present. Each success retained physical contact on both jaws for the full 200 ms hold. The minimum lift was 48.3 mm, maximum other tile movement was 0.59 mm, and the passing attempts recorded no arm versus tabletop collisions or joint limit violations. This tests removal from the row, through the lift. A subsequent discard or reinsertion was outside this test.
 
 The higher player camera shows the shifted row with all faces visible when the arm parks. Its lens is 38 cm above the tabletop, 21.5 cm behind the edge and 1.5 cm right of the edge midpoint. It points approximately 38° down, toward a point near the center of the table. Check the actual camera image and arm clearance before fixing either stand in place.
 
@@ -71,7 +71,7 @@ env -u CUDA_VISIBLE_DEVICES bash jobs/lack_upright_grip.sh \
   --output-dir outputs/lack_dual_upright
 ```
 
-The scene was reset to the full hand before each attempted lift. Each trial moved one arm while the other remained parked. All 13 slots passed through physical contact. The left arm covered slots 1 through 7 and slot 11. The right arm covered slots 8 through 10 and 12 through 13. The minimum lift over the hold was 45.48 mm, and the maximum movement of another tile was 0.90 mm across passing attempts. Those attempts recorded zero arm versus arm and arm versus table collision steps and zero joint limit violations. The camera showed all 13 faces when both arms were parked. The parked view, two example lifts and per slot trial report are in `outputs/lack_dual_upright`.
+The scene was reset to the full hand before each attempted lift. Each trial moved one arm while the other remained parked. All 13 slots passed through physical contact. The left arm covered slots 1 through 7 and slot 11. The right arm covered slots 8 through 10 and 12 through 13. The minimum lift over the hold was 45.46 mm, and the maximum movement of another tile was 0.88 mm across passing attempts. Those attempts recorded zero arm versus arm and arm versus table collision steps and zero joint limit violations. The camera showed all 13 faces when both arms were parked. The parked view, two example lifts and per slot trial report are in `outputs/lack_dual_upright`.
 
 This checks access to each upright tile with both arms present. It leaves simultaneous motion and a full draw and discard sequence for separate tests. The clamp blocks are schematic and the real support and depth quality require a hardware check.
 
@@ -135,7 +135,7 @@ The model origins are 2.24 cm inside the player edge and 2.4 mm above the tablet
 
 Moving the bases fully onto the table reduced clearance at the previous 12 cm hand row. The revised fixture uses a centered row 17.1 cm from the player edge, a near wall centerline 24.0 cm from the player edge, and a right wall centerline 7.2 cm from the right side. Move the right wall 2.0 cm outward from the initial placement to clear the right arm's approach.
 
-All 13 upright positions passed in MuJoCo with the flanges flush. Each test reset the full hand and moved one arm while the other stayed parked. The passing grasps held both jaws in contact for 200 ms, lifted the tile at least 45.42 mm and moved other tiles by at most 0.57 mm. No arm versus arm collisions, arm versus tabletop collisions or joint limit violations occurred in the passing trials. With both arms parked, the D435i render framed all 13 faces and showed at least 95.3% of each face.
+All 13 upright positions passed in MuJoCo with the flanges flush. Each test reset the full hand and moved one arm while the other stayed parked. The passing grasps held both jaws in contact for 200 ms, lifted the tile at least 45.39 mm and moved other tiles by at most 0.57 mm. The left arm took slots 1 to 7 and the right arm slots 8 to 13. No arm versus arm collisions, arm versus tabletop collisions or joint limit violations occurred in the passing trials. With both arms parked, the D435i render framed all 13 faces and showed at least 95.2% of each face.
 
 ```bash
 env -u CUDA_VISIBLE_DEVICES bash jobs/lack_d435i.sh

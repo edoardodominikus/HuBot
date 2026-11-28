@@ -2,14 +2,17 @@
 import argparse
 import json
 from datetime import datetime, timezone
-from common import ROOT, hardware, open_bus, read_status, fault_names
+from common import ROOT, add_arm_argument, fault_names, hardware, open_bus, read_status, select_arm
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    add_arm_argument(p)
     p.add_argument("--port")
     p.add_argument("--power-spec-confirmed", action="store_true", help="Operator has verified the connected kit and supply labels")
-    p.add_argument("--output", type=str, default=str(ROOT / "diagnostics/motors.json"))
+    p.add_argument("--output", type=str, default=None, help="default diagnostics/motors.json (right arm: motors-right.json)")
     args = p.parse_args()
+    side = select_arm(args.arm)
+    args.output = args.output or str(ROOT / ("diagnostics/motors.json" if side == "left" else f"diagnostics/motors-{side}.json"))
     if not args.power_spec_confirmed:
         p.error("Verify the actual supply and kit specifications, then explicitly pass --power-spec-confirmed. No port opened.")
     report = {"timestamp_utc": datetime.now(timezone.utc).isoformat(), "status": "FAIL", "motors": [

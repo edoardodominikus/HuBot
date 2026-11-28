@@ -1,0 +1,6 @@
+{
+  "left_wrist_camera": "/dev/v4l/by-path/<left wrist camera port>-video-index0",
+  "right_wrist_camera": "/dev/v4l/by-path/<right wrist camera port>-video-index0",
+  "table_calibration": "configs/d435i_marker_pose.json",
+  "note": "Copy to configs/stand_setup.json. Defaults for stand_tile.py and flip_tile.py (command-line options override). Both wrist cameras report the same name and serial, so only the USB port tells them apart. Find the ports with: ls -l /dev/v4l/by-path/"
+}

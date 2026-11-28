@@ -22,6 +22,7 @@ for more than 2 minutes, and returns to rest if any motor reaches 55 C.
 
 import argparse
 import json
+import os
 import queue
 import re
 import subprocess
@@ -42,7 +43,7 @@ from camera_view import PANEL, overlay_overhead, overlay_wrist, text  # noqa: E4
 from detect_tile import TableView, detect, draw  # noqa: E402
 from real_arm_model import ARM, WS, RealArmModel, detect_tile_wrist  # noqa: E402
 
-TILE_TOP = 0.015          # tile lying flat
+TILE_TOP = 0.014          # tile lying flat (measured 30 x 22 x 14 mm)
 HOVER_ABOVE = 0.080       # jaw tips above the tile top while aligning
 DRY_ABOVE = 0.045         # last wrist alignment (and end of the dry run) this far above the tile top
 GRASP_TIP_Z = 0.007       # jaw tips above the table when closing
@@ -51,7 +52,7 @@ DESCEND_STEP = 0.015
 ALIGN_TOL_MM = 3.0
 ALIGN_MAX_MM = 25.0       # largest correction trusted from one wrist measurement at hover height
 LOW_ALIGN_MAX_MM = 8.0    # ... and once low
-TILE_SHORT_MM = 24.0      # tile width across which the jaws close
+TILE_SHORT_MM = 22.0      # tile width across which the jaws close (measured)
 JAW_CLEAR_MM = 6.0        # gap between the fixed jaw and the tile edge before closing
 JAWS_TOUCH = 2058         # gripper raw where the empty jaws meet (2026-11-19 test)
 HOLD_LIMIT_S = 120
@@ -60,6 +61,24 @@ CONTACT_JOINTS = ["shoulder_lift", "elbow_flex", "wrist_flex"]
 CONTACT_ZONE = 0.025      # contact checks only when the jaw tips go below tile top + this
 MIN_TIP_PATH_MM = 40
 MIN_LINK_PATH_MM = 60
+
+
+def runs_dir():
+    """Where run logs, snapshots and videos go: MAHJONG_RUNS_DIR (tests use a temp dir), else configs/storage.json
+    runs_dir when its drive is mounted (the data HDD), else outputs/grasp_runs."""
+    env = os.environ.get("MAHJONG_RUNS_DIR")
+    if env:
+        return Path(env)
+    try:
+        cfg = json.loads((ROOT / "configs/storage.json").read_text())
+        p = Path(cfg["runs_dir"])
+        if p.parent.is_dir():
+            return p
+        print(f"Note: {p.parent} is not available (data HDD not mounted?); saving this run under outputs/grasp_runs",
+              flush=True)
+    except (OSError, KeyError, ValueError):
+        pass
+    return ROOT / "outputs/grasp_runs"
 
 
 class Halt(Exception):
@@ -141,7 +160,7 @@ class Grasp(threading.Thread):
         self.gate_started = None
         self.hold_limit_active = False
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        self.out = ROOT / "outputs/grasp_runs" / f"{stamp}-{'dry' if args.dry_run else 'grasp'}"
+        self.out = runs_dir() / f"{stamp}-{'dry' if args.dry_run else 'grasp'}"
         self.out.mkdir(parents=True, exist_ok=True)
         self.events = []
         self.poses = json.loads((WS / "configs/poses.json").read_text())
@@ -180,7 +199,9 @@ class Grasp(threading.Thread):
             return r
         raise Halt(f"{what}: {r.get('reason') or r.get('error') or 'stopped'}")
 
-    def gate(self, prompt, keys=("c",), hold_limit=True):
+    def gate(self, prompt, keys=("c",), hold_limit=True, stop_ends=True):
+        """Wait for one of `keys`. stop_ends=False: SPACE (a stop) does not end the wait; used while the arm
+        holds after a stop, where only the operator's r/h may decide."""
         if getattr(self.a, "auto", False) and keys == ("c",) and self.torque_on:
             # --auto: only the first prompt (before torque) waits; SPACE still stops everything.
             if self.stop_requested:
@@ -198,13 +219,17 @@ class Grasp(threading.Thread):
         try:
             while True:
                 if self.stop_requested:
-                    raise Halt("stop pressed")
+                    if stop_ends:
+                        raise Halt("stop pressed")
+                    self.stop_requested = False
                 try:
                     k = self.keys.get(timeout=0.1)
                 except queue.Empty:
                     k = None
                 if k == "stop":
-                    raise Halt("stop pressed")
+                    if stop_ends:
+                        raise Halt("stop pressed")
+                    continue
                 if k in keys:
                     return k
                 if self.torque_on and time.monotonic() - last_temp > 10:
@@ -261,24 +286,30 @@ class Grasp(threading.Thread):
                 return t
             self.gate("No tile found by the overhead camera. Place one on the table, then press c to look again.")
 
-    def align(self, z, max_mm, iters):
+    def align(self, z, max_mm, iters, *, tile_size_mm=None):
         off = None
         for i in range(iters):
             time.sleep(0.4)
             self.check(self.client.call("positions"), "read positions")
-            frame = self.wrist.wait_newer(time.monotonic(), timeout=5)
-            tiles, _, _ = detect_tile_wrist(self.model, frame, self.q)
+            for attempt in range(4):
+                if self.stop_requested:
+                    raise Halt("stop pressed")
+                frame = self.wrist.wait_newer(time.monotonic(), timeout=5)
+                tiles, _, _ = detect_tile_wrist(self.model, frame, self.q, tile_size_mm=tile_size_mm)
+                if tiles or attempt == 3:
+                    break
+                time.sleep(0.2)
             tip = self.tip_mm()
             tiles.sort(key=lambda t: np.hypot(t["x_mm"] - tip[0], t["y_mm"] - tip[1]))
             self.wrist_tiles = tiles[:1]
+            cv2.imwrite(str(self.out / f"align_z{int(z * 1000)}_{i}_wrist.png"), frame)
             if not tiles:
-                raise Halt("tile not visible in the wrist camera")
+                raise Halt("tile not detected in four fresh wrist frames")
             t = tiles[0]
             off = np.array([t["x_mm"] - tip[0], t["y_mm"] - tip[1]])
             self.offset_mm = float(np.linalg.norm(off))
             self.log({"align": i, "tile_mm": [t["x_mm"], t["y_mm"]], "tip_mm": tip.round(1).tolist(),
                       "offset_mm": off.round(1).tolist(), "yaw_deg": t["yaw_deg"]})
-            cv2.imwrite(str(self.out / f"align_z{int(z * 1000)}_{i}_wrist.png"), frame)
             self.say(f"Wrist camera: tile is {self.offset_mm:.1f} mm from the jaw centre (dx {off[0]:+.1f}, dy {off[1]:+.1f})")
             if self.offset_mm <= ALIGN_TOL_MM:
                 return t
@@ -337,6 +368,7 @@ class Grasp(threading.Thread):
 
     def release(self):
         r = self.client.call("release")
+        self.last_release = r
         if not r.get("ok"):
             self.say(f"RELEASE FAILED: {r}. Cut motor power.")
             return
@@ -368,9 +400,21 @@ class Grasp(threading.Thread):
         if not self.torque_on:
             return
         self.stop_requested = False
+        # 2026-11-25: the SPACE that caused this stop is still queued; it used to end this prompt at once and
+        # release torque with the arm stretched out over the table. Drop stale stops; only r or h decides now.
+        kept = []
+        while True:
+            try:
+                k = self.keys.get_nowait()
+            except queue.Empty:
+                break
+            if k != "stop":
+                kept.append(k)
+        for k in kept:
+            self.keys.put(k)
         try:
             k = self.gate("STOPPED - arm is holding. Support it, then press r to release torque, or h to return to rest.",
-                          keys=("r", "h"), hold_limit=False)
+                          keys=("r", "h"), hold_limit=False, stop_ends=False)
         except AutoReturn as exc:  # temperature limit while stopped
             k = "h"
             self.say(str(exc))
@@ -384,7 +428,8 @@ class Grasp(threading.Thread):
                 self.say(f"Return failed: {exc2}")
                 self.stop_requested = False
                 try:
-                    self.gate("Support the arm and press r to release torque.", keys=("r",), hold_limit=False)
+                    self.gate("Support the arm and press r to release torque.", keys=("r",), hold_limit=False,
+                              stop_ends=False)
                 except (Halt, AutoReturn):
                     pass
         self.release()
@@ -519,7 +564,20 @@ def compose(job, view, model):
         for w, col in ((fixed, (255, 0, 255)), (moving, (0, 140, 255))):
             p = model.project(q, [w[0], w[1], TILE_TOP])[0]
             cv2.circle(mid, tuple(int(v) for v in p), 16, col, 4)
-    top = np.hstack([cv2.resize(left, PANEL), cv2.resize(mid, PANEL)])
+    right_feed = getattr(job, "wrist_right", None)
+    if right_feed is None:
+        top = np.hstack([cv2.resize(left, PANEL), cv2.resize(mid, PANEL)])
+    else:
+        # Left wrist (controls the arm) | overhead RGB-D camera in the centre | right wrist (view only).
+        rw, _ = right_feed.get()
+        right = np.zeros((720, 1280, 3), np.uint8) if rw is None else rw.copy()
+        panels = []
+        for img, label in ((mid, "LEFT wrist (arm camera)"), (left, "OVERHEAD RGB-D"), (right, "RIGHT wrist (view only)")):
+            p = cv2.resize(img, PANEL)
+            cv2.rectangle(p, (0, 0), (len(label) * 11 + 16, 28), (0, 0, 0), -1)
+            text(p, label, (8, 20), 0.55, (255, 255, 255))
+            panels.append(p)
+        top = np.hstack(panels)
     W = top.shape[1]
     bar = np.zeros((190, W, 3), np.uint8)
     waiting = bool(job.prompt)

@@ -9,7 +9,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from d435i_preview import capture, find_d435i_stream, read_frame  # noqa: E402
-from wrist_intrinsics import SIZE as WRIST_SIZE, find_wrist_camera, wrist_stream  # noqa: E402
+from wrist_intrinsics import SIZE as WRIST_SIZE  # noqa: E402
+from wrist_intrinsics import find_wrist_camera, wrist_stream  # noqa: E402
 
 OVERHEAD_SIZE = (1280, 720)
 
@@ -57,5 +58,5 @@ def overhead_feed():
                 (OVERHEAD_SIZE[1], OVERHEAD_SIZE[0], 3))
 
 
-def wrist_feed():
-    return Feed("wrist", lambda: wrist_stream(find_wrist_camera()), (WRIST_SIZE[1], WRIST_SIZE[0], 3))
+def wrist_feed(device=None):
+    return Feed("wrist", lambda: wrist_stream(device or find_wrist_camera()), (WRIST_SIZE[1], WRIST_SIZE[0], 3))

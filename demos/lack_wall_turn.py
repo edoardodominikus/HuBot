@@ -14,7 +14,7 @@ from demos.lack_d435i import configure_rig
 from demos.lack_setup import camera_toward
 from demos.lack_upright_grip import lift_with_contact, trial_scene, try_grasp
 from xlerobot_mahjong.perception import CameraCalibration
-from xlerobot_mahjong.scene import ROOT
+from xlerobot_mahjong.scene import ROOT, face_print_half
 from xlerobot_mahjong.tile_faces import read_hand_face
 
 VIDEO_SIZE = (960, 640)
@@ -221,7 +221,7 @@ def stand_wall_tile(scene, arm, tile, settings, monitor):
     tile_rotation = Rotation.from_euler("z", yaw).as_matrix() @ pitched @ UPRIGHT_AWAY
     goal = tile_rotation @ body.xmat.reshape(3, 3).T @ rotation
     seed = scene.data.ctrl[arm.aids].copy()
-    seed[-1] = -0.09
+    seed[-1] = settings.get("carry_close_rad", -0.09)
     raised = arm.inverse(
         tool + [-0.015, 0, 0.030], rotation, seed=seed, tolerance=0.019
     )
@@ -326,6 +326,7 @@ def camera_readout(scene, rig, slot_pose, slot_number, out, writer):
         slot_pose[:3],
         scene.config["tile_size"],
         scene.config.get("tile_photo_dir"),
+        face_print_half(scene.config),
     )
     image = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
     pixels = np.rint(result["pixel_corners"]).astype(np.int32)

@@ -1,0 +1,52 @@
+{
+  "raise_test": {
+    "raw": {
+      "shoulder_pan": 2091,
+      "shoulder_lift": 1112,
+      "elbow_flex": 2741,
+      "wrist_flex": 1843,
+      "wrist_roll": 2064
+    },
+    "note": "First right-arm whole-arm target: from the measured rest pose (2026-11-25, after the single-joint tests) only elbow_flex -300 (forearm up). Stand-in check with the left arm's model geometry (identical kit, same calibration procedure, +-several degrees): gripper tip rises about 13 cm (143 -> 274 mm), reach shrinks 249 -> 215 mm, no sideways motion (pan unchanged, so nothing moves toward the wall); lowest link stays >= 105 mm on the straight path. Rechecked 2026-11-25 with the fitted right-arm model (real_joint_map_right.yaml): tip 168 -> 297 mm high, reach 254 -> 213 mm, lowest link >= 135 mm on the path (the stand-in check agreed).",
+    "source": "Approved 2026-11-25; PASSED 2026-11-25 (move-20261125T140116Z)"
+  },
+  "hover_way1": {
+    "raw": {
+      "shoulder_pan": 2047,
+      "shoulder_lift": 1335,
+      "elbow_flex": 2817,
+      "wrist_flex": 2124,
+      "wrist_roll": 2064
+    },
+    "note": "1/3 of the straight joint path from rest (2091,1112,3041,1843,2064) to hover_test",
+    "source": "Approved 2026-11-25; PASSED 2026-11-25 (move-20261125T143538Z)"
+  },
+  "hover_way2": {
+    "raw": {
+      "shoulder_pan": 2004,
+      "shoulder_lift": 1559,
+      "elbow_flex": 2593,
+      "wrist_flex": 2405,
+      "wrist_roll": 2064
+    },
+    "note": "2/3 of the same path",
+    "source": "Approved 2026-11-25; PASSED 2026-11-25 (move-20261125T143538Z)"
+  },
+  "hover_test": {
+    "raw": {
+      "shoulder_pan": 1960,
+      "shoulder_lift": 1782,
+      "elbow_flex": 2369,
+      "wrist_flex": 2686,
+      "wrist_roll": 2064
+    },
+    "intended_jaw_tip_world_mm": [
+      -20,
+      -150,
+      80
+    ],
+    "fingers_from_vertical_deg": 23.9,
+    "note": "First right-arm pose near the table, from the fitted right-arm model (real_joint_map_right.yaml; table-touch check 2026-11-25: model within ~4 mm). Fixed-jaw tip 80 mm above the empty table ~240 mm in front of the right base. Straight joint path from rest: housing/camera >= 77 mm and jaws >= 76 mm above the table, tip moves only forward/up-to-down and away from the wall (y -191 -> -150), >= 291 mm from the resting left arm's bodies. Fingers 24 deg from vertical because wrist_flex is at its upper range here (2686 of 2716). Run as rest -> hover_way1 -> hover_way2 -> hover_test (<= 281 counts per leg, limit 400).",
+    "source": "Approved 2026-11-25; PASSED 2026-11-25 (move-20261125T143538Z)"
+  }
+}

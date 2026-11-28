@@ -1,0 +1,95 @@
+{
+  "_note": "Settings reviewed on the RIGHT arm up to 2026-11-28. Every 'approved' flag is switched off on purpose. Copy to hardware/configs/right/motion.json and set approved=true yourself only after reading the ranges and limits, with the arm in front of you.",
+  "approved": false,
+  "calibration_file": "configs/calibration/so101_right.json",
+  "specification_source": "FEETECH STS memory table, https://ftservo.github.io/ftservo-wiki/en/reference/parameter/memory-sts/",
+  "reviewed_by": "2026-11-25 right arm single-joint profile: single-joint stage only, values copied from the left arm's approved and passed single-joint profile; ranges from so101_right.json (verify_calibration PASS) less 50 counts per end, except elbow_flex top and gripper bottom at the calibrated limit because the rest pose reads there; shoulder_lift top is wall-limited (operator: wall on the right side; option 1 = keep that limit); wrist_roll kept to +-400 counts around the rest reading until the wrist cable is checked. Whole-arm, grasp and streaming sections are added later, each after its own approval. | 2026-11-25 operator approved this profile as proposed ('approve it, go shoulder_pan test'). | 2026-11-25: right shoulder_pan single-joint test PASSED (operator ran it: '+' turned the arm to its right, same as the left arm; afterwards torque off on all joints, no faults, pan 7 counts from its start; diagnostics/motors-right-after-pan.json). | 2026-11-25: right wrist_roll single-joint test PASSED (diagnostics/joint-test-right-wrist_roll-20261125T134622Z.json: 2059 -> 2099 (target 2109) -> 2064; operator: '+' turns counter-clockwise; afterwards torque off on all joints, no faults). | 2026-11-25: right wrist_flex single-joint test PASSED (diagnostics/joint-test-right-wrist_flex-20261125T134914Z.json: 1835 -> 1877 (target 1885) -> 1843; operator: '+' moves the gripper down; afterwards torque off, no faults). | 2026-11-25: right elbow_flex single-joint test PASSED (diagnostics/joint-test-right-elbow_flex-20261125T135000Z.json: 3041 -> 2997 (target 2991) -> 3031 (target 3041, at the 10-count tolerance); operator: '-' lifts the forearm; after torque off it rests at 3041; no faults). | 2026-11-25: right shoulder_lift single-joint test PASSED (diagnostics/joint-test-right-shoulder_lift-20261125T135248Z.json: 1101 -> 1144 (target 1151) -> 1111 (target 1101); operator: '+' moves the arm down; afterwards torque off, no faults). All five right arm joints passed. | 2026-11-25: operator approved joint_tests_passed=true and gripper_open_direction=+1 ('approve'), for the right gripper test (range 2046-2767 unchanged). | 2026-11-25: right gripper test PASSED (diagnostics/joint-test-right-gripper-20261125T135559Z.json: 2057 -> 2098 (target 2107) -> 2066; operator: 'o' opens it, confirming gripper_open_direction +1; afterwards torque off, no faults). Right arm single-joint stage complete. | 2026-11-25: operator approved the right arm's multi_joint section as proposed and the raise_test pose ('approve'): 20 counts/s, servo cap 50, torque 300, tracking 60 (elbow 90, lift 75), max move 400. | 2026-11-25: right whole-arm hold 10 s PASSED (move-20261125T140048Z, drift 0 on all joints) and raise_test PASSED (move-20261125T140116Z: reached elbow 2747 of 2741, returned to the start within 1 count; worst elbow lag 72 of its 90 limit, others <= 2). | 2026-11-25: operator approved the right hover test poses hover_way1, hover_way2, hover_test ('approve'). | 2026-11-25: right hover test PASSED (move-20261125T143538Z: rest -> hover_way1 -> hover_way2 -> hover_test, reached within 9 counts of every target, returned within 9 counts of the start; max lag elbow 86 of its 90 limit (during settle corrections at hover_way2, goal pushed past the target), lift 40/75, others <= 25; afterwards torque off, no faults, <= 40 C). | 2026-11-25: operator approved right multi_joint elbow_flex tracking limit 90 -> 110 ('sure'; same as the left arm) after the hover test's elbow lag reached 86 of 90 during settle corrections. | 2026-11-25: operator approved right arm streaming phase 1 ('approve'): streaming section identical to the left arm's, and multi_joint.servo_speed_raw 50 -> 150 (ceiling only; ordinary moves stay 20 counts/s). | 2026-11-26 operator approved ('approve both') grasp = the left arm's values (gripper torque cap 500, gripper speed 100, descent 20, contact delta 20) and streaming.fast = the left's (200 counts/s, 600 counts/s^2, Goal_Speed 360, Acceleration register 6) for VR teleop; right fast air test to follow.",
+  "joint_tests_passed": true,
+  "speed_raw": 50,
+  "acceleration_raw": 1,
+  "torque_limit_raw": 300,
+  "step_raw": 50,
+  "max_step_raw": 50,
+  "max_session_displacement_raw": 50,
+  "max_motion_commands": 2,
+  "tracking_tolerance_raw": 10,
+  "settle_timeout_seconds": 5.0,
+  "settle_corrections_max": 4,
+  "settle_correction_max_raw": 90,
+  "validated_ranges_raw": {
+    "shoulder_pan": [
+      769,
+      2631
+    ],
+    "shoulder_lift": [
+      971,
+      2296
+    ],
+    "elbow_flex": [
+      1272,
+      3042
+    ],
+    "wrist_flex": [
+      842,
+      2716
+    ],
+    "wrist_roll": [
+      1658,
+      2458
+    ],
+    "gripper": [
+      2046,
+      2767
+    ]
+  },
+  "gripper_open_direction": 1,
+  "multi_joint": {
+    "approved": false,
+    "max_speed_raw_per_s": 20,
+    "servo_speed_raw": 150,
+    "torque_limit_raw": 300,
+    "track_limit_raw": 60,
+    "track_limit_overrides_raw": {
+      "elbow_flex": 110,
+      "shoulder_lift": 75
+    },
+    "max_move_raw": 400,
+    "note": "Right arm's first whole-arm stage, approved by the operator 2026-11-25 ('approve'): 20 counts/s average (smoothstep peak 30, under the servo cap 50), torque cap 300 on every joint, tracking limit 60 with the elbow 90 and shoulder_lift 75 overrides the identical left arm needed on 11-19, at most 400 counts per move (the raise_test move is 300). Slower than the left arm's current settings; they would be raised later from data."
+  },
+  "streaming": {
+    "approved": false,
+    "note": "Right arm phase 1, approved by the operator 2026-11-25 ('approve'): identical to the left arm's approved streaming section (100 counts/s, acceleration 100, tracking 60 + 0.4 s x speed, lift 100 / elbow 110, watchdog 100 ms). Requires multi_joint.servo_speed_raw >= 120 (set to 150).",
+    "rates_hz": [
+      30,
+      50
+    ],
+    "max_speed_raw_per_s": 100,
+    "max_accel_raw_per_s2": 100,
+    "track_base_raw": 60,
+    "track_per_speed_s": 0.4,
+    "track_limit_overrides_raw": {
+      "shoulder_lift": 100,
+      "elbow_flex": 110
+    },
+    "watchdog_ms": 100,
+    "max_points": 3000,
+    "max_duration_s": 60,
+    "tick_miss_stop": 3,
+    "fast": {
+      "approved": false,
+      "max_speed_raw_per_s": 200,
+      "max_accel_raw_per_s2": 600,
+      "servo_speed_raw": 360,
+      "acceleration_raw": 6,
+      "note": "Same as the left arm's streaming.fast (live streams with fast=true only). Approved 2026-11-26 ('approve both'); pending the right fast air test."
+    }
+  },
+  "grasp": {
+    "approved": false,
+    "gripper_torque_limit_raw": 500,
+    "descend_speed_raw_per_s": 20,
+    "contact_lag_delta_raw": 20,
+    "gripper_speed_raw": 100,
+    "note": "Copied from the left arm's approved grasp section; approved by the operator 2026-11-26 ('approve both') for VR teleop (gripper driven by the trigger)."
+  }
+}

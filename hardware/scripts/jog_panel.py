@@ -20,7 +20,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from common import ROOT, fault_names, hardware
+from common import calibration_path, ROOT, add_arm_argument, fault_names, hardware, select_arm
 
 COUNTS_PER_DEG = 4096 / 360
 SETTINGS = ("Torque_Limit", "Acceleration", "Goal_Speed")
@@ -531,7 +531,7 @@ def serve(ctrl, host, port, cameras=()):
 
 
 def load_calibration(cfg):
-    raw = json.loads((ROOT / "configs/calibration/so101_left.json").read_text())
+    raw = json.loads(calibration_path().read_text())
     if set(raw) != set(cfg["motors"]):
         raise ValueError("Calibration must contain all six expected motors")
     for n, mid in cfg["motors"].items():
@@ -547,7 +547,7 @@ def preflight(hw, bus, calibration):
     actual = bus.read_calibration()
     for n, c in calibration.items():
         if asdict(actual[n]) != asdict(MotorCalibration(**c)):
-            raise RuntimeError(f"Device calibration for {n} differs from so101_left.json. Not continuing.")
+            raise RuntimeError(f"Device calibration for {n} differs from {calibration_path().name}. Not continuing.")
     start = {}
     for n in calibration:
         if hw.read(n, "Torque_Enable") != 0:
@@ -560,6 +560,7 @@ def preflight(hw, bus, calibration):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_arm_argument(p)
     p.add_argument("--allow-motion", action="store_true", help="required to open the real arm")
     p.add_argument("--simulate", action="store_true", help="no hardware, simulated servos")
     p.add_argument("--host", default="127.0.0.1")
@@ -581,6 +582,7 @@ def main():
     p.add_argument("--cam-height", type=int, default=480)
     p.add_argument("--cam-fps", type=int, default=30)
     a = p.parse_args()
+    select_arm(a.arm)
     if a.allow_motion == a.simulate:
         p.error("Choose exactly one of --simulate or --allow-motion")
     if a.host not in ("127.0.0.1", "localhost"):

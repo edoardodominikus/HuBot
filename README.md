@@ -64,11 +64,11 @@ bash scripts/install.sh                                   # LeRobot 0.7 environm
 cp configs/hardware.example.json configs/hardware.json    # then set the serial port of your controller
 cp configs/motion.example.json configs/motion.json        # motion stays disabled until you approve it
 source scripts/env.sh
-python -m unittest discover -s tests                      # 50 safety tests, fake motors only
+python -m unittest discover -s tests                      # safety tests, fake motors only (some need your configs)
 python scripts/jog_panel.py --simulate                    # browser jog panel with fake motors
 ```
 
-Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/motion.json`) are not committed. The real-rig scripts in `scripts/` find the hardware folder automatically. Set `SO101_HARDWARE` to use a different one.
+Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/motion.json`, the same two under `hardware/configs/right/`, `configs/storage.json` and `configs/stand_setup.json`) are not committed. Copy the matching `*.example.json` or `*-validated.json` file to start. The real-rig scripts in `scripts/` find the hardware folder automatically. Set `SO101_HARDWARE` to use a different one.
 
 ### Status of the real rig
 
@@ -76,8 +76,8 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 | --- | --- |
 | Left arm calibration | Done. `hardware/configs/calibration/so101_left.json`. It belongs to that physical arm: recalibrate if motors are replaced. |
 | Left arm motion tests | All five joints, the gripper, a whole-arm hold and a grasp dry run passed on 2026-11-19. The validated settings are in `hardware/configs/motion.left-validated.json`. |
-| Right arm | Not yet calibrated or tested on hardware. The real-arm code currently drives one arm. |
-| Two arms together on hardware | Not implemented. Two-arm coordination exists only in simulation. |
+| Right arm | Calibrated on 2026-11-25 (`hardware/configs/calibration/so101_right.json`, joint map `configs/real_joint_map_right.yaml`). Single-joint tests, multi-joint, streaming and grasp settings were reviewed by the operator. Reference copy: `hardware/configs/right/motion.right-validated.json` (approvals off). Every hardware script takes `--arm right`. Open item: its reviewed wrist_flex top (raw 2716) is too low for fingers-down hu pushes, which need about 2983 in simulation. |
+| Two arms together on hardware | Not implemented. Two-arm coordination (`demos/two_arm_round.py`) exists only in simulation. `scripts/teleop.py` (leader-follower) and `scripts/vr_teleop.py` are written but not yet run on both arms. |
 | D435i | Preview and table pose scripts in `scripts/d435i_*.py`. Needs Intel `pyrealsense2`. |
 | Real tile grasp | `scripts/grasp_tile.py`, wrist-camera guided, single arm. Experimental. |
 | Real tile standing | Experimental. The reference left arm model rejects the example grab pose before enabling torque. The offline tests report two expected failures for this pose. |
@@ -91,6 +91,19 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 - Releasing torque drops the arm. Support it first.
 - Unplug the 12 V supply when you leave. Never leave an arm with torque on unattended.
 - Only one program can use the serial port or a camera at a time.
+
+## Mahjong progress (simulation)
+
+The Taiwanese 144-tile table (`configs/lack_taiwanese.yaml`, 16-tile hands, flowers) has full turns for one arm and a two-arm hu. Tiles are 22 × 30 × 14 mm with 1.5 mm rounded edges.
+
+| Command | What it shows |
+| --- | --- |
+| `python -m demos.left_arm_round` | A full round with the left arm: draw from the wall, flip the tile up facing the robot, read it with the D435i, place a flower, discard, fill the gap, draw again and push the hand face up for the hu. |
+| `python -m demos.left_arm_round --jaw screw` | The same round with taped M2.5 screws on the fingers instead of the default 4 mm black plastic balls. |
+| `python -m demos.two_arm_round --right-limits flex` | Both arms push the hand face up at the same time (left slots 17 to 9, right 8 to 1), with live arm-to-arm checks. `flex` is a what-if past the right arm's reviewed wrist_flex top. |
+| `python -m demos.flip_tile_sim` | The tile flip on its own, for testing fingertip hardware. |
+
+Add `--video` to render a video into `outputs/`. The chosen fingertip hardware is one 4 mm plastic ball glued to each finger's inner face, about 7 mm from the tip. It passed the full round and 18 of 18 off-target flips in simulation. The simulated fingers are the stock jaws, not the real fin-ray fingers, so check it slowly on the real arm first.
 
 ## Starting your own experiment
 

@@ -3,8 +3,8 @@ mounts:
   left: [-0.26, -0.14, 0.0]
   right: [-0.26, 0.14, 0.0]
 pregrasp_height: 0.065
-grasp_site_height: 0.012
-frame_to_tile_offset: 0.008
+grasp_site_height: 0.0105  # 3/4 of the 14 mm tile thickness
+frame_to_tile_offset: 0.007
 
 base_quaternions:
   left: [1, 0, 0, 0]

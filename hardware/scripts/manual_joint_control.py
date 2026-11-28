@@ -7,7 +7,7 @@ import signal
 import sys
 import time
 from dataclasses import asdict
-from common import ROOT, hardware, open_bus, read_status
+from common import arm_side, load_profile, calibration_path as common_calibration_path, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm
 
 def validated_profile(profile, joint, gripper=False):
     if profile.get("approved") is not True or not profile.get("specification_source") or not profile.get("reviewed_by"):
@@ -30,6 +30,13 @@ def validated_profile(profile, joint, gripper=False):
     if gripper and (profile.get("joint_tests_passed") is not True or profile.get("gripper_open_direction") not in (-1, 1)):
         raise ValueError("Gripper testing requires completed joint tests and a verified opening direction")
     return limits
+
+EVENTS = []  # written to diagnostics/joint-test-<arm>-<joint>-<time>.json when the program ends
+
+
+def note(event, **fields):
+    EVENTS.append(dict(fields, event=event, t=round(time.monotonic(), 3)))
+
 
 SETTLE_CORRECTIONS_MAX = 3   # extra goal adjustments after the joint stops short
 SETTLE_CORRECTION_MAX_RAW = 40  # largest total offset of the goal from the target
@@ -79,22 +86,24 @@ def settle(bus, joint, target, lo, hi, profile, clock=time.monotonic, sleep=time
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    add_arm_argument(p)
     p.add_argument("--joint", required=True, choices=list(hardware()["motors"]))
     p.add_argument("--allow-motion", action="store_true")
     p.add_argument("--gripper-test", action="store_true")
     a = p.parse_args()
+    select_arm(a.arm)
     if not a.allow_motion:
         p.error("No motor connection opened. Use joint_monitor.py for monitoring. Motion requires separate explicit approval.")
     if (a.joint == "gripper") != a.gripper_test:
         p.error("Gripper requires --joint gripper --gripper-test, after successful joint tests")
-    profile = json.loads((ROOT / "configs/motion.json").read_text())
+    profile = load_profile()
     lo, hi = validated_profile(profile, a.joint, a.gripper_test)
     cfg = hardware()
     if not cfg.get("servo_voltage_variant_confirmed", cfg.get("servo_voltage_variant_label_verified", False)):
         raise RuntimeError("Actual servo electrical variant has not been verified. No motor connection opened.")
     calibration_path = ROOT / profile["calibration_file"]
-    if calibration_path.name != "so101_left.json":
-        raise ValueError("Expected so101_left calibration")
+    if calibration_path.resolve() != common_calibration_path().resolve():
+        raise ValueError(f"Expected the {arm_side()} arm's calibration")
     raw = json.loads(calibration_path.read_text())
     if set(raw) != set(hardware()["motors"]):
         raise ValueError("Calibration must contain all six expected motors")
@@ -153,6 +162,7 @@ def main():
         if not lo <= current <= hi:
             raise RuntimeError("Current position is outside the reviewed range. No automatic recovery motion.")
         origin = current
+        note("start", arm=arm_side(), joint=a.joint, origin=origin, range=[lo, hi])
         original_torque_limit = read_status(bus, a.joint, "Torque_Limit")
         if not 0 <= original_torque_limit <= 1000:
             raise RuntimeError("Unexpected original torque limit. No motion settings changed.")
@@ -240,6 +250,7 @@ def main():
                 first_direction = direction
             accepted_motion_commands += 1
             settle(bus, a.joint, target, lo, hi, profile)
+            note("moved", command=cmd, target=target, position=read_status(bus, a.joint, "Present_Position"))
             if accepted_motion_commands == 2:
                 print("Nudge and return completed. Releasing torque.", flush=True)
                 break
@@ -277,5 +288,23 @@ def main():
             bus.disconnect(disable_torque=False)
     return 0
 
+def run():
+    rc, error = None, None
+    try:
+        rc = main()
+        return rc
+    except BaseException as exc:
+        error = f"{type(exc).__name__}: {exc}"
+        raise
+    finally:
+        if EVENTS:
+            from datetime import datetime, timezone
+            start = EVENTS[0]
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            path = ROOT / "diagnostics" / f"joint-test-{start['arm']}-{start['joint']}-{stamp}.json"
+            path.write_text(json.dumps({"events": EVENTS, "exit_code": rc, "error": error}, indent=1) + "\n")
+            print(f"Log: {path.relative_to(ROOT)}", flush=True)
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run())

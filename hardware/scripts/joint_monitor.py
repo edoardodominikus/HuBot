@@ -2,14 +2,16 @@
 import argparse
 import json
 import time
-from common import open_bus, read_status
+from common import add_arm_argument, open_bus, read_status, select_arm
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    add_arm_argument(p)
     p.add_argument("--port")
     p.add_argument("--hz", type=float, default=5.0)
     p.add_argument("--seconds", type=float, default=0, help="0 means until Ctrl+C")
     a = p.parse_args()
+    select_arm(a.arm)
     if not 0 < a.hz <= 10 or a.seconds < 0:
         p.error("Use 0 < hz <= 10 and seconds >= 0")
     bus = open_bus(a.port)

@@ -88,11 +88,11 @@ def overlay_wrist(frame, model, q, tiles_w=None):
     if model is None or q is None:
         return out
     tip = model.tip(q)
-    p = model.project(q, [tip[0], tip[1], 0.015])[0]
+    p = model.project(q, [tip[0], tip[1], 0.014])[0]
     cv2.drawMarker(out, tuple(int(v) for v in p), (255, 0, 255), cv2.MARKER_CROSS, 30, 3)
     text(out, "under jaw tips", (int(p[0]) + 16, int(p[1])), col=(255, 0, 255), **BIG)
     for t in tiles_w or []:
-        c = model.project(q, [t["x_mm"] / 1000, t["y_mm"] / 1000, 0.015])[0]
+        c = model.project(q, [t["x_mm"] / 1000, t["y_mm"] / 1000, 0.014])[0]
         cv2.circle(out, tuple(int(v) for v in c), 12, (0, 255, 0), 2)
         d = np.hypot(t["x_mm"] - tip[0] * 1000, t["y_mm"] - tip[1] * 1000)
         text(out, f"tile {d:.0f} mm from jaw centre", (int(c[0]) + 16, int(c[1]) + 30), col=(0, 255, 0), **BIG)

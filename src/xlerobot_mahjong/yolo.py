@@ -43,7 +43,7 @@ class YoloPerception:
             )
         ]
 
-    def tabletop_centers(self, detections, calibration, face_height=0.0162):
+    def tabletop_centers(self, detections, calibration, face_height=0.0142):
         """For flat, face up tiles only. No orientation or physical instance tracking."""
         if not detections:
             return []

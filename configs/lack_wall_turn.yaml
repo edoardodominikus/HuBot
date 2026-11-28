@@ -8,7 +8,7 @@ left:
     opening_rad: 1.2
   discard_final_xy_m: [0.0, 0.111]
   tip_discard: {sign: 1, height_m: 0.032, start_offset_m: 0.027}
-  draw_grasp: {height_m: 0.0256, tilt_deg: 10}
+  draw_grasp: {height_m: 0.0236, tilt_deg: 10}  # 14 mm tiles: wall top 28 mm
   draw_placement:
     center_m: [-0.068, 0.089, 0.024]
     above_m: 0.080
@@ -33,7 +33,7 @@ right:
     start_offset_m: 0.008
     sweep_m: 0.024
     tolerance_m: 0.011
-  draw_grasp: {height_m: 0.026, tilt_deg: 0}
+  draw_grasp: {height_m: 0.024, tilt_deg: 0}  # 14 mm tiles: wall top 28 mm
   draw_placement:
     center_m: [-0.067, -0.166, 0.025]
     above_m: 0.086

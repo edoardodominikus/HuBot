@@ -21,7 +21,7 @@ import time
 from dataclasses import asdict
 from datetime import datetime, timezone
 
-from common import ROOT, hardware, open_bus, read_status
+from common import config_path, load_profile, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm, write_reg
 from manual_joint_control import (MIN_MOVE_SECONDS, SETTLE_CORRECTION_MAX_RAW, SETTLE_CORRECTIONS_MAX,
                                   STILL_SAMPLES, STILL_SPREAD_RAW)
 
@@ -81,13 +81,16 @@ def check_profile(profile, calibration):
         if type(v) is not int or v <= 0:
             raise ValueError(f"multi_joint.{key} must be a positive integer")
     servo = mj.get("servo_speed_raw", profile["speed_raw"])
-    if type(servo) is not int or not 0 < servo <= 150:
-        raise ValueError("multi_joint.servo_speed_raw must be an integer in 1..150")
+    if type(servo) is not int or not 0 < servo <= 360:
+        raise ValueError("multi_joint.servo_speed_raw must be an integer in 1..360")
     if mj["max_speed_raw_per_s"] * SMOOTHSTEP_PEAK > servo:
         raise ValueError("Peak interpolation speed would exceed the servo speed limit (multi_joint.servo_speed_raw)")
     for j, v in (mj.get("track_limit_overrides_raw") or {}).items():
         if j not in ARM or type(v) is not int or not 0 < v <= 120:
             raise ValueError(f"track_limit_overrides_raw.{j} must be an integer in 1..120")
+    for j, v in (mj.get("torque_limit_overrides_raw") or {}).items():
+        if j not in ARM or type(v) is not int or not 0 < v <= 600:
+            raise ValueError(f"torque_limit_overrides_raw.{j} must be an integer in 1..600")
     if mj["torque_limit_raw"] > 1000:
         raise ValueError("Torque limit exceeds the STS register range")
     ranges = {}
@@ -112,10 +115,13 @@ class Arm:
         self.holding = False  # True only once every arm joint has verified torque
         self.samples = []
         self.t0 = clock()
+        self.recorder = None  # arm_server.StateLog while a dataset episode is being recorded
 
     def positions(self):
         pos = {j: read_status(self.bus, j, "Present_Position") for j in ARM}
         self.samples.append({"t": round(self.clock() - self.t0, 2), "goal": dict(self.goal), "pos": pos})
+        if self.recorder is not None:
+            self.recorder.add("move", pos, self.goal)
         return pos
 
     def command(self, goals):
@@ -124,7 +130,7 @@ class Arm:
             if not lo <= goals[j] <= hi:
                 raise Stop(f"{j} goal {goals[j]} outside reviewed range [{lo}, {hi}]")
         for j in ARM:
-            self.bus.write("Goal_Position", j, int(goals[j]), normalize=False)
+            write_reg(self.bus, j, "Goal_Position", goals[j])
         self.goal = {j: int(goals[j]) for j in ARM}
 
     def track(self, pos, reference, limit):
@@ -148,11 +154,12 @@ class Arm:
                 raise RuntimeError(f"{j} at {pos[j]} is outside its reviewed range [{lo}, {hi}]. No torque applied.")
         self.original = {j: {r: read_status(bus, j, r) for r in ("Torque_Limit", "Acceleration", "Goal_Speed")} for j in ARM}
         self.torque_may_be_on = True
-        settings = (("Torque_Limit", self.mj["torque_limit_raw"]), ("Acceleration", p["acceleration_raw"]),
-                    ("Goal_Speed", self.mj.get("servo_speed_raw", p["speed_raw"])))
+        caps = self.mj.get("torque_limit_overrides_raw") or {}
         for j in ARM:
+            settings = (("Torque_Limit", caps.get(j, self.mj["torque_limit_raw"])), ("Acceleration", p["acceleration_raw"]),
+                        ("Goal_Speed", self.mj.get("servo_speed_raw", p["speed_raw"])))
             for reg, value in settings:
-                bus.write(reg, j, int(value), normalize=False)
+                write_reg(bus, j, reg, value)
                 if read_status(bus, j, reg) != int(value):
                     raise RuntimeError(f"{j} {reg} readback failed")
         self.command(pos)  # an STS Goal_Position write may itself enable torque
@@ -163,6 +170,20 @@ class Arm:
                 raise RuntimeError(f"{j} torque did not enable as expected")
         self.holding = True
         return pos
+
+    def normal_servo_limits(self):
+        """(Goal_Speed, Acceleration) set on the arm joints at enable."""
+        return self.mj.get("servo_speed_raw", self.profile["speed_raw"]), self.profile["acceleration_raw"]
+
+    def servo_limits(self, speed, accel):
+        """Set the servo Goal_Speed ceiling and Acceleration register on the arm joints (with readback)."""
+        if not self.holding:
+            raise Stop("servo limits change before enable")
+        for j in ARM:
+            for reg, value in (("Goal_Speed", speed), ("Acceleration", accel)):
+                write_reg(self.bus, j, reg, value)
+                if read_status(self.bus, j, reg) != int(value):
+                    raise RuntimeError(f"{j} {reg} readback failed")
 
     def freeze(self):
         pos = self.positions()
@@ -355,6 +376,7 @@ def session(arm, operator, target=None, hold_seconds=None, waypoints=None, stay=
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_arm_argument(ap)
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--hold", type=float, metavar="SECONDS", help="Torque on at the current pose and hold")
     mode.add_argument("--pose", help="Named pose(s) from configs/poses.json, comma-separated waypoints; returns the same way")
@@ -362,16 +384,17 @@ def main():
     ap.add_argument("--stay", action="store_true",
                     help="Release torque at the final pose instead of returning (only for self-supporting poses such as rest)")
     a = ap.parse_args()
+    select_arm(a.arm)
     if not a.allow_motion:
         ap.error("No motor connection opened. Motion requires --allow-motion and separate explicit approval.")
     if a.hold is not None and not 0 < a.hold <= 60:
         ap.error("--hold must be between 0 and 60 seconds")
-    profile = json.loads((ROOT / "configs/motion.json").read_text())
+    profile = load_profile()
     calibration = json.loads((ROOT / profile["calibration_file"]).read_text())
     mj, ranges = check_profile(profile, calibration)
     route = []
     if a.pose:
-        poses = json.loads((ROOT / "configs/poses.json").read_text())
+        poses = json.loads(config_path("poses.json").read_text())
         for name in a.pose.split(","):
             if name not in poses:
                 raise SystemExit(f"Unknown pose {name}. Known: {', '.join(poses)}")

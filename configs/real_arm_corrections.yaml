@@ -6,3 +6,10 @@ base_offset_m: [0.0, 0.0, 0.0]
 # near (-99, 15) mm: [0.0, 0.0, -0.0153] (model jaw height 15.3 mm too high there).
 # 2026-11-19 attempt 5 picked the tile with no offset (jaws closed at model height 8 mm), so the 15 mm
 # estimate from the limp, table-resting arm was wrong; keep the offset at zero.
+
+# Add to overhead-camera tile positions (mm) to match the arm / wrist-camera frame, per table calibration file.
+# Measured 2026-11-20 from four real stand-up runs: converged wrist-camera tile position minus overhead
+# detection = (+25.9,-0.9), (+26.3,-0.5), (+25.7,-1.1), (+26.3,-2.8). The arm closed on the tile at the
+# wrist-camera position, so the arm frame is the reference.
+overhead_to_arm_offset_mm:
+  stand_trial_20261120/marker_pose.json: [26.0, -1.3]

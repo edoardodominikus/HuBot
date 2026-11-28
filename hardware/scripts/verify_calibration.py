@@ -2,11 +2,11 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from common import ROOT, hardware, open_bus, read_status
+from common import arm_side, calibration_path, ROOT, hardware, open_bus, read_status
 
 def main():
     cfg = hardware()
-    path = ROOT / "configs/calibration/so101_left.json"
+    path = calibration_path()
     report = {"timestamp_utc": datetime.now(timezone.utc).isoformat(), "status": "FAIL",
               "calibration_file": str(path), "motors": [], "motor_write_commands_sent": False,
               "scope": "File integrity and motor readback only. Does not certify collision clearance, cable travel, physical joint identity or completeness of the manually measured range."}
@@ -60,9 +60,10 @@ def main():
         if bus is not None:
             bus.disconnect(disable_torque=False)
         text = json.dumps(report, indent=2) + "\n"
-        (ROOT / "diagnostics/calibration-verification.json").write_text(text)
+        side = "" if arm_side() == "left" else f"-{arm_side()}"
+        (ROOT / f"diagnostics/calibration-verification{side}.json").write_text(text)
         stamp = report["timestamp_utc"].replace(":", "").replace("+", "_")
-        (ROOT / f"diagnostics/calibration-verification-{stamp}.json").write_text(text)
+        (ROOT / f"diagnostics/calibration-verification{side}-{stamp}.json").write_text(text)
         print(text)
     return 0 if report["status"] == "PASS" else 1
 

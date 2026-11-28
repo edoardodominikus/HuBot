@@ -3,14 +3,15 @@
 import cv2
 import numpy as np
 
-from .scene import ROOT
+from .scene import ROOT, face_texture, face_print_half
 
 
-def read_hand_face(rgb, calibration, slot_center, tile_size, photo_dir=None):
-    """Rectify the expected slot face and compare it with every tile template."""
+def read_hand_face(rgb, calibration, slot_center, tile_size, photo_dir=None, print_half=None):
+    """Rectify the expected slot face and compare it with every tile template.
+    print_half: half size of the face print (default: as the sim draws it, scene.face_print_half)."""
     x, y, z = slot_center
     width, length, thickness = tile_size
-    half_width, half_length = 0.49 * width, 0.49 * length
+    half_width, half_length = print_half or face_print_half({"tile_size": tile_size})
     front = x - thickness / 2 - 0.0002
     corners = [
         [front, y + half_width, z + half_length],
@@ -29,9 +30,8 @@ def read_hand_face(rgb, calibration, slot_center, tile_size, photo_dir=None):
     gray = cv2.cvtColor(patch, cv2.COLOR_RGB2GRAY)[3:-3, 3:-3]
     scores = []
     for default in sorted((ROOT / "assets/textures/mahjong").glob("*.png")):
-        photo = ROOT / photo_dir / default.name if photo_dir else default
         template = cv2.imread(
-            str(photo if photo.is_file() else default), cv2.IMREAD_GRAYSCALE
+            str(face_texture(default.stem, photo_dir)), cv2.IMREAD_GRAYSCALE
         )
         if template is None:
             raise ValueError(f"Could not read tile template {default.stem}")

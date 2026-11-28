@@ -26,7 +26,7 @@ The tile images are procedural, schematic suit faces with small identity labels.
 
 In the diagram convention, East sits at the bottom, South at the right, West at the top and North at the left. These are seat wind labels, not compass directions in the room. Each region is defined in a player local frame and rotated about the world Z axis. Tile poses use metres and scalar first quaternions.
 
-`configs/table_layout.yaml` defines the chosen 0.90 × 0.90 m table, wall radius, hand radius and spacing. These are project design dimensions, not standardized Mahjong table dimensions. The existing tile size remains 24 × 32 × 16 mm. Walls use face down poses, hands use upright poses, and discards, melds and flowers use face up poses.
+`configs/table_layout.yaml` defines the chosen 0.90 × 0.90 m table, wall radius, hand radius and spacing. These are project design dimensions, not standardized Mahjong table dimensions. Tiles use the measured real set size, 22 × 30 × 14 mm, with face textures scanned from the real tiles (`assets/textures/mahjong_scanned`). Walls use face down poses, hands use upright poses, and discards, melds and flowers use face up poses.
 
 The overhead camera shows the spatial layout. A low `player` camera faces the East hand so its tile faces are visible. An overhead detector cannot identify the concealed faces of upright tiles. The full table scene is deliberately separate from the compact arm manipulation scene. Reachability and gripping across this full table have not been validated, and neither arm is included in these fixtures.
 

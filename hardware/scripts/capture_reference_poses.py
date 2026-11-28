@@ -21,7 +21,7 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from common import ROOT, open_bus, read_status
+from common import ROOT, add_arm_argument, open_bus, read_status, select_arm
 
 SAMPLES = 15
 MAX_SPREAD = 4  # counts; reject if the arm moved while sampling
@@ -54,9 +54,11 @@ def parse(line):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    add_arm_argument(p)
     p.add_argument("--port")
     p.add_argument("--output", default=str(ROOT / "diagnostics/reference_poses.jsonl"))
     a = p.parse_args()
+    select_arm(a.arm)
     bus = open_bus(a.port)
     try:
         torque = {n: read_status(bus, n, "Torque_Enable") for n in bus.motors}

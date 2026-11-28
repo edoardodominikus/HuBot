@@ -52,17 +52,17 @@ def fixture(hand_size=16, seed=21):
     rng = np.random.default_rng(seed)
     for xy in settings["hand_slots"]:
         xy = np.array(xy) + rng.uniform(-0.001, 0.001, 2)
-        cfg["tile_poses"].append([*xy, 0.009, 1, 0, 0, 0])
+        cfg["tile_poses"].append([*xy, 0.008, 1, 0, 0, 0])
     source = np.array(settings["draw_source"], float)
     source[:2] += rng.uniform(-0.001, 0.001, 2)
     yaw = np.arctan2(source[1] + 0.14, source[0] + 0.26)
     cfg["tile_poses"].append(
-        [*source[:2], 0.009, np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
+        [*source[:2], 0.008, np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)]
     )
     for i in range(hand_size - 2):
         x = -0.015 + (i - (hand_size - 3) / 2) * 0.025
         cfg["tile_poses"].append(
-            [x, settings["reserve_row_y"], 0.0162, np.sqrt(0.5), np.sqrt(0.5), 0, 0]
+            [x, settings["reserve_row_y"], 0.0152, np.sqrt(0.5), np.sqrt(0.5), 0, 0]
         )
     cfg["region_sites"] = {
         "draw_source": {

@@ -46,7 +46,7 @@ class CameraCalibration:
 
 
 class VisionPerception:
-    def __init__(self, calibration, tile_height=0.016):
+    def __init__(self, calibration, tile_height=0.014):
         self.calibration = calibration
         self.tile_height = tile_height
 

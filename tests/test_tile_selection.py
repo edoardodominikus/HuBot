@@ -25,7 +25,7 @@ def test_type_and_instance_are_distinct_and_unknown_faces_refused():
     observed = OraclePerception(scene).observe()
     assert observed[0].tile_type == observed[1].tile_type == "5p"
     assert observed[0].identity != observed[1].identity
-    unknown = TileState(0, np.array([-0.07, -0.14, 0.008]), np.array([1, 0, 0, 0]))
+    unknown = TileState(0, np.array([-0.07, -0.14, 0.007]), np.array([1, 0, 0, 0]))
     coordinator = TaskCoordinator({"left": MujocoRobotBackend(scene)})
     with pytest.raises(TileSelectionError, match="not observed"):
-        coordinator.select_tile([unknown], "5p", [-0.04, -0.205, 0.008])
+        coordinator.select_tile([unknown], "5p", [-0.04, -0.205, 0.007])

@@ -52,7 +52,7 @@ STACK_XY = (-85, 175)
 MAX_SPREAD = 12
 GRIP_TOLERANCE = 40  # counts above the closed reading still treated as closed
 DEFAULT_HINT = "jaws CLOSED, tips on the red crosshair. Hold the upper arm so the camera can see the tips"
-TILE = (30, 22, 15)  # mm along world X, Y, thickness
+TILE = (30, 22, 14)  # mm along world X, Y, thickness
 
 
 def world_to_marker(p):
@@ -101,8 +101,9 @@ class Marker:
 class Joints:
     """Reads joint_stream.py output without blocking the video loop."""
 
-    def __init__(self, disabled):
+    def __init__(self, disabled, arm="left", hz=10):
         self.proc = None
+        self.latest_t = None
         self.latest = None
         self.buffer = []
         self.error = "arm disabled (--no-arm)" if disabled else None
@@ -111,7 +112,7 @@ class Joints:
         if disabled:
             return
         self.proc = subprocess.Popen(
-            [str(SO101 / "scripts/run.sh"), "python", "scripts/joint_stream.py"],
+            [str(SO101 / "scripts/run.sh"), "python", "scripts/joint_stream.py", "--arm", arm, "--hz", str(hz)],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=SO101,
         )
         os.set_blocking(self.proc.stdout.fileno(), False)
@@ -136,6 +137,7 @@ class Joints:
                 self.error = msg["error"]
             elif "raw" in msg:
                 self.latest = msg["raw"]
+                self.latest_t = time.monotonic()
                 self.buffer.append(msg["raw"])
                 del self.buffer[:-60]
 

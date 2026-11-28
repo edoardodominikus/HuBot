@@ -3,6 +3,10 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$SO101_ROOT"
+# Which arm: SO101_ARM=left (default) or right. The right arm uses configs/right/ and so101_right.json.
+arm="${SO101_ARM:-left}"
+[[ "$arm" == left || "$arm" == right ]] || { echo "STOP: SO101_ARM must be left or right" >&2; exit 1; }
+export SO101_ARM="$arm"
 python - <<'PY'
 import sys
 sys.path.insert(0, 'scripts')
@@ -31,8 +35,8 @@ asks for the middle-of-range pose, writes homing offsets, and records manual tra
 Follow the official prompts and diagram. Move joints gently, one at a time.
 Do not force mechanical stops, wind wrist cables, collide with the table, or invent limits.
 TEXT
-read -r -p 'Type CALIBRATE so101_left only after approval and physical preparation: ' answer
-[[ "$answer" == 'CALIBRATE so101_left' ]] || exit 1
+read -r -p "Type CALIBRATE so101_${arm} only after approval and physical preparation: " answer
+[[ "$answer" == "CALIBRATE so101_${arm}" ]] || exit 1
 python scripts/backup_calibration.py
 snapshot="calibration_backups/precalibration-registers-$(date -u +%Y%m%dT%H%M%S%N).json"
 python scripts/motor_diagnostics.py --power-spec-confirmed --output "$snapshot"
@@ -48,7 +52,7 @@ set +e
 lerobot-calibrate \
   --robot.type=so101_follower \
   --robot.port="$port" \
-  --robot.id=so101_left \
+  --robot.id="so101_${arm}" \
   --robot.calibration_dir="$SO101_ROOT/configs/calibration"
 status=$?
 set -e

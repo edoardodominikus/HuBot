@@ -39,7 +39,7 @@ def run_case(name, case, output_dir, seed=21, video=False, headless=True):
     backends = {side: MujocoRobotBackend(scene, side) for side in ["left", "right"]}
     coordinator = TaskCoordinator(backends)
     side = case["arm"]
-    target = [-0.04, -0.205 if side == "left" else 0.205, 0.008]
+    target = [-0.04, -0.205 if side == "left" else 0.205, 0.007]
     report = {
         "case": name,
         "perception": "oracle",

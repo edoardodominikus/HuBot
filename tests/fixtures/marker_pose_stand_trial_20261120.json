@@ -1,0 +1,83 @@
+{
+  "marker_id": 0,
+  "marker_dictionary": "DICT_4X4_50",
+  "marker_black_width_mm": 96.0,
+  "frame": "Marker center, +X toward its canonical right, +Y toward its top, +Z up",
+  "rgb_size_px": [
+    1280,
+    720
+  ],
+  "camera_matrix": [
+    [
+      907.111572265625,
+      0.0,
+      637.5011596679688
+    ],
+    [
+      0.0,
+      906.8558349609375,
+      383.4241943359375
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "distortion_coefficients": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "marker_to_camera_rotation": [
+    [
+      0.9959802096350198,
+      -0.029833432281462992,
+      0.08445938866514421
+    ],
+    [
+      0.04583656067149109,
+      -0.6403507891799836,
+      -0.766713686132171
+    ],
+    [
+      0.07695733701987906,
+      0.7675029857367851,
+      -0.636409251318622
+    ]
+  ],
+  "marker_to_camera_translation_m": [
+    0.004205810887531359,
+    -0.00887091049442609,
+    0.595763459737216
+  ],
+  "camera_position_in_marker_m": [
+    -0.04963066173748568,
+    -0.4628052549027392,
+    0.3719927086734216
+  ],
+  "marker_corners_px": [
+    [
+      572.5101318359375,
+      323.0142822265625
+    ],
+    [
+      709.6702270507812,
+      330.23175048828125
+    ],
+    [
+      723.607666015625,
+      422.0612487792969
+    ],
+    [
+      568.6431884765625,
+      415.70306396484375
+    ]
+  ],
+  "reprojection_rms_px": 0.14961566364135717,
+  "sample_count": 1,
+  "camera_coordinate_spread_mm": null,
+  "source": "Fresh RGB frame captured for supervised 2026-11-20 trial, with factory intrinsics reconfirmed for the current USB link."
+}

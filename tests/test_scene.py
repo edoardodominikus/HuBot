@@ -11,7 +11,7 @@ def test_fall_settle_and_reset():
     assert s.tile_pose(0)[2] < z
     s.step(3)
     for i in range(s.config["count"]):
-        assert abs(s.tile_pose(i)[2] - 0.008) < 0.001
+        assert abs(s.tile_pose(i)[2] - 0.007) < 0.001
     assert np.max(np.abs(s.data.qvel)) < 0.001
     s.reset(3)
     a = s.data.qpos.copy()
@@ -23,12 +23,12 @@ def test_fall_settle_and_reset():
 
 def test_push_collision_stack():
     s = Scene()
-    s.set_tile_pose(0, [0, 0, 0.008, 1, 0, 0, 0])
-    s.set_tile_pose(1, [0.05, 0, 0.008, 1, 0, 0, 0])
-    s.set_tile_pose(2, [0, 0, 0.025, 1, 0, 0, 0])
+    s.set_tile_pose(0, [0, 0, 0.007, 1, 0, 0, 0])
+    s.set_tile_pose(1, [0.05, 0, 0.007, 1, 0, 0, 0])
+    s.set_tile_pose(2, [0, 0, 0.022, 1, 0, 0, 0])
     s.step(2)
-    assert abs(s.tile_pose(2)[2] - 0.024) < 0.002
-    s.set_tile_pose(2, [-0.1, 0.1, 0.008, 1, 0, 0, 0])
+    assert abs(s.tile_pose(2)[2] - 0.021) < 0.002
+    s.set_tile_pose(2, [-0.1, 0.1, 0.007, 1, 0, 0, 0])
     j = s.model.joint("tile_0_free")
     s.data.qvel[j.dofadr[0]] = 1
     s.step(0.3)
@@ -52,9 +52,9 @@ def test_facedown_tile_and_workspace_detection():
     s = Scene()
     s.set_tile_pose(0, [0, 0, 0.06, 0, 1, 0, 0])
     s.step(1)
-    assert abs(s.tile_pose(0)[2] - 0.008) < 0.001
+    assert abs(s.tile_pose(0)[2] - 0.007) < 0.001
     assert abs(s.tile_pose(0)[4]) > 0.99
-    s.set_tile_pose(0, [0.5, 0, 0.008, 1, 0, 0, 0])
+    s.set_tile_pose(0, [0.5, 0, 0.007, 1, 0, 0, 0])
     assert 0 in s.outside_workspace()
 
 

@@ -22,6 +22,9 @@ def main():
     )
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--seed", type=int, default=21)
+    parser.add_argument(
+        "--seconds", type=float, default=10, help="How long the preview window stays open"
+    )
     args = parser.parse_args()
     cfg = table_config(args.variant, args.stage, args.seed)
     scene = Scene(cfg)
@@ -66,7 +69,7 @@ def main():
     if not args.headless:
         from xlerobot_mahjong.viewer import preview
 
-        preview(scene, 10)
+        preview(scene, args.seconds)
     scene.close()
 
 

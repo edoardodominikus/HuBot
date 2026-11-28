@@ -1,0 +1,165 @@
+# Taiwanese 16-tile mid-game snapshot on the 55 cm LACK (144 tiles, 8 flowers).
+# World origin: tabletop centre. Negative X is the robot (seat 0) edge, positive Y
+# is the robot's left. Seats go anticlockwise seen from above: 1 = robot's right
+# (-Y), 2 = far (+X), 3 = robot's left (+Y).
+#
+# The table is too small for four full 18-stack walls around 16-tile hands, so
+# the remaining stock is a compressed but continuous wall chain. Its live end
+# (head, normal draws) and dead end (tail, flower replacements) are both at the
+# robot's front-right corner where the right arm reaches. The gap between them is
+# where tiles have already been drawn.
+
+# Robot hand: 17 slot positions 17.1 cm in from the robot edge (same row depth as
+# configs/lack_d435i.yaml). Slots 1-16 hold the hand, slot 17 (right end, near the
+# right arm) stays empty for the drawn tile.
+hand_inward_m: 0.171
+slots: 17
+robot_hand: [1m, 2m, 3m, 5m, 6m, 7m, 2p, 3p, 4p, 7p, 8p, 3s, 4s, 5s, 9s, 1z]
+opponent_hand_radius_m: 0.250
+tile_gap_m: 0.001
+
+# Wall chain from head to tail. Each segment steps along one axis; stacks are two
+# high, face down. Order: near wall (in front of the robot hand) -> left wall ->
+# far wall -> right wall, ending at the tail.
+wall_chain:
+  - {name: near, axis: y, fixed: -0.035, start: -0.080, step: 1, stacks: 9}
+  - {name: left, axis: x, fixed: 0.187, start: -0.030, step: 1, stacks: 6}
+  - {name: far, axis: y, fixed: 0.170, start: 0.115, step: -1, stacks: 10}
+  - {name: right, axis: x, fixed: -0.187, start: 0.085, step: -1, stacks: 6}
+
+# Face-up discards already on the table, per seat (world XY of each tile).
+discards:
+  0: [[0.040, -0.040], [0.040, -0.016], [0.040, 0.008]]
+  1: [[0.110, -0.125], [0.135, -0.125], [0.110, -0.156], [0.135, -0.156]]
+  2: [[0.115, 0.060], [0.115, 0.036], [0.115, 0.012], [0.115, -0.012]]
+  3: [[0.030, 0.140], [0.054, 0.140], [0.078, 0.140], [0.102, 0.140]]
+# Where the robot's next discard lands: next spot in its row, at the edge of what
+# the right arm reaches holding an upright tile (y <= -0.05).
+robot_discard_xy: [0.040, -0.064]
+
+# Exposed flowers per seat (world XY). The robot's flower area is where a flower
+# tipped face up at turn.flower_flip lands, right of its discards.
+flowers:
+  0: []
+  1: [[0.125, -0.197]]
+  2: [[0.205, 0.140]]
+  3: [[0.125, 0.197]]
+robot_flower_xy: [[0.009, -0.113]]
+
+# Scripted deal: what the robot finds at the wall ends this turn.
+head_top: 3f        # drawn first: a flower, so the replacement rule runs
+tail_top: 4s        # flower replacement from the tail, kept in the hand
+robot_discard_slot: 16   # discards the lone East wind, then the drawn 4s fills slot 16
+seed: 144
+
+# Right-arm turn: draw (head) -> flower? (stand, tip face up, draw replacement from
+# tail) -> stand the drawn tile up and turn it to face the robot in spare slot 17
+# -> discard robot_discard_slot -> move slot 17 into the gap. Starting values are
+# the tuned right-arm reveal/discard settings from configs/lack_wall_turn.yaml.
+turn:
+  arm: right
+  wall_grasp: {height_m: 0.024, tilt_deg: 0, opening_rad: 0.65, approach_m: 0.079}
+  # Tail is on the right wall (18.7 cm out, seat-1 hand at 25 cm) so the outer jaw
+  # clears the seat-1 hand with the same jaw orientation as a near-wall draw.
+  tail_grasp: {height_m: 0.024, tilt_deg: 0, opening_rad: 0.65, approach_m: 0.079, close_sign: 1}
+  # The tile slips while turning onto its edge: aiming here stands it at about
+  # (0.030, -0.112) and the tip lays it face up at robot_flower_xy.
+  flower_flip: {flip_center_m: [0.030, -0.150, 0.039], flip_pitch_deg: 30}
+  # Tail tile is set down where the tuned near-wall draw started, then regripped.
+  restage_placement: {center_m: [-0.035, -0.146, 0.010], above_m: 0.080, opening_rad: 0.48, vertical: true, carry_close_rad: -0.09}
+  restage_grasp: {height_m: 0.010, tilt_deg: 0, opening_rad: 0.65, approach_m: 0.079}
+  flower_tip: {sign: 1, height_m: 0.032, start_offset_m: 0.008, sweep_m: 0.024, tolerance_m: 0.011}
+  reveal:
+    flip_center_m: [0.059, -0.146, 0.039]
+    flip_pitch_deg: 22
+    first_regrasp: {sign: 1, tilt_deg: 15, height_m: 0.020, offset_m: 0.0105, opening_rad: 0.48}
+    turn:
+      yaw_deg: 85
+      center_m: [-0.065, -0.127, 0.018]
+      above_m: 0.080
+      opening_rad: 0.37
+      carry_close_rad: -0.09
+      tolerance_m: 0.012
+      carry_s: 1.5
+      lower_s: 0.9
+      release_s: 0.45
+      retreat_s: 0.8
+    second_regrasp: {sign: -1, tilt_deg: 0, height_m: 0.022, offset_m: 0.0125, opening_rad: 0.42}
+  hand_grasp: {sign: 1, height_m: 0.025, opening_rad: 0.55, tilt_deg: 10}
+  discard_placement:
+    center_m: [0.011, -0.064, 0.019]
+    above_m: 0.086
+    opening_rad: 0.34
+    tolerance_m: 0.011  # stood squarely facing the robot, so it tips into line
+    carry_s: 1.35
+    lower_s: 0.9
+    retreat_s: 0.8
+    park_s: 1.25
+  discard_tip: {sign: 1, height_m: 0.032, start_offset_m: 0.008, sweep_m: 0.024, tolerance_m: 0.011}
+  # Moving the new tile between upright hand slots (17 -> gap).
+  gap_grasp: {sign: 1, height_m: 0.022, opening_rad: 0.48, tilt_deg: 0}
+  slot_placement:
+    above_m: 0.084
+    opening_rad: 0.42
+    carry_close_rad: -0.09
+    carry_s: 1.5
+    lower_s: 0.95
+    release_s: 0.45
+    settle_s: 0.5
+    tolerance_m: 0.010
+
+# Option A: concealed hand (demos/lack_taiwanese_concealed.py, hand_style set to
+# "concealed" there). Hand tiles lie face down like wall stacks, the arm peeks at
+# each drawn tile over an upward camera in the tabletop, and only discards and
+# flowers are turned face up. Every hand move is one top-down pick and place.
+concealed_turn:
+  # Wide-angle camera flush in the tabletop between the hand row and the near
+  # wall, looking up at a just-lifted tile (head or tail) from below.
+  peek_xy_m: [-0.068, -0.110]
+  peek_target_m: [-0.036, -0.130, 0.075]
+  flat_grasp: {height_m: 0.010, tilt_deg: 0, opening_rad: 0.65, approach_m: 0.055}
+  flat_place:
+    above_m: 0.050
+    opening_rad: 0.48
+    carry_close_rad: -0.09
+    tolerance_m: 0.006
+    carry_s: 1.0
+    lower_s: 0.7
+    release_s: 0.35
+    retreat_s: 0.6
+    settle_s: 0.3
+  # Turning station: flowers use turn.flower_flip, discards this one. Both land
+  # face up near (0.01..0.03, -0.11), then one flat move takes them to their spot.
+  discard_flip: {flip_center_m: [0.050, -0.085, 0.039], flip_pitch_deg: 30}
+  flower_xy_m: [0.012, -0.148]
+  discard_tip: {sign: 1, height_m: 0.032, start_offset_m: 0.008, sweep_m: 0.024, tolerance_m: 0.011}
+
+# Private "flip toward yourself" turn (demos/lack_taiwanese_pivot.py, upright
+# hand, no extra camera). The drawn tile is laid face down just right of slot 17,
+# then its robot-side end is lifted on an arc about its far bottom edge so it
+# stands facing the robot (the jaws pinch its long sides and act as a hinge).
+pivot_turn:
+  stand_xy_m: [-0.060, -0.210]   # closer to the robot self-collides, further right the jaw hits seat 1
+  # Round pin on each jaw tip so the tile can turn in a light pinch (flat pads clamp it).
+  jaw_pins: {protrude_m: 0.005, fixed_z_m: -0.0975, moving_y_m: -0.0745}
+  flat_grasp: {height_m: 0.010, tilt_deg: 0, opening_rad: 0.65, approach_m: 0.055}
+  flat_place:
+    above_m: 0.050
+    opening_rad: 0.48
+    carry_close_rad: -0.09
+    tolerance_m: 0.006
+    carry_s: 1.0
+    lower_s: 0.7
+    release_s: 0.35
+    retreat_s: 0.6
+    settle_s: 0.3
+  pinch:
+    opening_rad: 0.60
+    close_rad: 0.15        # light pinch: the tile must be free to turn on the pins
+    site_offset_m: 0.004
+    grip_in_m: 0.010       # pinch point measured in from the robot-side end
+    site_height_m: 0.010
+    step_deg: 10
+    end_deg: 90
+    step_s: 0.25
+  flower_xy_m: [0.012, -0.148]

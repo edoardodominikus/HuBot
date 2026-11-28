@@ -10,14 +10,16 @@ import select
 import sys
 import time
 
-from common import open_bus, read_status
+from common import add_arm_argument, open_bus, read_status, select_arm
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    add_arm_argument(p)
     p.add_argument("--port")
     p.add_argument("--hz", type=float, default=10.0)
     a = p.parse_args()
+    select_arm(a.arm)
     if not 0 < a.hz <= 20:
         p.error("Use 0 < hz <= 20")
     bus = open_bus(a.port)

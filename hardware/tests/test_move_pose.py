@@ -235,6 +235,40 @@ class MovePoseTests(unittest.TestCase):
         self.assertLessEqual(abs(bus.reg["wrist_flex"]["Present_Position"] - target["wrist_flex"]), 10)
         self.assertTrue(all(bus.reg[j]["Torque_Enable"] == 0 for j in ARM))
 
+    def test_per_joint_torque_caps(self):
+        bus = SimBus(REST)
+        p = dict(PROFILE, multi_joint=dict(PROFILE["multi_joint"], torque_limit_overrides_raw={"shoulder_lift": 500, "elbow_flex": 450}))
+        arm = make(bus, p)
+        with patched(bus):
+            arm.enable()
+        self.assertEqual(bus.reg["shoulder_lift"]["Torque_Limit"], 500)
+        self.assertEqual(bus.reg["elbow_flex"]["Torque_Limit"], 450)
+        self.assertEqual(bus.reg["wrist_flex"]["Torque_Limit"], 300)
+        with patched(bus):
+            arm.release()
+        self.assertTrue(all(bus.reg[j]["Torque_Limit"] == 1000 for j in ARM))   # originals restored
+        with self.assertRaises(ValueError):
+            mp.check_profile(dict(PROFILE, multi_joint=dict(PROFILE["multi_joint"], torque_limit_overrides_raw={"elbow_flex": 900})), CAL)
+
+    def test_large_sag_settles_with_wider_correction(self):
+        # 2026-11-20 stand-up lift: shoulder_lift sagged ~55 counts at full reach; a 40-count correction left it 12 short.
+        target = dict(REST, shoulder_lift=REST["shoulder_lift"] + 300)
+        for max_raw, n_max, expect in ((40, 3, False), (90, 4, True)):
+            bus = SimBus(REST, sag={"shoulder_lift": 55, "elbow_flex": 31})
+            p = dict(PROFILE, settle_correction_max_raw=max_raw, settle_corrections_max=n_max)
+            arm = make(bus, p)
+            with patched(bus):
+                arm.enable()
+                if expect:
+                    pos = arm.move(target, FakeOperator())
+                    self.assertLessEqual(abs(pos["shoulder_lift"] - target["shoulder_lift"]), 10)
+                    final_goal = arm.samples[-1]["goal"]["shoulder_lift"]
+                    self.assertLessEqual(target["shoulder_lift"] - final_goal, 90)     # correction never more than 90 past
+                    self.assertGreater(target["shoulder_lift"] - final_goal, 40)       # it needed more than the old 40
+                else:
+                    with self.assertRaisesRegex(mp.Stop, "did not settle"):
+                        arm.move(target, FakeOperator())
+
     def test_hold_reports_drift(self):
         bus = SimBus(REST, sag={"shoulder_lift": -8})
         arm = make(bus)

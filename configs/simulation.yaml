@@ -1,6 +1,6 @@
 timestep: 0.002
 table_size: [0.7, 0.6, 0.03]
-tile_size: [0.024, 0.032, 0.016]
+tile_size: [0.022, 0.030, 0.014]  # real set: 22 x 30 x 14 mm
 tile_mass: 0.014
 tile_friction: [1.0, 0.01, 0.001]
 count: 4
