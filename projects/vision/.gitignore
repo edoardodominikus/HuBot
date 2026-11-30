@@ -1,6 +1,8 @@
-# Generated datasets, training runs and weights. Regenerate with tools/, share weights through a GitHub Release.
+# Generated datasets, training runs and weights. Regenerate with tools/.
+# Exception: the released models in weights/ are committed.
 data/
 runs/
 hubot.yaml
 *.pt
+!weights/*.pt
 *.pth

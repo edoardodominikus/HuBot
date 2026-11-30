@@ -1,6 +1,6 @@
 # HuBot tile detection
 
-A real-time detector for all 42 Taiwanese mahjong tile faces, trained only on generated images. A YOLO11s model starts from the Mahjong-YOLO weights already in `assets/models/mahjong-yolo11s/` and is fine-tuned on two kinds of data. Both are made from scans of the team's own tiles, so no hand labelling is needed:
+A real-time detector for all 42 Taiwanese mahjong tile faces. A YOLO11s model starts from the Mahjong-YOLO weights already in `assets/models/mahjong-yolo11s/` and is fine-tuned mostly on two kinds of generated data, then on a small set of labelled real photos. The generated data is made from scans of the team's own tiles, so it needs no hand labelling. Trained models are in `weights/` (see `weights/README.md`), and `HANDOFF.md` lists the current state and next steps.
 
 1. **Copy-paste images** (`tools/make_synth.py`): scanned faces warped onto random backgrounds as hand rows, discard areas and scattered tiles, with tile-back distractors.
 2. **Simulator images** (`tools/make_sim.py`): the LACK rig in MuJoCo, with both arms, clamps and the D435i, and the scans as tile faces. Layout, arm poses, colours, lights and camera are randomised for every frame. Labels come from the simulator.
@@ -30,9 +30,12 @@ There are 42 classes, using the Mahjong-YOLO naming. `classes.json` maps each na
 | `tools/draw_labels.py` | Draws YOLO labels on a few images to check them |
 | `train.py` | Fine-tunes YOLO11s with Ultralytics. Mirroring is off, because a mirrored tile is a different tile |
 | `train_rfdetr.py` | Comparison run with RF-DETR on the same data. Its default horizontal flip is turned off |
-| `realtime.py` | Live camera test with keys to change the confidence threshold, NMS IoU and input size |
+| `tools/add_real.py` | Copies labelled real photos from `real/<set>/` into `data/` as `real_*` (5 copies per train frame, every 7th frame to val) |
+| `realtime.py` | Live camera test with keys to change the confidence threshold, NMS IoU, class-agnostic NMS and input size |
+| `weights/` | Released models `hubot_with_real.pt` (default) and `hubot_with_sim.pt`, with a model card |
+| `HANDOFF.md` | State of the work, rules, and next steps |
 
-`data/`, `runs/` and weights are not committed (see `.gitignore`).
+`data/`, `runs/` and `real/` are not committed. Weights are only committed in `weights/` (see `.gitignore`).
 
 ## Usage
 
@@ -43,10 +46,11 @@ python tools/make_synth.py --train 3000 --val 400
 MUJOCO_GL=egl ../../.venv/bin/python tools/make_sim.py --preview 12      # check data/sim_preview first
 MUJOCO_GL=egl ../../.venv/bin/python tools/make_sim.py --train 3000 --val 300
 python train.py --name from_mahjong                                      # about 10 GB of GPU memory at batch 16, imgsz 960
-python realtime.py runs/from_mahjong/weights/best.pt 0 0.6 1280          # camera index, confidence, input size
+python tools/add_real.py                                                 # optional: labelled real photos in real/<set>/
+python realtime.py weights/hubot_with_real.pt 0 0.6 1280                 # camera index, confidence, input size
 ```
 
-The two generators only delete their own prefix (`synth_` or `sim_`), so either dataset can be regenerated without touching the other. To continue from an earlier model, pass `--base runs/<name>/weights/best.pt`.
+The generators and `add_real.py` only delete their own prefix (`synth_`, `sim_` or `real_`), so either dataset can be regenerated without touching the other. To continue from an earlier model, pass `--base runs/<name>/weights/best.pt`.
 
 ## Status
 
@@ -56,10 +60,9 @@ These are results on generated validation images. They are optimistic and do not
 | --- | --- | --- | --- |
 | `from_mahjong` | 3,400 copy-paste images | 0.995 | 0.877 |
 | `with_sim` | the same, plus 3,300 simulator images, starting from `from_mahjong` | 0.983 | 0.850 |
+| `with_real` | the same, plus 36 labelled real frames × 5 and 6 in val, starting from `with_sim` | 0.987 | 0.866 |
 
-The two rows use different validation sets, so they cannot be compared directly. The weakest classes are the flowers (`1f`–`8f`), some characters pairs (`4m`/`5m`, `6m`/`9m`) and `6z` against the flowers.
-
-In live tests the first model still flagged some non-tile objects and merged adjacent identical tiles into one box. No real photographs have been labelled yet. The next step is 20–30 labelled real photos in `data/images/test` and `data/labels/test`. `train.py` evaluates on this split automatically when it exists.
+The rows use different validation sets, so they cannot be compared directly. On the six held-out real frames (356 tiles), `with_real` misses 1 tile against 17 for `with_sim`, with about 9 wrong classes for both. Sideways `5s`/`6s`/`9s` read as `7s`, and `6z`/`1z` read as `4z`. In live tests fluorescent lights are sometimes detected as tiles. The next steps are a separately shot real test set in `data/images/test` and `data/labels/test`, which `train.py` evaluates on automatically, and negative images. See `HANDOFF.md`.
 
 ## Licences
 
