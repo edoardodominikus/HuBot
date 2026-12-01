@@ -80,9 +80,9 @@ def add_jaw_pins(arm, pins):
     if "solref" in pins:
         common["solref"] = pins["solref"]
     fixed = arm.body("gripper")
-    fixed.add_geom(name="fixed_jaw_pin", pos=[-0.008 + protrude - radius, 0, pins.get("fixed_z_m", -0.093)], **common)
+    fixed.add_geom(name="fixed_jaw_pin", pos=[-0.008 + protrude - radius, pins.get("fixed_y_m", 0.0), pins.get("fixed_z_m", -0.093)], **common)
     moving = arm.body("moving_jaw_so101_v1")
-    moving.add_geom(name="moving_jaw_pin", pos=[-0.0123 - protrude + radius, pins.get("moving_y_m", -0.071), 0.0188], **common)
+    moving.add_geom(name="moving_jaw_pin", pos=[-0.0123 - protrude + radius, pins.get("moving_y_m", -0.071), pins.get("moving_z_m", 0.0188)], **common)
 
 
 def add_jaw_screws(arm, cfg):

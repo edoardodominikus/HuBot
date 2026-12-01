@@ -40,6 +40,7 @@ from pathlib import Path
 from common import arm_side, load_profile, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm, write_reg
 from move_pose import ARM, TICK, Arm, Contact, Stop, check_profile
 from stream_motion import Motion, SyncIO, check_streaming
+from servo_gains import apply_gains, check_gains, restore_gains
 
 OUT = sys.stdout
 sys.stdout = sys.stderr  # progress prints from Arm go to stderr; stdout is the JSON channel
@@ -383,10 +384,12 @@ def main():
         g, grip_range = None, tuple(profile["validated_ranges_raw"]["gripper"])
         print(f"{arm_side()} arm: no approved grasp section; running arm-only (gripper unpowered).", file=sys.stderr, flush=True)
     streaming = check_streaming(profile)
+    gains = check_gains(profile, list(ARM) + ["gripper"])   # None unless servo_gains.approved
     if not hardware().get("servo_voltage_variant_confirmed"):
         raise RuntimeError("Servo electrical variant not confirmed. No motor connection opened.")
     bus = open_bus()
     arm = grip = None
+    gain_originals = None
     log = []
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     try:
@@ -395,6 +398,9 @@ def main():
         actual = bus.read_calibration()
         if any(asdict(actual[k]) != asdict(saved[k]) for k in saved):
             raise RuntimeError("Device calibration does not match the saved file.")
+        if gains:
+            gain_originals = apply_gains(bus, gains, read_status, write_reg)
+            print(f"Session servo P gains {gains} (were {gain_originals}); restored on exit.", flush=True)
         arm = Arm(bus, profile, mj, ranges)
         grip = Gripper(bus, profile, g["gripper_torque_limit_raw"], grip_range, speed=g.get("gripper_speed_raw")) if g else \
             Gripper(bus, profile, 1, grip_range, disabled=True)
@@ -403,7 +409,8 @@ def main():
             motion = Motion(arm, grip, streaming, g, SyncIO(bus, list(ARM) + ["gripper"]))
         reply(id=0, ok=True, ready=True, pos=all_positions(arm, grip), grasp=g,
               ranges={**{j: list(r) for j, r in ranges.items()}, "gripper": list(grip_range)},
-              streaming=streaming if motion is not None else None)
+              streaming=streaming if motion is not None else None,
+              servo_gains={"p": gains, "was": gain_originals} if gains else None)
         why = serve(arm, grip, g, log=log, motion=motion)
         if why == "eof" and (arm.torque_may_be_on or grip.torque_may_be_on):
             print("Controller disconnected. Holding 15 s, then releasing torque: SUPPORT THE ARM.", flush=True)
@@ -422,6 +429,10 @@ def main():
                     print("Releasing torque (cleanup). Support the arm.", flush=True)
                     part.release()
         finally:
+            if gain_originals:   # torque is off by now (released above); put the servos' own P back
+                problems = restore_gains(bus, gain_originals, read_status, write_reg)
+                print("Servo P gains restored." if not problems else
+                      f"SERVO P GAINS NOT RESTORED: {problems}. Check with motion_preflight.py.", flush=True)
             bus.disconnect(disable_torque=False)
             if arm is not None:
                 side = "" if arm_side() == "left" else f"{arm_side()}-"

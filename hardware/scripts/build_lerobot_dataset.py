@@ -3,7 +3,9 @@
     ./scripts/run.sh python scripts/build_lerobot_dataset.py --out /mnt/hdd/mahjongbot/datasets/stand_tile_v1
     ./scripts/run.sh python scripts/build_lerobot_dataset.py --out ... --dry-run     # check episodes only
 
-Reads every <runs>/<run>/episode/episode.json (default runs folder /mnt/hdd/mahjongbot/grasp_runs).
+Reads every <runs>/<run>/episode/episode.json (default runs folder /mnt/hdd/mahjongbot/grasp_runs), and every
+<runs>/<run>/episodes/<n>_<kind>/episode.json (several episodes in one run: flip_tile.py --loop; each carries its own
+time window instead of the run's torque-on window). --task keeps only episodes whose instruction contains that text.
 Only episodes labelled successful are used unless --include-failed. Each episode is cut to the
 time between torque on ("enable") and torque off ("release") from the run's events.json, then
 sampled at --fps on the shared time.monotonic() clock:
@@ -80,13 +82,21 @@ def frame_indices(frame_times, times):
     return np.clip(k, 0, len(frame_times) - 1)
 
 
+def episode_dirs(runs):
+    """One-per-run episodes (<run>/episode) and several-per-run ones (<run>/episodes/<n>_<kind>), in time order."""
+    dirs = list(runs.glob("*/episode")) + list(runs.glob("*/episodes/*"))
+    return sorted(d for d in dirs if (d / "episode.json").exists())
+
+
 def load_episode(ep_dir, cameras, fps, include_failed=False):
     """Everything needed for one episode, or (None, reason) when it is skipped."""
     meta = json.loads((ep_dir / "episode.json").read_text())
     if meta.get("success") is not True and not include_failed:
         return None, f"success={meta.get('success')} outcome={meta.get('outcome')}"
-    events = json.loads((ep_dir.parent / "events.json").read_text())
-    win = window(events)
+    if meta.get("window"):
+        win = tuple(meta["window"])
+    else:
+        win = window(json.loads((ep_dir.parent / "events.json").read_text()))
     if win is None:
         return None, "no torque-on/torque-off window in events.json"
     arm_path = ep_dir / "arm_state.json"
@@ -136,6 +146,7 @@ def main():
     ap.add_argument("--size", type=int, nargs=2, default=[640, 360], metavar=("W", "H"), help="image size")
     ap.add_argument("--cameras", nargs="+", default=CAMERAS, choices=CAMERAS)
     ap.add_argument("--include-failed", action="store_true")
+    ap.add_argument("--task", default=None, help="only episodes whose task text contains this (e.g. 'Flip')")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--dry-run", action="store_true", help="only list and check the episodes")
     ap.add_argument("--arm", choices=("left", "right"), default="left", help="the arm the episodes drove")
@@ -143,7 +154,9 @@ def main():
     cal_file = f"configs/calibration/so101_{a.arm}.json"
     cal = json.loads((ROOT / cal_file).read_text())
     eps, report = [], []
-    for ep_dir in sorted(a.runs.glob("*/episode")):
+    for ep_dir in episode_dirs(a.runs):
+        if a.task and a.task.lower() not in json.loads((ep_dir / "episode.json").read_text()).get("task", "").lower():
+            continue
         try:
             ep, why = load_episode(ep_dir, a.cameras, a.fps, a.include_failed)
         except Exception as exc:
@@ -151,7 +164,8 @@ def main():
         report.append({"episode": str(ep_dir), "used": ep is not None, "why": why,
                        "frames": None if ep is None else len(ep["times"]),
                        "max_read_gap_s": None if ep is None else round(ep["gap"], 2)})
-        print(f"{'USE ' if ep else 'skip'} {ep_dir.parent.name}: " +
+        name = ep_dir.parent.name if ep_dir.name == "episode" else f"{ep_dir.parent.parent.name}/{ep_dir.name}"
+        print(f"{'USE ' if ep else 'skip'} {name}: " +
               (f"{len(ep['times'])} frames ({len(ep['times']) / a.fps:.0f} s), largest gap between arm reads "
                f"{ep['gap']:.2f} s" if ep else why), flush=True)
         if ep:

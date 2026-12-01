@@ -34,7 +34,7 @@ import grasp_tile as gt  # noqa: E402
 import smooth_path  # noqa: E402
 from camera_feeds import overhead_feed, wrist_feed  # noqa: E402
 from detect_tile import TableView, detect_on_marker  # noqa: E402
-from episode_recorder import EpisodeRecorder  # noqa: E402
+from episode_recorder import TASK, EpisodeRecorder  # noqa: E402
 from real_arm_model import ARM, RealArmModel, detect_tile_edges_wrist, detect_tile_on_marker_wrist  # noqa: E402
 
 GRAB_DIST = 0.265         # tile centre distance from the arm base when grabbed, m (sim: 0.26-0.27 work, 0.25 fails)
@@ -214,7 +214,19 @@ class Stand(gt.Grasp):
         self.target_world = None
         self.held = None  # (tile centre in gripper frame, tile long axis in gripper frame)
         self.fetch_from = None  # (arm-frame xy, yaw deg) when the operator asks the arm to bring the tile to the outline
+        # Relocate options for subclasses (flip_tile.py). jaw_pin_m: how far a ball or pin on each jaw face sticks
+        # out toward the tile (the open jaws then stay that much further away, and the held tile sits that much
+        # less far over). place_axis: unit xy for the set-down tile's long side (None: the planning direction).
+        self.jaw_pin_m = 0.0
+        self.place_axis = None
+        # Subclasses (flip_tile.py) may limit how far the jaws close on a tile: see tile_grip_floor.
+        self.fetch_tip_z = gt.GRASP_TIP_Z   # relocate: jaw tips above the table when closing
+        self.fetch_drop = FETCH_DROP        # relocate: release the tile this far above the table
         self.extended = False
+
+    def tile_grip_floor(self, mode):
+        """Gripper raw the jaws never close past when gripping the tile across its width or length (mode), or None."""
+        return None
 
     # Geometry ------------------------------------------------------------------
     def radial(self, xy):
@@ -665,8 +677,9 @@ class Stand(gt.Grasp):
 
     def _plan_fetch(self, src, yaw_deg, spot, seed, mode):
         a = np.array([np.cos(np.radians(yaw_deg)), np.sin(np.radians(yaw_deg))])
+        tip_z = self.fetch_tip_z   # jaw tips above the table when closing on the tile
         perp = lambda v: np.array([-v[1], v[0]])
-        r_d, _ = self.radial(spot)
+        r_d = np.asarray(self.place_axis, float) if self.place_axis is not None else self.radial(spot)[0]
         # jaws close across the width (perpendicular to the long axis) or along the length
         close_pick, close_place = (perp(a), perp(r_d)) if mode == "width" else (a, r_d)
         half = self.W / 2 if mode == "width" else self.L / 2
@@ -682,22 +695,22 @@ class Stand(gt.Grasp):
                     raise gt.Halt(f"jaws {jaw:.0f} deg off square at the {name} pose")
                 self.raw(q)  # inside the reviewed joint ranges
                 return q
-            open_half = half + JAW_CLEAR             # jaws open: fixed jaw JAW_CLEAR from the tile edge
+            open_half = half + JAW_CLEAR + self.jaw_pin_m   # jaws open: fixed jaw (or its pin) JAW_CLEAR from the tile edge
             q_h = need("above-the-tile", self.topdown(src, close_pick, self.T + 0.08, seed, open_half), pos_tol=0.010)
-            q_g = need("grab", self.topdown(src, close_pick, gt.GRASP_TIP_Z, q_h, open_half))
+            q_g = need("grab", self.topdown(src, close_pick, tip_z, q_h, open_half))
             self.check_leg(q_h, q_g, NEAR_CLEAR, "relocate: descend to the tile")
             self.held = self.held_flat(q_g, src, a)
-            q_l = need("lift", self.topdown(src, close_pick, gt.GRASP_TIP_Z + LIFT_HEIGHT, q_g, open_half), pos_tol=0.010)
+            q_l = need("lift", self.topdown(src, close_pick, tip_z + LIFT_HEIGHT, q_g, open_half), pos_tol=0.010)
             self.check_leg(q_g, q_l, NEAR_CLEAR, "relocate: lift", tile=True)
             # held: the tile sits against the fixed jaw, so the fixed-jaw tip is `half` from its centre
-            q_c = need("above-the-start-spot", self.topdown(spot, close_place, FETCH_DROP + gt.GRASP_TIP_Z + LIFT_HEIGHT, q_l, half))
+            q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_l, half))
             self.check_leg(q_l, q_c, 0.010, "relocate: carry", tile=True)
-            q_p = need("set-down", self.topdown(spot, close_place, FETCH_DROP + gt.GRASP_TIP_Z, q_c, half))
+            q_p = need("set-down", self.topdown(spot, close_place, self.fetch_drop + tip_z, q_c, half))
             self.check_leg(q_c, q_p, NEAR_CLEAR, "relocate: set down", tile=True)
             if self.tile_lowest(q_p) < -0.001:
                 raise gt.Halt(f"set-down would press the tile {-self.tile_lowest(q_p) * 1000:.0f} mm into the table")
             self.held = None
-            q_up = need("rise", self.topdown(spot, close_place, FETCH_DROP + gt.GRASP_TIP_Z + LIFT_HEIGHT, q_p, half), pos_tol=0.010)
+            q_up = need("rise", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_p, half), pos_tol=0.010)
             self.check_leg(q_p, q_up, NEAR_CLEAR, "relocate: rise")
             return dict(hover=q_h, grab=q_g, lift=q_l, carry=q_c, place=q_p, rise=q_up, axis=a, mode=mode)
         finally:
@@ -709,7 +722,7 @@ class Stand(gt.Grasp):
         JAW_CLEAR against the fixed jaw; its centre is T/2 up (the grip point sits GRAB_TIP_Z higher)."""
         c = self.frames(q)[2]
         p, R = self.model.gripper_pose(q)
-        centre = np.r_[np.asarray(xy) - c[:2] * JAW_CLEAR, self.T / 2]
+        centre = np.r_[np.asarray(xy) - c[:2] * (JAW_CLEAR - self.jaw_pin_m), self.T / 2]
         return (R.T @ (centre - p), R.T @ np.r_[a, 0.0], R.T @ np.r_[-a[1], a[0], 0.0])
 
     def measure_wrist(self):
@@ -809,9 +822,15 @@ class Stand(gt.Grasp):
         self.snapshot("fetch_grab")
         self.gate("Jaws around the tile. Press c to close the gripper.")
         cap = round(getattr(self.a, "relocate_grip", FETCH_GRIP_PCT) * 10)
-        g = self.gripper(lo, "close gripper", torque_limit=cap)
+        floor = self.tile_grip_floor(plan["mode"])
+        g = self.gripper(max(lo, floor or lo), "close gripper", torque_limit=cap)
         self.grip_raw = g["pos"]
-        if not (g["stalled"] and g["pos"] > gt.JAWS_TOUCH + 25):
+        at_floor = floor is not None and not g["stalled"] and g["pos"] <= floor + 5
+        if at_floor:
+            # Reached the width limit before stalling: the tile is held at the reference width (or missed:
+            # the gate below shows the wrist camera before the lift).
+            self.say(f"Gripper stopped at its width limit ({g['pos']}, limit {floor}): check the tile is between the balls.")
+        elif not (g["stalled"] and g["pos"] > gt.JAWS_TOUCH + 25):
             self.say(f"Missed: the jaws closed to {g['pos']}.")
             self.gripper(OPEN_RAW, "open gripper")
             self.go(plan["hover"], "back up", clear=NEAR_CLEAR)
@@ -821,11 +840,14 @@ class Stand(gt.Grasp):
         # Hold just past the contact point: the servo then presses only lightly instead of
         # driving toward fully closed at the torque cap for the whole carry.
         squeeze = int(getattr(self.a, "hold_squeeze", HOLD_SQUEEZE))
-        h = self.gripper(max(lo, g["pos"] - squeeze), "set holding squeeze")
+        hold_goal = max(lo, floor or lo, g["pos"] - squeeze)
+        h = self.gripper(hold_goal, "set holding squeeze")
         self.grip_raw = h["pos"]
-        self.log({"relocate_grip": {"contact": g["pos"], "hold_goal": max(lo, g["pos"] - squeeze), "hold_pos": h["pos"], "cap": cap}})
+        self.log({"relocate_grip": {"contact": g["pos"], "hold_goal": hold_goal, "hold_pos": h["pos"], "cap": cap,
+                                    "width_limit": floor, "stopped_at_limit": at_floor}})
         self.held = self.held_flat(self.q, src, plan["axis"])   # from the pose actually reached
         self.log({"relocate_grip_mode": plan["mode"]})
+        plan = self.replan_set_down(plan, spot)
         self.say(f"Gripping (contact at {g['pos']}, holding {squeeze} counts past it, cap {cap / 10:.0f}%). "
                  f"Lifting {LIFT_HEIGHT * 100:.0f} cm.")
         self.go(plan["lift"], "lift", clear=NEAR_CLEAR, tile=True)   # settle: loaded, it stops short (see below)
@@ -842,6 +864,40 @@ class Stand(gt.Grasp):
         # The gripper closes during the next move (an open jaw confuses the wrist camera when aligning).
         self.fetch_from = None
         return True
+
+    def replan_set_down(self, plan, spot):
+        """After gripping: the arm can stop a few mm short of the planned grab pose (2026-11-30: 3 mm higher), so
+        the tile hangs lower in the jaws than planned and the planned set-down would press it into the table.
+        Raise carry, set-down and rise by that shortfall so the tile (as actually held) lands fetch_drop up. A tile
+        that sits higher than planned is set down up to 5 mm lower, so it is not dropped from higher up."""
+        short = max(self.fetch_drop - self.tile_lowest(plan["place"]), -0.005)
+        self.log({"relocate_set_down_shortfall_mm": round(short * 1000, 2)})
+        if abs(short) <= 0.0005:
+            return plan
+        if short > 0.015:
+            raise gt.Halt(f"relocate: the tile hangs {short * 1000:.0f} mm lower in the jaws than planned; not setting it down")
+        r_d = np.asarray(self.place_axis, float) if self.place_axis is not None else self.radial(spot)[0]
+        close_place = np.array([-r_d[1], r_d[0]]) if plan["mode"] == "width" else r_d
+        half = self.W / 2 if plan["mode"] == "width" else self.L / 2
+        tip_z = self.fetch_tip_z + short
+        def need(name, sol, pos_tol=0.003):
+            q, err, tilt, jaw = sol
+            if err > pos_tol or tilt > FETCH_TILT_MAX or jaw > FETCH_JAW_TOL:
+                raise gt.Halt(f"relocate: cannot reach the raised {name} pose ({err * 1000:.0f} mm off, {tilt:.0f} deg, jaws {jaw:.0f} deg)")
+            self.raw(q)
+            return q
+        half0, self.jaw_half = getattr(self, "jaw_half", None), half
+        try:
+            q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, plan["carry"], half))
+            q_p = need("set-down", self.topdown(spot, close_place, self.fetch_drop + tip_z, q_c, half))
+            q_up = need("rise", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_p, half), pos_tol=0.010)
+        finally:
+            self.jaw_half = half0
+        self.check_leg(plan["lift"], q_c, 0.010, "relocate: carry", tile=True)
+        self.check_leg(q_c, q_p, NEAR_CLEAR, "relocate: set down", tile=True)
+        self.say(f"The tile sits {abs(short) * 1000:.1f} mm {'lower' if short > 0 else 'higher'} in the jaws than planned: "
+                 f"setting it down that much {'higher' if short > 0 else 'lower'}.")
+        return dict(plan, carry=q_c, place=q_p, rise=q_up)
 
     def torque_up(self, q_ht):
         r_on = self.check(self.client.call("enable"), "torque on")
@@ -1010,7 +1066,8 @@ class Stand(gt.Grasp):
         info = {"args": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(self.a).items()},
                 "streaming": self.client.hello.get("streaming"), "start_pos": self.client.hello.get("pos")}
         try:
-            self.recorder = EpisodeRecorder(self.out, feeds, self.client, info=info)
+            self.recorder = EpisodeRecorder(self.out, feeds, self.client, info=info,
+                                            task=getattr(self, "episode_task", None) or TASK)
         except Exception as exc:  # before torque: the arm is limp at rest, so refuse rather than run unrecorded
             raise gt.Halt(f"recording could not start: {exc}")
         self.log({"episode": str(self.recorder.dir)})

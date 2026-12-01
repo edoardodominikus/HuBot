@@ -53,11 +53,15 @@ JAWS = {
     "screw": (SCREWS, "taped screws"),
     "ball4": ({"radius_m": 0.002, "protrude_m": 0.004, "friction": 0.4, "condim": 6, "torsional": 0.001,
                "fixed_z_m": -0.0975, "moving_y_m": -0.0745, "rgba": [0.05, 0.05, 0.06, 1]}, "4 mm plastic balls"),
+    # Glue target check (2026-11-30): ball centre 7 mm from each fingertip end. The flip alone passes
+    # 4.5 to 7.5 mm with both balls level, but the full round at 6 mm failed (flower pick, then the tail flip).
+    "ball4_7mm": ({"radius_m": 0.002, "protrude_m": 0.004, "friction": 0.4, "condim": 6, "torsional": 0.001,
+                   "fixed_z_m": -0.09775, "moving_y_m": -0.0751, "rgba": [0.05, 0.05, 0.06, 1]}, "4 mm plastic balls, 7 mm from tip"),
 }
 JAW = {"pins": JAWS["ball4"][0], "label": JAWS["ball4"][1]}      # set by main() from --jaw
 # Wall grip height per jaw (sim): screws 21 mm (24 drops the tile); balls 22-23 mm (19-20 drag the
 # neighbour tile up to 7 mm, 21 moves it 2.02 mm, 24 drops the tile).
-WALL_GRIP_M = {"taped screws": 0.021, "4 mm plastic balls": 0.022}
+WALL_GRIP_M = {"taped screws": 0.021, "4 mm plastic balls": 0.022, "4 mm plastic balls, 7 mm from tip": 0.022}
 OPEN = (st.OPEN_RAW - GRIPPER_RAW_ZERO) / CPR
 CAPS = (100, 200)        # approved streaming caps, counts/s (motion.json streaming, streaming.fast)
 WIN_TILE = "9p"

@@ -67,14 +67,18 @@ class _CameraWriter(threading.Thread):
 
 
 class EpisodeRecorder:
-    def __init__(self, run_dir, feeds, client, info=None, task=TASK):
-        """feeds: {name: Feed}; client: the ArmClient (record_start is sent now)."""
-        self.dir = (Path(run_dir) / "episode").resolve()
+    def __init__(self, run_dir, feeds, client, info=None, task=TASK, subdir="episode"):
+        """feeds: {name: Feed}; client: the ArmClient (record_start is sent now).
+        subdir: "episode" (one episode per run, cut later to the torque-on window), or e.g. "episodes/003_flip"
+        when one run holds several (flip_tile.py --loop): then episode.json carries its own time window."""
+        self.dir = (Path(run_dir) / subdir).resolve()
         self.dir.mkdir(parents=True, exist_ok=True)
+        self.own_window = subdir != "episode"
         self.client, self.task = client, task
         self.meta = {"format": "mahjongbot-raw-episode-1", "task": task, "clock": "time.monotonic",
                      "started": round(time.monotonic(), 4), "stopped": None, "arm_state": None, "cameras": {},
-                     "outcome": None, "success": None, "events": "../events.json", "info": info or {}}
+                     "outcome": None, "success": None,
+                     "events": str(Path(*[".."] * len(Path(subdir).parts)) / "events.json"), "info": info or {}}
         r = client.call("record_start", path=str(self.dir / "arm_state.json"))
         if not r.get("ok"):
             raise RuntimeError(f"motor server could not start recording: {r.get('error') or r}")
@@ -94,6 +98,8 @@ class EpisodeRecorder:
             return self.meta
         self.done = True
         self.meta["stopped"] = round(time.monotonic(), 4)
+        if self.own_window:
+            self.meta["window"] = [self.meta["started"], self.meta["stopped"]]
         if recorded is None:
             try:
                 recorded = self.client.call("record_stop").get("recorded")

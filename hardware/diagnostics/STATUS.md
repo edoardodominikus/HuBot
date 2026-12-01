@@ -70,3 +70,18 @@ Pre-calibration inventory results are in `motors.json`, and their initial full e
 The first preview run exposed a reporting bug: Ctrl+C interrupting a blocking camera read was counted as a failed frame. The code now recognizes a requested stop before counting read failures. The repeated live preview test passed with 94 frames, 30.08 FPS, zero failed reads, zero estimated missing intervals and exit code 0. The original interrupted-run evidence remains in logs. Exact driver dropped frames remain unmeasured.
 
 The saved image was inspected and contains a clear desk scene with a gripper visible. This is consistent with a wrist view, but the association with the first physical arm still needs operator confirmation. The latest snapshot path is recorded in `preview-http-verified.json`.
+
+## 2026-11-30: session servo P gain test (left arm, in air)
+
+Read-only preflight: all six motors P 16, I 0, D 32, dead zone 1/1. Added `scripts/servo_gains.py` + arm_server hook:
+session-only P from `motion.json` `servo_gains` (torque off, read-back, restored after release on exit). Operator
+approved P 24 on the five arm joints ("yes approve 24"); gripper stays 16.
+
+`stream_air_test.py --lift` at 100 counts/s, both PASS: A = P 16 `stream_tests/20261130-215618-air`,
+B = P 24 `stream_tests/20261130-215909-air`.
+- shoulder_pan max lag 50-56 -> 9-10 counts, wrist_flex 50-61 -> 9-15 (about 5x less)
+- elbow_flex 82-83 -> 68-72, shoulder_lift 56-59 -> 51-54 (gravity-loaded: little change; torque cap 300 likely the limit)
+- elbow end error on the stream lift up -32 -> -17; settle corrections 4 -> 2; 1 s after trajectories final errors <= 9
+- no sign of oscillation in the logs; temperatures unchanged (37-41 C)
+- after the run the preflight read P 16 on all motors again (restore verified)
+Open: contact detection (lag change 20 counts) was tuned at P 16; re-check contact stops before relying on them at P 24.

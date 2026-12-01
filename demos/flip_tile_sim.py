@@ -37,10 +37,19 @@ FLAT_FOR_FLIP = np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], float)
 OPEN = (st.OPEN_RAW - GRIPPER_RAW_ZERO) / CPR
 SIZE = (1440, 540)
 PINS = {"protrude_m": 0.005, "fixed_z_m": -0.0975, "moving_y_m": -0.0745}   # same as configs/lack_taiwanese.yaml
+# The real fingers (2026-11-30): a 4 mm ball on each jaw face, centre BALL_FROM_TIP above the model tip point.
+def balls(from_tip=ft.BALL_FROM_TIP):
+    """from_tip: ball centre above the model tip point, m (the model tip is 3 mm above the jaw's real end)."""
+    return {"radius_m": 0.002, "protrude_m": ft.BALL_PROTRUDE, "fixed_z_m": JAW_TIP[2] + from_tip,
+            "moving_y_m": -0.0745 + (JAW_TIP[2] + from_tip + 0.0975), "rgba": [0.05, 0.05, 0.05, 1]}
+
+
+BALLS = balls()
 DEBUG = bool(__import__("os").environ.get("FLIP_DEBUG"))
 
 
-def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left", grip_rad=None, tile_id=None, hide=True, pins=None):
+def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left", grip_rad=None, tile_id=None, hide=True, pins=None,
+        z_shift=0.0, end_deg=ft.END_DEG, grip_in=ft.GRIP_IN, mode="arc"):
     real = RealArmModel()
     cfg = taiwanese_fixture()
     if pins:
@@ -88,7 +97,11 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         check.append(float(np.linalg.norm(sim_tip - model.tip(np.asarray(q0)))))
 
         a = np.radians(yaw)
-        plan = ft.plan_flip(model, centre, [np.cos(a), np.sin(a)], (0.030, 0.022, 0.014))
+        if mode == "hang":
+            plan = ft.plan_hang(model, centre, [np.cos(a), np.sin(a)], (0.030, 0.022, 0.014), z_shift=z_shift, grip_in=grip_in)
+        else:
+            plan = ft.plan_flip(model, centre, [np.cos(a), np.sin(a)], (0.030, 0.022, 0.014), z_shift=z_shift,
+                                end_deg=end_deg, grip_in=grip_in)
         frames = []
         writer = None
         if video_path:
@@ -108,7 +121,7 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
                 w3 = SIZE[0] // 3
                 frame = np.hstack([scene.rgb(c, w3, SIZE[1]) for c in ("screw_cam", "flip_side", "seat3_eye")])
                 bgr = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
-                cv2.putText(bgr, f"squeeze {squeeze} counts | t {d.time:.1f} s", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
+                cv2.putText(bgr, f"squeeze {squeeze} counts | arm {z_shift * 1000:+.1f} mm | t {d.time:.1f} s", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
                 for k, title in enumerate(("jaw close-up (screw heads)", "side view", "seat 3 (left player) view")):
                     cv2.putText(bgr, title, (k * w3 + 10, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1)
                 writer.write(bgr)
@@ -181,6 +194,11 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         pos = d.body(f"tile_{tid}").xpos.copy()
         result = {
             "squeeze_counts": squeeze,
+            "z_shift_mm": round(z_shift * 1000, 1),
+            "pin_friction": (pins or {}).get("friction", 1.0),
+            "end_deg": end_deg,
+            "grip_in_mm": round(grip_in * 1000, 1),
+            "mode": mode,
             "perturb_mm_deg": [1000 * dx, 1000 * dy, yaw],
             "contact_rad": None if contact is None else round(contact, 3),
             "hold_goal_rad": round(hold, 3),
@@ -207,6 +225,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--squeeze", type=int, nargs="+", default=[ft.PINCH_SQUEEZE])
     ap.add_argument("--no-pins", action="store_true", help="stock flat jaw pads (fails in every setting tried)")
+    ap.add_argument("--old-pins", action="store_true", help="the earlier 5 mm sim pins instead of the real 4 mm balls")
+    ap.add_argument("--z-shift", type=float, nargs="+", default=[0.0],
+                    help="mm: raise the whole arc (the real arm stops 1.5-3 mm above its goals)")
+    ap.add_argument("--ball-from-end", type=float, nargs="+", default=[3 + ft.BALL_FROM_TIP * 1000],
+                    help="mm from the fingertip end to the ball centre (real fingers 2026-11-30: 7.5)")
+    ap.add_argument("--grip-in", type=float, nargs="+", default=[ft.GRIP_IN * 1000],
+                    help="mm from the tile's robot-side end to the pinch (default the planner's GRIP_IN)")
+    ap.add_argument("--mode", choices=["arc", "hang"], default="arc",
+                    help="arc: lift on the arc about the far edge. hang: lift straight up, let the tile swing down "
+                         "on the balls, lower it onto its end")
+    ap.add_argument("--torsional", type=float, nargs="+", default=[0.0],
+                    help="ball twisting friction, m (0: free hinge; ~2/3 x mu x contact patch radius for a soft contact)")
+    ap.add_argument("--friction", type=float, nargs="+", default=[1.0], help="ball-to-tile sliding friction")
     ap.add_argument("--perturb", action="store_true", help="also try the tile 6 mm and 6 deg off the outline")
     ap.add_argument("--video", action="store_true")
     ap.add_argument("--output-dir", type=Path, default=ROOT / "outputs/flip_tile_sim")
@@ -216,12 +247,23 @@ def main():
     if a.perturb:
         cases += [(0.006, 0, 0), (-0.006, 0, 0), (0, 0.006, 0), (0, -0.006, 0), (0, 0, 6), (0, 0, -6)]
     rows = []
-    for sq in a.squeeze:
-        for case in cases:
-            video = a.output_dir / f"flip_sq{sq}.mp4" if a.video and case == cases[0] else None
-            r = run(sq, video, case, a.output_dir if case == cases[0] else None, pins=None if a.no_pins else PINS)
-            print(json.dumps(r), flush=True)
-            rows.append(r)
+    for mu in a.friction:
+      for be in a.ball_from_end:
+       for tor in a.torsional:
+        pins = None if a.no_pins else dict(PINS if a.old_pins else balls((be - 3) / 1000), friction=mu,
+                                           **({"condim": 6, "torsional": tor} if tor else {}))
+        for zs in a.z_shift:
+            for sq in a.squeeze:
+              for gi in a.grip_in:
+                for case in cases:
+                    tag = f"{a.mode}_sq{sq}_z{zs:g}_mu{mu:g}_ball{be:g}_in{gi:g}"
+                    video = a.output_dir / f"flip_{tag}.mp4" if a.video and case == cases[0] else None
+                    r = run(sq, video, case, a.output_dir if case == cases[0] else None, pins=pins, z_shift=zs / 1000,
+                            grip_in=gi / 1000, mode=a.mode)
+                    r["ball_from_end_mm"] = be
+                    r["torsional_m"] = tor
+                    print(json.dumps(r), flush=True)
+                    rows.append(r)
     (a.output_dir / "results.json").write_text(json.dumps(rows, indent=1) + "\n")
     return 0 if all(r["success"] for r in rows) else 1
 

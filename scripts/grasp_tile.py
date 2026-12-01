@@ -100,8 +100,11 @@ class ArmClient:
 
     def _send(self, msg):
         with self.lock:
-            self.p.stdin.write(json.dumps(msg) + "\n")
-            self.p.stdin.flush()
+            try:
+                self.p.stdin.write(json.dumps(msg) + "\n")
+                self.p.stdin.flush()
+            except (ValueError, OSError) as exc:   # closed by the window (main thread) or the server exited
+                raise Halt(f"motor server connection closed ({exc.__class__.__name__})") from None
 
     def _reply(self, mid):
         while True:
@@ -367,7 +370,13 @@ class Grasp(threading.Thread):
         self.release()
 
     def release(self):
-        r = self.client.call("release")
+        try:
+            r = self.client.call("release")
+        except Halt as exc:
+            # The connection is gone (window closed). The server then holds 15 s and releases torque itself.
+            self.say(f"Could not send release ({exc}). The motor server holds 15 s after a disconnect, then "
+                     "releases torque by itself: SUPPORT THE ARM.")
+            return
         self.last_release = r
         if not r.get("ok"):
             self.say(f"RELEASE FAILED: {r}. Cut motor power.")
