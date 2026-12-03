@@ -58,7 +58,7 @@ class TaiwaneseTurn:
         )
         self.settings = cfg["taiwanese"]
         self.turn = self.settings["turn"]
-        self.scene = Scene(cfg, arms=2)
+        self.scene = self.create_scene(cfg)
         self.arms = {s: ArmController(self.scene, s) for s in ("left", "right")}
         self.arm = self.arms[self.turn["arm"]]
         self.out = out
@@ -94,6 +94,9 @@ class TaiwaneseTurn:
 
     def extra_cameras(self, cfg):
         pass
+
+    def create_scene(self, cfg):
+        return Scene(cfg, arms=2)
 
     # ---------- video ----------
     def frame(self, stage):

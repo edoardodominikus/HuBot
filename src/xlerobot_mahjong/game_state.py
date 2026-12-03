@@ -1,4 +1,4 @@
-"""Replay confirmed ordinary turns without camera or robot dependencies."""
+"""Replay confirmed turns and discard claims without camera or robot dependencies."""
 
 import re
 from collections import Counter
@@ -13,10 +13,22 @@ class EventType(StrEnum):
     DISCARD_CONFIRMED = "DISCARD_CONFIRMED"
     NO_CLAIM_CONFIRMED = "NO_CLAIM_CONFIRMED"
     HU_CONFIRMED = "HU_CONFIRMED"
+    CHI_CONFIRMED = "CHI_CONFIRMED"
+    PONG_CONFIRMED = "PONG_CONFIRMED"
+    KONG_CONFIRMED = "KONG_CONFIRMED"
+    REPLACEMENT_DRAW_CONFIRMED = "REPLACEMENT_DRAW_CONFIRMED"
+
+
+CLAIM_TYPES = (
+    EventType.CHI_CONFIRMED,
+    EventType.PONG_CONFIRMED,
+    EventType.KONG_CONFIRMED,
+)
 
 
 class Phase(StrEnum):
     AWAITING_DRAW = "awaiting_draw"
+    AWAITING_REPLACEMENT_DRAW = "awaiting_replacement_draw"
     AWAITING_DISCARD = "awaiting_discard"
     AWAITING_RESPONSE = "awaiting_response"
     ENDED = "ended"
@@ -34,6 +46,7 @@ class GameEvent:
     robot_seat: int | None = None
     robot_hand: tuple[str, ...] = ()
     source_event_id: str | None = None
+    meld_tiles: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -47,6 +60,15 @@ class GameSnapshot:
     sequence: int = 1
     last_draw: GameEvent | None = None
     win: GameEvent | None = None
+    melds: tuple[tuple[GameEvent, ...], ...] = ((), (), (), ())
+
+    def visible_tile_counts(self) -> Counter[str]:
+        known = Counter(self.robot_hand)
+        known.update(event.tile_type for pile in self.discards for event in pile)
+        known.update(
+            face for pile in self.melds for event in pile for face in event.meld_tiles
+        )
+        return known
 
 
 def _check_seat(seat: int | None) -> None:
@@ -60,8 +82,28 @@ def _require_face(face: str | None) -> str:
     return face
 
 
+def classify_claim(discard: str, tiles: tuple[str, ...]) -> EventType | None:
+    """Identify the shape of a group containing the pending discard."""
+    faces = tuple(_require_face(face) for face in tiles)
+    if discard not in faces:
+        return None
+    if all(face == discard for face in faces):
+        return {3: EventType.PONG_CONFIRMED, 4: EventType.KONG_CONFIRMED}.get(
+            len(faces)
+        )
+    if (
+        len(faces) == 3
+        and discard[1] in "mps"
+        and all(face[1] == discard[1] for face in faces)
+    ):
+        ranks = sorted(int(face[0]) for face in faces)
+        if ranks == list(range(ranks[0], ranks[0] + 3)):
+            return EventType.CHI_CONFIRMED
+    return None
+
+
 class GameStateTracker:
-    """Track a single hand segment with ordinary draw/discard turns in seat order."""
+    """Track one hand segment, including claims that change the turn order."""
 
     def __init__(self) -> None:
         self._events: dict[str, GameEvent] = {}
@@ -92,6 +134,10 @@ class GameStateTracker:
         _check_seat(event.seat)
         if not isinstance(event.robot_hand, tuple):
             raise ValueError("The opening hand must be a tuple of tile faces")
+        if not isinstance(event.meld_tiles, tuple):
+            raise ValueError("Meld tiles must be a tuple of tile faces")
+        if event.meld_tiles and event.event_type not in CLAIM_TYPES:
+            raise ValueError("Meld tiles belong on a discard claim")
 
         previous = self._events.get(event.event_id)
         if previous is not None:
@@ -109,11 +155,7 @@ class GameStateTracker:
         else:
             updated = self._advance(self._snapshot, event)
 
-        visible = Counter(updated.robot_hand)
-        visible.update(
-            discard.tile_type for pile in updated.discards for discard in pile
-        )
-        if any(count > 4 for count in visible.values()):
+        if any(count > 4 for count in updated.visible_tile_counts().values()):
             raise ValueError("More than four known copies of a regular tile")
 
         self._events[event.event_id] = event
@@ -149,17 +191,17 @@ class GameStateTracker:
         if event.source_event_id is not None:
             raise ValueError("Only a response or Hu confirmation has a source event")
 
-        expected = (
-            EventType.DRAW_CONFIRMED
-            if state.phase == Phase.AWAITING_DRAW
-            else EventType.DISCARD_CONFIRMED
-        )
+        expected = {
+            Phase.AWAITING_DRAW: EventType.DRAW_CONFIRMED,
+            Phase.AWAITING_REPLACEMENT_DRAW: EventType.REPLACEMENT_DRAW_CONFIRMED,
+            Phase.AWAITING_DISCARD: EventType.DISCARD_CONFIRMED,
+        }[state.phase]
         if event.event_type != expected or event.seat != state.current_seat:
             raise ValueError(f"Expected {expected} from seat {state.current_seat}")
         is_robot = event.seat == state.robot_seat
         hand = state.robot_hand
 
-        if expected == EventType.DRAW_CONFIRMED:
+        if expected != EventType.DISCARD_CONFIRMED:
             if is_robot:
                 hand = (*hand, _require_face(event.tile_type))
             elif event.tile_type is not None:
@@ -206,6 +248,9 @@ class GameStateTracker:
                     phase=Phase.AWAITING_DRAW,
                     sequence=event.sequence,
                 )
+            if event.event_type in CLAIM_TYPES:
+                GameStateTracker._check_source(event, source)
+                return GameStateTracker._claim(state, event, source)
             if event.event_type != EventType.HU_CONFIRMED:
                 raise ValueError("Resolve the discard response before the next turn")
             if event.seat == state.current_seat:
@@ -219,6 +264,50 @@ class GameStateTracker:
 
         GameStateTracker._check_source(event, source)
         return replace(state, phase=Phase.ENDED, win=event, sequence=event.sequence)
+
+    @staticmethod
+    def _claim(
+        state: GameSnapshot, event: GameEvent, discard: GameEvent
+    ) -> GameSnapshot:
+        seat = event.seat
+        if seat == discard.seat:
+            raise ValueError("A seat cannot claim its own discard")
+        if (
+            event.event_type == EventType.CHI_CONFIRMED
+            and seat != (discard.seat + 1) % 4
+        ):
+            raise ValueError("Only the next seat can claim Chi")
+        if len(state.melds[seat]) >= 5:
+            raise ValueError("A seat cannot have more than five melds")
+        if classify_claim(discard.tile_type, event.meld_tiles) != event.event_type:
+            raise ValueError("Exposed tiles do not form the declared claim")
+
+        hand = list(state.robot_hand)
+        if seat == state.robot_seat:
+            contributed = list(event.meld_tiles)
+            contributed.remove(discard.tile_type)
+            for face in contributed:
+                if face not in hand:
+                    raise ValueError("Claim uses a tile absent from the robot hand")
+                hand.remove(face)
+
+        discards = list(state.discards)
+        discards[discard.seat] = discards[discard.seat][:-1]
+        melds = list(state.melds)
+        melds[seat] += (event,)
+        return replace(
+            state,
+            current_seat=seat,
+            phase=(
+                Phase.AWAITING_REPLACEMENT_DRAW
+                if event.event_type == EventType.KONG_CONFIRMED
+                else Phase.AWAITING_DISCARD
+            ),
+            robot_hand=tuple(hand),
+            discards=tuple(discards),
+            melds=tuple(melds),
+            sequence=event.sequence,
+        )
 
     @staticmethod
     def _check_source(event: GameEvent, source: GameEvent | None) -> None:

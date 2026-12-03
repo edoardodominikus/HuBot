@@ -91,6 +91,8 @@ def taiwanese_fixture(settings=None, rig=None):
     deck = tile_set(flowers=True)
     sequence_after_head = list(settings.get("head_sequence", []))   # scripted next draws from the head
     fixed = list(settings["robot_hand"]) + [settings["head_top"], settings["tail_top"], *sequence_after_head]
+    opponent_tiles = settings.get("opponent_hand_slots", {})
+    fixed.extend(face for slots in opponent_tiles.values() for face in slots.values())
     for tile in fixed:
         deck.remove(tile)
     flowers = [t for t in deck if t.endswith("f")]
@@ -126,9 +128,11 @@ def taiwanese_fixture(settings=None, rig=None):
     radius = settings["opponent_hand_radius_m"]
     for seat in (1, 2, 3):
         turn = seat_turn(seat)
+        assigned = opponent_tiles.get(4 - seat if settings.get("mirror_y") and seat != 2 else seat, {})
         for k in range(16):
             xyz = turn.apply([-radius, (7.5 - k) * pitch, upright_z])
-            place(regular.pop(), "other_hand", xyz, turn * UPRIGHT, seat=seat, slot=k + 1)
+            tile = assigned[k + 1] if k + 1 in assigned else regular.pop()
+            place(tile, "other_hand", xyz, turn * UPRIGHT, seat=seat, slot=k + 1)
 
     for seat, spots in settings["discards"].items():
         for xy in spots:
@@ -181,6 +185,13 @@ def taiwanese_fixture(settings=None, rig=None):
 
     if settings.get("mirror_y"):
         mirror_placements(placements)
+    if settings.get("reserve_wall"):
+        reserve = [p for p in placements if p["zone"] in ("discard", "flower")]
+        rotation = Rotation.from_euler("z", np.pi / 2) * FACE_DOWN
+        for i, p in enumerate(reserve):
+            p["zone"] = "reserve_wall"
+            p["pose"] = [0.210, (i // 2 - 4) * pitch, (i % 2 + 0.5) * h + 0.0002,
+                         *np.roll(rotation.as_quat(), 1).tolist()]
     identities = [p["tile_type"] for p in placements]
     if Counter(identities) != Counter(tile_set(flowers=True)):
         raise ValueError("Taiwanese fixture does not contain exactly one 144-tile set")

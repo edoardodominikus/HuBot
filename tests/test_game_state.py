@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from demos.game_state import OPENING_HAND, run_console
 from xlerobot_mahjong.game_state import EventType, GameEvent, GameStateTracker, Phase
+from xlerobot_mahjong.practice_strategy import can_hu, choose_response, rank_discards
 
 
 class GameStateTests(TestCase):
@@ -159,6 +160,200 @@ class GameStateTests(TestCase):
         self.assertEqual(
             GameStateTracker.replay(self.tracker.event_history()).snapshot(), final
         )
+
+    def test_robot_chi_moves_tiles_to_meld_and_can_win_later(self):
+        hand = tuple("1p 2p 3p 4p 5p 6p 1s 2s 3s 7s 8s 9s 5z 7z 2m 4m".split())
+        self.tracker = GameStateTracker.replay(
+            [replace(self.start, seat=3, robot_hand=hand)]
+        )
+        self.apply(EventType.DRAW_CONFIRMED, 3)
+        discard = self.apply(EventType.DISCARD_CONFIRMED, 3, "3m")
+        claim = GameEvent(
+            "chi",
+            4,
+            EventType.CHI_CONFIRMED,
+            0,
+            source_event_id=discard.event_id,
+            meld_tiles=("2m", "3m", "4m"),
+        )
+        self.assert_rejected(replace(claim, seat=2), "next seat")
+        self.assert_rejected(replace(claim, seat=3), "own discard")
+        self.assert_rejected(replace(claim, source_event_id="stale"), "reference")
+        self.assert_rejected(
+            replace(claim, meld_tiles=("2m", "3m", "5m")), "declared claim"
+        )
+        self.assert_rejected(replace(claim, meld_tiles=("1m", "2m", "3m")), "absent")
+        self.assertTrue(self.tracker.apply_event(claim))
+        self.assertFalse(self.tracker.apply_event(claim))
+        state = self.tracker.snapshot()
+        self.assertEqual((state.current_seat, state.phase), (0, Phase.AWAITING_DISCARD))
+        self.assertEqual(state.robot_hand, hand[:-2])
+        self.assertEqual(state.melds[0], (claim,))
+        self.assertEqual(state.discards[3], ())
+        self.assertEqual(state.visible_tile_counts()["3m"], 1)
+        self.assertFalse(can_hu(state))
+        self.assertEqual(rank_discards(state, ["7z"])[0]["shanten"], 0)
+        self.assert_rejected(
+            GameEvent("draw", 5, EventType.DRAW_CONFIRMED, 0, "1z"), "DISCARD"
+        )
+        discarded = self.apply(EventType.DISCARD_CONFIRMED, 0, "7z")
+        self.apply(EventType.NO_CLAIM_CONFIRMED, 0, source=discarded.event_id)
+        self.apply(EventType.DRAW_CONFIRMED, 1)
+        self.apply(EventType.DISCARD_CONFIRMED, 1, "5z")
+        self.assertTrue(can_hu(self.tracker.snapshot()))
+
+    def test_pong_and_kong_redirect_turn_to_claimant_and_replay(self):
+        self.apply(EventType.DRAW_CONFIRMED, 1)
+        discard = self.apply(EventType.DISCARD_CONFIRMED, 1, "7z")
+        pong = GameEvent(
+            "pong",
+            4,
+            EventType.PONG_CONFIRMED,
+            3,
+            source_event_id=discard.event_id,
+            meld_tiles=("7z",) * 3,
+        )
+        self.assertTrue(self.tracker.apply_event(pong))
+        self.assertEqual(self.tracker.snapshot().current_seat, 3)
+        discard = self.apply(EventType.DISCARD_CONFIRMED, 3, "2p")
+        kong = GameEvent(
+            "kong",
+            6,
+            EventType.KONG_CONFIRMED,
+            1,
+            source_event_id=discard.event_id,
+            meld_tiles=("2p",) * 4,
+        )
+        self.assert_rejected(replace(kong, meld_tiles=("2p",) * 3), "declared claim")
+        self.assert_rejected(replace(kong, seat=0), "absent")
+        self.assertTrue(self.tracker.apply_event(kong))
+        state = self.tracker.snapshot()
+        self.assertEqual(
+            (state.current_seat, state.phase), (1, Phase.AWAITING_REPLACEMENT_DRAW)
+        )
+        self.assert_rejected(
+            GameEvent("draw", 7, EventType.DRAW_CONFIRMED, 1), "REPLACEMENT"
+        )
+        self.assert_rejected(
+            GameEvent("discard", 7, EventType.DISCARD_CONFIRMED, 1, "3p"), "REPLACEMENT"
+        )
+        self.assert_rejected(
+            GameEvent("draw", 7, EventType.REPLACEMENT_DRAW_CONFIRMED, 2), "seat 1"
+        )
+        self.apply(EventType.REPLACEMENT_DRAW_CONFIRMED, 1)
+        discard = self.apply(EventType.DISCARD_CONFIRMED, 1, "3p")
+        self.apply(EventType.NO_CLAIM_CONFIRMED, 1, source=discard.event_id)
+        state = self.tracker.snapshot()
+        self.assertEqual((state.current_seat, state.phase), (2, Phase.AWAITING_DRAW))
+        self.assertEqual(
+            state, GameStateTracker.replay(self.tracker.event_history()).snapshot()
+        )
+
+    def test_opponent_claim_cannot_expose_impossible_fifth_copy(self):
+        self.apply(EventType.DRAW_CONFIRMED, 1)
+        discard = self.apply(EventType.DISCARD_CONFIRMED, 1, "1m")
+        self.assert_rejected(
+            GameEvent(
+                "kong",
+                4,
+                EventType.KONG_CONFIRMED,
+                2,
+                source_event_id=discard.event_id,
+                meld_tiles=("1m",) * 4,
+            ),
+            "four known copies",
+        )
+
+    def response_fixture(self, extra_tiles, seat, face):
+        base = "1p 2p 3p 4p 5p 6p 1s 2s 3s 7s 8s 9s"
+        hand = tuple(f"{base} {extra_tiles}".split())
+        self.tracker = GameStateTracker.replay(
+            [replace(self.start, seat=seat, robot_hand=hand)]
+        )
+        self.apply(EventType.DRAW_CONFIRMED, seat)
+        return self.apply(EventType.DISCARD_CONFIRMED, seat, face)
+
+    def test_robot_prefers_a_useful_chi_or_pong(self):
+        for extra, seat, face, action, meld in (
+            ("5z 7z 2m 4m", 3, "3m", "chi", ("2m", "3m", "4m")),
+            ("1z 1z 5z 7z", 2, "1z", "pong", ("1z",) * 3),
+        ):
+            with self.subTest(action=action):
+                discard = self.response_fixture(extra, seat, face)
+                before = self.tracker.snapshot()
+                choice = choose_response(before)
+                self.assertEqual(choice.action, action)
+                self.assertEqual(choice.source_event_id, discard.event_id)
+                self.assertEqual(choice.meld_tiles, meld)
+                self.assertEqual(self.tracker.snapshot(), before)
+                claim_type = EventType[f"{action.upper()}_CONFIRMED"]
+                self.assertTrue(
+                    self.tracker.apply_event(
+                        GameEvent(
+                            "confirmed-claim",
+                            4,
+                            claim_type,
+                            0,
+                            source_event_id=choice.source_event_id,
+                            meld_tiles=choice.meld_tiles,
+                        )
+                    )
+                )
+                after = self.tracker.snapshot()
+                self.assertEqual(
+                    (after.current_seat, after.phase), (0, Phase.AWAITING_DISCARD)
+                )
+                self.assertIn(choice.next_discard, after.robot_hand)
+
+    def test_robot_passes_on_a_tied_chi_and_cannot_chi_out_of_turn(self):
+        self.response_fixture("5z 2m 3m 4m", 3, "1m")
+        self.assertEqual(choose_response(self.tracker.snapshot()).action, "pass")
+        self.response_fixture("5z 7z 2m 4m", 2, "3m")
+        self.assertEqual(choose_response(self.tracker.snapshot()).action, "pass")
+        self.response_fixture("5z 7z 2m 4m", 3, "3m")
+        self.assertEqual(
+            choose_response(self.tracker.snapshot(), allowed_melds=set()).action,
+            "pass",
+        )
+
+    def test_robot_prefers_hu_and_considers_a_kong_replacement_draw(self):
+        self.response_fixture("5z 5z 2m 4m", 3, "3m")
+        self.assertEqual(choose_response(self.tracker.snapshot()).action, "hu")
+        self.response_fixture("1z 1z 1z 5z", 2, "1z")
+        before = self.tracker.snapshot()
+        choice = choose_response(before)
+        self.assertEqual(choice.action, "kong")
+        self.assertEqual(choice.meld_tiles, ("1z",) * 4)
+        self.assertIsNone(choice.next_discard)
+        self.assertEqual(
+            choose_response(before, replacement_available=False).action, "pass"
+        )
+        self.tracker.apply_event(
+            GameEvent(
+                "confirmed-kong",
+                4,
+                EventType.KONG_CONFIRMED,
+                0,
+                source_event_id=choice.source_event_id,
+                meld_tiles=choice.meld_tiles,
+            )
+        )
+        self.assertEqual(self.tracker.snapshot().phase, Phase.AWAITING_REPLACEMENT_DRAW)
+        self.apply(EventType.REPLACEMENT_DRAW_CONFIRMED, 0, "5z")
+        self.assertTrue(can_hu(self.tracker.snapshot()))
+
+    def test_console_proposes_robot_claim_without_confirming_it(self):
+        self.response_fixture("5z 7z 2m 4m", 3, "3m")
+        history = self.tracker.event_history()
+        with (
+            patch("builtins.input", return_value="quit"),
+            redirect_stdout(StringIO()) as output,
+        ):
+            run_console(
+                self.tracker, check_hu=can_hu, respond_to_discard=choose_response
+            )
+        self.assertIn("Robot proposes CHI with 2m 3m 4m.", output.getvalue())
+        self.assertEqual(self.tracker.event_history(), history)
 
     def test_robot_self_draw_hu_keeps_the_drawn_tile(self):
         self.tracker = GameStateTracker.replay([replace(self.start, seat=0)])

@@ -4,7 +4,7 @@ A shared robot setup for experiments: an IKEA LACK side table, two SO-101 follow
 
 ![Simulated rig: LACK table, two clamped SO-101 arms, D435i on a tripod](docs/media/rig_overview.png)
 
-Mahjong tile manipulation is the first project built on this testbed and is included as a worked example. Your own project should live in its own folder (see [Starting your own experiment](#starting-your-own-experiment)).
+Mahjong is the first project built on this testbed. The simulation combines Taiwanese Mahjong game state, a discard and claim policy, camera experiments, and contact-tested robot moves. See [Mahjong simulation](#mahjong-simulation) for the demos and code map.
 
 ## The physical rig
 
@@ -34,7 +34,7 @@ Mount positions, clamp size and camera pose are documented with their measuremen
 
 ## Quick start: simulation
 
-Needs Ubuntu with Python 3.12. On a desktop MuJoCo can use the display. For headless CPU rendering, install OSMesa with `sudo apt install libosmesa6` and run the jobs with `DISPLAY` unset.
+The setup script targets Ubuntu with Python 3.12. On a desktop MuJoCo can use the display. For headless CPU rendering on Ubuntu, install OSMesa with `sudo apt install libosmesa6` and run the jobs with `DISPLAY` unset.
 
 ```bash
 bash scripts/setup.sh                       # creates .venv with pinned versions
@@ -42,6 +42,14 @@ bash jobs/lack_d435i.sh --empty              # empty table, two arms and D435i
 bash jobs/lack_d435i.sh                      # same rig with the Mahjong layout
 bash jobs/demo.sh dual_arm_sort --headless --video
 bash jobs/tests.sh                          # full test suite
+```
+
+On macOS, create the environment from the repository root with a local Python 3.12 or 3.13 installation:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pip install -e .
 ```
 
 The empty table command saves an overview, RGB and depth images, and camera calibration to `outputs/lack_empty/`. The Mahjong version saves its results to `outputs/lack_d435i/`.
@@ -92,69 +100,121 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 - Unplug the 12 V supply when you leave. Never leave an arm with torque on unattended.
 - Only one program can use the serial port or a camera at a time.
 
-## Mahjong progress (simulation)
+## Mahjong simulation
 
-The Taiwanese 144-tile table (`configs/lack_taiwanese.yaml`, 16-tile hands, flowers) has full turns for one arm and a two-arm hu. Tiles are 22 × 30 × 14 mm with 1.5 mm rounded edges.
+The MuJoCo scene models Taiwanese Mahjong on the white 55 × 55 cm IKEA LACK table with two SO-101 arms, a D435i camera, and an upright rack for each seat. The deck contains 144 tiles and the robot starts with 16 concealed tiles. Seat 0 is the robot. Seats 1, 2, and 3 are its right, opposite, and left opponents.
 
-| Command | What it shows |
-| --- | --- |
-| `python -m demos.left_arm_round` | A full round with the left arm: draw from the wall, flip the tile up facing the robot, read it with the D435i, place a flower, discard, fill the gap, draw again and push the hand face up for the hu. |
-| `python -m demos.left_arm_round --jaw screw` | The same round with taped M2.5 screws on the fingers instead of the default 4 mm black plastic balls. |
-| `python -m demos.two_arm_round --right-limits flex` | Both arms push the hand face up at the same time (left slots 17 to 9, right 8 to 1), with live arm-to-arm checks. `flex` is a what-if past the right arm's reviewed wrist_flex top. |
-| `python -m demos.flip_tile_sim` | The tile flip on its own, for testing fingertip hardware. |
+[Watch the verified white-table round (2:40)](docs/media/mahjong_claims_round.mp4). Skip to **0:59** for the three East tiles in a straight Pong row, **1:04** for the White Dragon transfer to the public discard area, **1:47** for the lower-wall draw, and **2:14** for Hu.
 
-Add `--video` to render a video into `outputs/`. The chosen fingertip hardware is one 4 mm plastic ball glued to each finger's inner face, about 7 mm from the tip. It passed the full round and 18 of 18 off-target flips in simulation. The simulated fingers are the stock jaws, not the real fin-ray fingers, so check it slowly on the real arm first.
+The [system walkthrough](docs/mahjong-system.md) shows the [discard and meld areas for each seat](docs/mahjong-system.md#where-each-player-puts-tiles), [how the camera recognizes a Pong](docs/mahjong-system.md#how-vision-recognizes-an-opponents-pong), [how claims change whose turn it is](docs/mahjong-system.md#how-the-robot-knows-when-to-act), and [how remembered tiles affect the next decision](docs/mahjong-system.md#what-the-robot-remembers-and-how-it-uses-that-information). It includes the [file comparison with the original Mahjong ZIP](docs/mahjong-system.md#what-changed-since-the-original-mahjong-zip).
 
-## Watch an automatic practice turn
+### Game rules used in the demos
 
-To see a shuffled Taiwanese hand from the deal to Hu or wall exhaustion:
+**Goal.** In the standard 16-tile hand, Hu (胡) requires **five melds and one pair**. A meld is a same-suit run of three consecutive numbers, three identical tiles, or a Kong of four identical tiles. An exposed meld counts toward the five, and a Kong counts as one meld even though it uses four tiles. A player can win on their own draw or on another player's discard.
+
+**Normal turn.** Draw from the live end of the wall. Check for Hu, then discard one tile face up if play continues. Give the other seats a chance to claim the discard. If everyone passes, the next seat draws in the order **0 → 1 → 2 → 3 → 0**.
+
+| Response to a discard | Example | What happens next |
+| --- | --- | --- |
+| **Chi (吃)** | The next seat takes `3m` and exposes it with `2m` and `4m`. Only the immediately following seat can claim a same-suit run. | The claimant discards without drawing. |
+| **Pong (碰)** | A player with two Easts takes a discarded East and exposes all three. | The claimant discards without drawing. |
+| **Kong (槓)** | A player with three matching tiles takes the fourth and exposes the set. | The claimant draws a replacement from the replacement end of the wall, then discards if play continues. |
+| **Hu (胡)** | The incoming discard completes the claimant's five melds and pair. | The hand ends and the winner reveals their tiles. |
+
+After a Chi, Pong, or Kong, the claimed tile leaves the public discard area and becomes part of the exposed meld. Turn order continues from the claimant. For example, if seat 1 discards and seat 3 calls Pong, seat 3 discards next. If everyone passes on seat 3's discard, seat 0 draws.
+
+The shuffled replay uses the pinned [mAIjong engine](requirements-maijong.txt) for legal actions, scoring, wall exhaustion, flower replacements, and additional Kong cases. When calls compete, that engine gives Hu priority over Pong or Kong, then Chi. The practice tracker receives the already resolved claim from a helper or demo. It checks the claimed group and updates turn order. The robot's built-in Hu check covers the standard five-meld-and-pair shape.
+
+### Run the demos
+
+Run these commands from the repository root after setting up the [simulation environment](#quick-start-simulation). The state demos work without a display. Video runs need a working MuJoCo rendering backend and write their results under `outputs/`.
+
+| I want to see | Command | What to expect |
+| --- | --- | --- |
+| Latest white-table round | `.venv/bin/python -m demos.contact_claim_round --video` | A fixed practice hand. The robot physically handles its Pong, discards the White Dragon, and reveals its winning hand. Opponent turns are scripted. Output in `outputs/contact_claim_round/`. |
+| Original automatic MVP, seed 867 | `.venv/bin/python -m demos.left_arm_round --auto-round --tile-seed 867 --video` | South Wind from slot 9, Red Dragon from slot 16, a refill after each discard, and Hu. Output in `outputs/left_arm_round/varied_slots/seed_867/ball4/`. |
+| One automatic draw and discard | `.venv/bin/python -m demos.left_arm_round --auto-turn --video` | See the upright rack before, during, and after the move. Output in `outputs/left_arm_round/auto_upright/ball4/`. |
+| Original fixed-slot practice | `.venv/bin/python -m demos.left_arm_round --video` | The preset East from slot 16, flower replacement, and Hu. Add `--jaw screw` to try the alternative fingertips. |
+| Claim decisions and state transitions | `.venv/bin/python -m demos.game_state --robot-claim-demo` and `.venv/bin/python -m demos.game_state --claim-demo` | The first command shows the robot choosing whether to claim. The second shows Chi, Pong, and Kong handoffs using scripted detections. |
+| Silent claims from camera images | `.venv/bin/python -m demos.silent_claim --claim all` | Three isolated MuJoCo scenarios using a template reader. Each clip shows a claim and the next player action. Output in `outputs/silent_claim/`. |
+
+The white-table and MVP videos both use the angled player view. The white-table run tips the White Dragon (白) from slot 15, regrips it flat, and places it in the public discard area. During Pong, the gripper places the East tiles with clearance from the concealed rack. Near the end, the left arm grips the bottom-level tile directly from the live wall end. This path is tuned to the included scene and tile positions.
+
+The original Mahjong demo uses a fixed discard slot and public landing point. The MVP adds automatic tile ranking and tests reachability before removing and replacing a tile. The claims round adds exposed melds and a separate motion for the slot-15 discard. Both routes are available in the demo table above.
+
+For isolated motion experiments, run `demos.flip_tile_sim` for the tile flip or `demos.two_arm_round --right-limits flex` for the two-arm winning reveal. The `flex` setting explores a wrist range beyond the current reviewed hardware limit in simulation.
+
+For the shuffled rules replay, install the pinned mAIjong engine into the simulation environment:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-maijong.txt
-.venv/bin/python -m demos.random_hand --seed 24
+.venv/bin/python -m demos.random_hand --robot-strategy --claim-pad --seed 274
 ```
 
-The four seats choose randomly from actions mAIjong marks legal and take Hu when available. One player-side camera shows the full hand from the deal through the winning reveal. For each seat's first discard, the selected tile moves from its rack to the pickup pad. The SO-101 grips it on the same table and releases it before the tile moves to the discard area. The video, winning close-up, and event report are saved under `outputs/random_hand/seed_24/`. Use a different seed for a different deal.
+Seed 274 shows the robot choosing Chi, Pong, and Kong. The arm verifies pickup and release of each incoming claim at a transfer pad, and the replay animates the rest of the meld and rack moves. For a simpler shuffled four-player replay, use `demos.random_hand --seed 24`. Add `--output-dir PATH` to keep a new recording separate from a prior run.
 
-Use `.venv/bin/python -m demos.random_hand --seed 867 --arm-every-discard` to see the arm verify all 16 discards in a shorter shuffled hand. The arm works at the transfer station while the table view shows each seat's wall draws, hand changes, and discards.
+### How tile choice becomes a discard
 
-To run a four-seat practice hand through Hu:
+1. **Track the table.** The game state stores seat order, the robot's known concealed tiles, public discards and melds, and the current phase. Human draws can be recorded with an unknown face. The tracker can replay a sequence of confirmed events to reconstruct the same snapshot.
+2. **Choose a tile face.** The strategy checks for standard Hu, then favors discards that reduce the number of steps to Hu. It breaks ties using the estimated number of unseen tiles that would improve the hand. In response to an opponent's discard it checks Hu first, then compares legal discard claims with passing.
+3. **Choose a physical slot.** The upright MVP demo maps the ranked tile faces to slots and checks whether the arm can remove the tile and refill the gap. The claims demo uses a separate, tested sequence to discard from slot 15 after Pong.
+4. **Confirm the result.** The tracker records the discard once the demo verifies the tile is face up in the target area. The strategy proposes a decision and the confirmed action updates the game state.
 
-```bash
-.venv/bin/python -m demos.left_arm_round --auto-round --video
-```
+### Code map
 
-The robot inserts each wall draw upright in slot 17 before checking Hu and choosing a discard. When it removes a tile from the row, it moves the drawn tile from slot 17 into the opening. Seats 1–3 follow scripted turns between robot turns. On the third draw the robot declares Hu and pushes the winning hand face up. The video and event report are saved under `outputs/left_arm_round/auto_round/ball4/`.
+| File | Responsibility |
+| --- | --- |
+| [`src/xlerobot_mahjong/game_state.py`](src/xlerobot_mahjong/game_state.py) | Event validation, turn order, inventory, melds, and replay. |
+| [`src/xlerobot_mahjong/practice_strategy.py`](src/xlerobot_mahjong/practice_strategy.py) | Standard Hu check, discard ranking, and claim or pass decisions. |
+| [`src/xlerobot_mahjong/claim_observation.py`](src/xlerobot_mahjong/claim_observation.py) | Compares stable before and after detections in discard and meld zones to propose a claim. |
+| [`demos/left_arm_round.py`](demos/left_arm_round.py) | Original preset practice, automatic MVP turns, reachable slot selection, and rack refill. |
+| [`demos/contact_claim_round.py`](demos/contact_claim_round.py) | Latest white-table fixture, physical Pong placement, slot-15 discard transfer, lower-wall draw, and Hu reveal. |
+| [`demos/upright_claim_flow.py`](demos/upright_claim_flow.py) | Angled-camera claim demo, perspective correction, and opponent claim handoffs. |
+| [`demos/random_hand.py`](demos/random_hand.py) | Shuffled rules replay, optional robot strategy, and optional transfer-pad checks. |
+| [`configs/lack_taiwanese.yaml`](configs/lack_taiwanese.yaml) and [`demos/lack_taiwanese.py`](demos/lack_taiwanese.py) | Wall, rack, and discard coordinates, fixture tile assignments, and scene construction. |
+| [`src/xlerobot_mahjong/manipulation.py`](src/xlerobot_mahjong/manipulation.py) | MuJoCo grasp and placement checks, with contact and joint-limit measurements. |
 
-To see a tile come out of the upright hand row and the wall draw fill the same slot, run:
-
-```bash
-.venv/bin/python -m demos.left_arm_round --auto-turn --video
-```
-
-This records one automatic turn on the Taiwanese LACK table. Follow the progress in the terminal, then open `upright_turn.mp4` when the run finishes. The video and before, gap, and after images are saved under `outputs/left_arm_round/auto_upright/ball4/`. The agent ranks faces in the physical row and checks reachability for both the discard and replacement.
-
-Run the 16-tile practice fixture with automatic draw confirmation, a standard closed-hand Hu check, and a rule-based discard.
-
-```bash
-.venv/bin/python -m demos.playing_turn --auto --video
-```
-
-The simulation ranks reachable faces by shanten, then by the estimated unseen copies that would improve the hand. It confirms each move after the simulator verifies the placement. The preview shows the tracker phase and hand count. The video, decision scores, and event log are saved under `outputs/playing_turn/auto/`. Use `--headless --video` to record without a live window, or `--physics-only` to run without graphics.
-
-## Rehearse game state with a helper
-
-The console tracks ordinary draw and discard turns without a camera or arm. It starts with a known 16-tile robot hand and assumes flowers and other calls are outside the rehearsal. By default the robot is seat 0. Use `--hand` followed by 16 tile labels to enter a different robot hand.
+### Rehearse the tracker with a helper
 
 ```bash
 mkdir -p outputs
-.venv/bin/python -m demos.game_state --interactive --first-seat 0 --log outputs/game-events.jsonl
-.venv/bin/python -m demos.game_state --replay outputs/game-events.jsonl
+.venv/bin/python -m demos.game_state --interactive --first-seat 0 --log outputs/rehearsal.jsonl
+.venv/bin/python -m demos.game_state --replay outputs/rehearsal.jsonl
 ```
 
-Enter `draw 5p` to confirm a robot draw and `draw` to confirm a human draw. The console suggests discarding the drawn tile as a rehearsal policy. Enter `discard 1m` only after seeing the actual tile land in the discard area. Enter `failed` if a robot push fails. After a discard, enter `pass` when everyone has declined to claim it, or `hu SEAT` when a win is confirmed. `hu SEAT` also accepts a confirmed self-draw win before the drawing seat discards. `quit` ends the console session. Use a new log filename for each rehearsal.
+Use a fresh log filename for each hand. The prompt shows which seat acts and which confirmation it expects. Enter `draw 5p` for a robot draw, or `draw` for a human draw. Confirm the tile that actually landed with `discard TILE`. Enter `failed` if the robot's discard move fails. After a discard, use `pass` once all players pass, `hu SEAT` for a confirmed win, or a claim command such as `chi 2 2m 3m 4m` for seat 2 taking seat 1's `3m`. For claims, include the incoming tile in the group. The console records table events and offers decisions. Arm motion runs through the simulation demos.
 
-`run_console()` in `demos/game_state.py` accepts optional Hu and discard decision callbacks. They receive a snapshot and their results are advisory. The helper supplies the confirmation that updates the event log. Run `.venv/bin/python -m demos.game_state` for the fixed four-seat example.
+Tile codes use `m` for characters, `p` for dots, `s` for bamboo, and `z` for winds and dragons. For example, `1z` is East, `2z` is South, `5z` is White Dragon, and `7z` is Red Dragon.
+
+### Optional YOLO claim observation
+
+Set up the optional vision environment with the guidance in [docs/yolo-testing.md](docs/yolo-testing.md). The claims demos use the team checkpoint documented in [projects/vision/weights/README.md](projects/vision/weights/README.md). Use the vision environment's Python for these commands:
+
+```bash
+python -m demos.left_arm_round --auto-round --silent-claims --claim-view player --video
+python -m demos.silent_claim --claim all --yolo
+```
+
+The angled round corrects perspective, watches for the discard to leave its zone, and looks for a new exposed meld. The opponent actions in that round are scripted. The camera supplies the claim evidence.
+
+For a recorded overhead clip, supply a replay log that ends at the visible discard. Start the clip with that tile in its discard zone and include the exposed group after the player's hands move away. Set each seat's `discard` and `meld` zones in a JSON array with `seat`, `kind`, and `box` keys. Each box is `[left, top, right, bottom]` in video pixels.
+
+```bash
+python -m demos.game_state --replay outputs/rehearsal.jsonl \
+  --observe-video claim.mp4 --zones zones.json
+```
+
+### Verification and current limits
+
+```bash
+.venv/bin/python -m unittest discover -s tests -p 'test_game_state.py'
+.venv/bin/python -m unittest discover -s tests -p 'test_claim_observation.py'
+.venv/bin/python -m unittest discover -s tests -p 'test_automatic_turn.py'
+```
+
+Use the videos to inspect motion and `result.json` to check the recorded decisions, contacts, final tile poses, and confirmed events. The project includes a verified fixed practice hand and a shuffled rules replay. Autonomous play with three people on the physical rig still needs integration and validation. In particular, the arm needs verified motions for more rack positions and robot Chi and Kong, the vision system needs real-table testing under occlusion, and the live tracker needs a way to resolve competing calls and handle concealed or added Kong.
+
+Git ignores generated `outputs/` files. The README links to a single representative recording in `docs/media/` so it will be available on GitHub once committed. Keep repeatable commands and source in the repository. Share additional large captures through a release when needed.
 
 ## Starting your own experiment
 

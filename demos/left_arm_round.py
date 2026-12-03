@@ -41,6 +41,7 @@ import flip_tile as ft  # noqa: E402
 import stand_tile as st  # noqa: E402
 from real_arm_model import CPR, GRIPPER_RAW_ZERO, RealArmModel  # noqa: E402
 
+from demos.game_state import DEFAULT_WEIGHTS  # noqa: E402
 from demos.lack_setup import camera_toward  # noqa: E402
 from demos.lack_taiwanese_pivot import FLAT_FOR_FLIP, INSET, PivotTurn  # noqa: E402
 from demos.lack_taiwanese_turn import (  # noqa: E402
@@ -56,6 +57,7 @@ from demos.lack_wall_turn import (  # noqa: E402
     place_held,
     top_down,
 )
+from demos.upright_claim_flow import OPPONENT_HAND_SLOTS, UprightClaimFlow  # noqa: E402
 from xlerobot_mahjong.game_state import (  # noqa: E402
     EventType,
     GameEvent,
@@ -124,6 +126,7 @@ def jaw_frame(lean_xy, tilt_deg, yaw_deg):
 
 class LeftRound(PivotTurn):
     def __init__(self, out, video, video_name="left_arm_round.mp4", *, settings=None):
+        self.claim_flow = None
         TaiwaneseTurn.__init__(
             self, out, video, left_settings() if settings is None else settings, video_name=video_name
         )
@@ -166,9 +169,14 @@ class LeftRound(PivotTurn):
         cams["flip_closeup"] = camera_toward([sx - 0.13, sy + 0.12, 0.12], [sx + 0.005, sy, 0.012], 38)
         cams["seat2_view"] = camera_toward([0.62, 0.0, 0.36], [-0.10, 0.04, 0.01], 42)
         cams["upright_row"] = camera_toward([-0.48, 0.0, 0.48], [-0.075, 0.0, 0.015], 38)
+        if cfg["taiwanese"].get("reserve_wall"):
+            cams["claim_overhead"] = {"pos": [0, 0, 0.78], "xyaxes": [1, 0, 0, 0, 1, 0], "fovy": 43}
+            cfg["table_rgba"] = [0.07, 0.28, 0.17, 1]
 
     # ---------- video ----------
     def frame(self, stage):
+        if self.claim_flow is not None and self.claim_flow.show_table:
+            return self.claim_flow.frame(stage)
         camera = "upright_row" if self.upright_preview else "game_view"
         bgr = cv2.cvtColor(self.scene.rgb(camera, *VIDEO_SIZE), cv2.COLOR_RGB2BGR)
         cv2.rectangle(bgr, (0, 0), (VIDEO_SIZE[0], 48), (22, 22, 22), -1)
@@ -358,14 +366,14 @@ class LeftRound(PivotTurn):
         raise TurnFailed(f"{stage}: no reachable flat placement")
 
     def draw_flip_read(self, tile, label, grasp_key):
-        monitor, _ = self.wall_draw(tile, label, grasp_key)
+        monitor, grasp = self.wall_draw(tile, label, grasp_key)
         self.mark(f"drew {label}")
         self.caption = "Robot: lay it face down on its own side"
         upright_glyph = self.lay_flat(tile, monitor, self.spot, FLAT_FOR_FLIP, "lay flat")
         self.mark("laid face down at the flip spot")
         flip = self.flip_toward_robot(tile, monitor)
         ok = flip["face_toward_robot"] > 0.97 and abs(flip["glyph_up"]) > 0.97
-        self.finish(f"{label}: flip up facing the robot", tile, monitor, ok, laid_glyph_toward_robot=upright_glyph,
+        self.finish(f"{label}: flip up facing the robot", tile, monitor, ok, grasp=grasp, laid_glyph_toward_robot=upright_glyph,
                     lay_yaw_deg=self.lay_yaw, **flip)
         self.mark("standing, facing the robot")
         self.caption = "Robot: D435i reads the tile (only the robot can see its face)"
@@ -423,17 +431,21 @@ class LeftRound(PivotTurn):
                     position_error_mm=1000 * error, grasp=grasp)
         self.mark("flower exposed")
 
-    def discard(self, slot, goal_xy=None):
+    def discard(self, slot, goal_xy=None, *, meld=None):
         tile = self.hand.pop(slot)
+        operation = f"discard slot {slot}"
         self.caption = f"Robot: discard {self.identities[tile]} from slot {slot}"
+        if meld:
+            operation = f"expose slot {slot} for {meld}"
+            self.caption = f"Robot: take {self.identities[tile]} from slot {slot} for {meld}"
         goal = np.asarray(self.settings["robot_discard_xy"] if goal_xy is None else goal_xy)
-        monitor, grasp, error = self.stand_and_tip(tile, "hand_grasp", f"discard slot {slot}", goal)
-        return self.finish(f"discard slot {slot}", tile, monitor, error < 0.015 and self.axes(tile)[2, 2] > 0.98,
+        monitor, grasp, error = self.stand_and_tip(tile, "hand_grasp", operation, goal)
+        return self.finish(operation, tile, monitor, error < 0.015 and self.axes(tile)[2, 2] > 0.98,
                            position_error_mm=1000 * error, grasp=grasp)
 
-    def close_gap(self, slot, slot_pose, *, from_row=False):
-        tile = self.hand.pop(17)
-        source = "the end of the row" if from_row else "the flip spot"
+    def close_gap(self, slot, slot_pose, *, from_row=False, source_slot=17):
+        tile = self.hand[source_slot]
+        source = f"slot {source_slot}" if from_row else "the flip spot"
         self.caption = f"Robot: move {self.identities[tile]} from {source} into slot {slot}"
         if slot == 17:
             self.caption = f"Robot: insert drawn tile {self.identities[tile]} at the end of the row"
@@ -445,14 +457,16 @@ class LeftRound(PivotTurn):
         place_held(self.scene, self.arm, tile, self.park, placement, monitor, tile_rotation=facing)
         pos = self.scene.tile_pose(tile)[:3]
         error = float(np.linalg.norm(pos[:2] - slot_pose[:2]))
-        self.hand[slot] = tile
-        return self.finish(f"new tile -> slot {slot}", tile, monitor,
+        result = self.finish(f"new tile -> slot {slot}", tile, monitor,
                            error < 0.005 and self.axes(tile)[2, 1] > 0.98 and self.axes(tile)[0, 2] < -0.98,
                            position_error_mm=1000 * error, grasp=grasp)
+        del self.hand[source_slot]
+        self.hand[slot] = tile
+        return result
 
-    def refill_middle_slot(self, slot_pose):
+    def refill_middle_slot(self, slot_pose, *, source_slot=17):
         """Regrip the drawn tile so the wrist can reach the center of the row."""
-        tile = self.hand[17]
+        tile = self.hand[source_slot]
         facing = Rotation.from_quat(np.roll(slot_pose[3:], -1)).as_matrix()
         regrip_facing = Rotation.from_euler("z", -45, degrees=True).as_matrix() @ facing
         placement = self.turn["slot_placement"]
@@ -487,7 +501,7 @@ class LeftRound(PivotTurn):
             error < 0.005 and self.axes(tile)[2, 1] > 0.98 and self.axes(tile)[0, 2] < -0.98,
             position_error_mm=1000 * error, grasp=grasp,
         )
-        self.hand[9] = self.hand.pop(17)
+        self.hand[9] = self.hand.pop(source_slot)
 
     # ---------- hu ----------
     def push_path(self, tile, seed, *, height=0.025, direction=None):
@@ -580,7 +594,7 @@ class LeftRound(PivotTurn):
         self.hold("hand shown", 3.0)
 
     # ---------- round ----------
-    def run_upright_turn(self, *, full_round=False):
+    def run_upright_turn(self, *, full_round=False, silent_claims=False, claim_weights=None, player_view=False):
         """Play one upright robot turn or run the four-seat fixture through Hu."""
         scene = self.scene
         original_hand = self.hand.copy()
@@ -627,6 +641,15 @@ class LeftRound(PivotTurn):
                 2: ([0.115, 0.036], [0.115, 0.060]),
                 3: ([0.080, 0.125], [0.080, 0.156]),
             }
+            if silent_claims:
+                self.claim_flow = UprightClaimFlow(
+                    self, discard_targets, claim_weights, player_view=player_view,
+                )
+                self.claim_flow.show_table = True
+                self.claim_flow.status = "Seat 0 starts with 16 upright tiles"
+                self.caption = "Opening layout: four dealt hands and the wall"
+                self.hold("start of the hand", 2)
+                self.claim_flow.show_table = False
             self.report["hu_checks"] = []
             self.report["decisions"] = []
             while tracker.snapshot().phase != Phase.ENDED:
@@ -636,11 +659,15 @@ class LeftRound(PivotTurn):
                     raise TurnFailed("The ordinary-turn fixture requires a regular wall draw")
                 if seat:
                     self.phase = f"seat {seat} turn"
-                    if discard_index >= len(discard_targets[seat]):
-                        raise TurnFailed("The round fixture has used its scripted opponent slots")
-                    discard = self.opponent_turn(seat, discard_targets[seat][discard_index])
-                    confirm(EventType.DRAW_CONFIRMED, seat=seat)
-                    confirm(EventType.DISCARD_CONFIRMED, discard, seat=seat)
+                    if self.claim_flow is not None:
+                        discarded_tile = self.claim_flow.opponent_action(tracker.snapshot(), confirm)
+                        discard = self.identities[discarded_tile]
+                    else:
+                        if discard_index >= len(discard_targets[seat]):
+                            raise TurnFailed("The round fixture has used its scripted opponent slots")
+                        discard = self.opponent_turn(seat, discard_targets[seat][discard_index])
+                        confirm(EventType.DRAW_CONFIRMED, seat=seat)
+                        confirm(EventType.DISCARD_CONFIRMED, discard, seat=seat)
                     snapshot = tracker.snapshot()
                     hu = can_hu(snapshot)
                     self.report["hu_checks"].append({"seat": seat, "source": "discard", "tile": discard, "hu": hu})
@@ -649,6 +676,8 @@ class LeftRound(PivotTurn):
                         self.caption = f"Robot calls Hu on seat {seat}'s {discard}"
                         row_image("after")
                         break
+                    if self.claim_flow is not None and self.claim_flow.resolve(tracker, discarded_tile):
+                        continue
                     confirm(EventType.NO_CLAIM_CONFIRMED, source=snapshot.last_discard.event_id, seat=seat)
                     continue
 
@@ -692,8 +721,14 @@ class LeftRound(PivotTurn):
                 confirm(EventType.NO_CLAIM_CONFIRMED, source=tracker.snapshot().last_discard.event_id)
                 if not full_round:
                     break
+            if silent_claims and (
+                tracker.snapshot().phase != Phase.ENDED
+                or not self.report.get("self_draw_hu")
+                or len(self.report["camera_claims"]) != 3
+            ):
+                raise TurnFailed("The fixture did not verify all three claims and a self-draw Hu")
             self.report["success"] = True
-        except (TurnFailed, ValueError, RuntimeError) as exc:
+        except (TurnFailed, ValueError, RuntimeError, ImportError) as exc:
             self.report["error"] = str(exc)
         finally:
             if self.writer is not None:
@@ -886,9 +921,24 @@ def main():
     mode.add_argument("--middle-slot-turn", action="store_true", help="Play the tested middle-slot discard and refill fixture")
     parser.add_argument("--jaw", choices=sorted(JAWS), default="ball4", help="finger tip hardware")
     parser.add_argument("--tile-seed", type=int, help="Vary tile faces in the middle-and-end automatic round")
+    parser.add_argument("--silent-claims", action="store_true", help="Observe three silent opponent claims during the round")
+    parser.add_argument("--claim-weights", type=Path, help="Use these YOLO weights for claim detection")
+    parser.add_argument("--claim-view", choices=("overhead", "player"),
+                        help="Camera that supplies the silent claim detections (default: player)")
     args = parser.parse_args()
     if args.tile_seed is not None and not args.auto_round:
         parser.error("--tile-seed requires --auto-round")
+    if args.silent_claims:
+        if not args.auto_round or args.tile_seed not in (None, 867):
+            parser.error("--silent-claims requires --auto-round and uses the seed 867 fixture")
+        args.tile_seed = 867
+        args.claim_view = args.claim_view or "player"
+    if args.claim_weights is not None and not args.silent_claims:
+        parser.error("--claim-weights requires --silent-claims")
+    if args.claim_view == "player" and not args.silent_claims:
+        parser.error("--claim-view player requires --silent-claims")
+    if args.claim_view == "player" and args.claim_weights is None:
+        args.claim_weights = DEFAULT_WEIGHTS
     JAW["pins"], JAW["label"] = JAWS[args.jaw]
     if args.auto_turn or args.auto_round or args.middle_slot_turn:
         folder, video_name = (
@@ -898,6 +948,10 @@ def main():
             folder, video_name = "middle_slot", "middle_slot_turn.mp4"
         if args.tile_seed is not None:
             folder = f"varied_slots/seed_{args.tile_seed}"
+        if args.silent_claims:
+            folder = "silent_claim_round" if args.claim_view == "overhead" else "silent_claim_player_view"
+            if args.claim_weights:
+                folder += "_yolo"
         out = args.output_dir / folder / args.jaw
         out.mkdir(parents=True, exist_ok=True)
         print(f"Starting the MuJoCo upright-hand {'round' if args.auto_round else 'turn'}.", flush=True)
@@ -929,8 +983,15 @@ def main():
             settings["middle_slot_regrip"] = True
             settings["second_discard_xy"] = settings["robot_discard_xy"]
             settings["robot_discard_xy"] = [0.036, 0.120]
+        if args.silent_claims:
+            settings["reserve_wall"] = True
+            settings["opponent_hand_slots"] = OPPONENT_HAND_SLOTS
+            settings["head_sequence"][-1:-1] = ["8s", "8p"]
         turn = LeftRound(out, args.video, video_name, settings=settings)
-        report = turn.run_upright_turn(full_round=args.auto_round)
+        report = turn.run_upright_turn(
+            full_round=args.auto_round, silent_claims=args.silent_claims, claim_weights=args.claim_weights,
+            player_view=args.claim_view == "player",
+        )
         print(json.dumps({k: report.get(k) for k in ("success", "error", "robot_hand_counts", "hu_checks")}, indent=2))
         if args.video and report["success"]:
             print(f"Video ready: {out / video_name}", flush=True)

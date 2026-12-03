@@ -14,13 +14,22 @@ class Detection:
 
 
 class YoloPerception:
-    def __init__(self, weights, device="0", confidence=0.25, image_size=640):
+    def __init__(
+        self,
+        weights,
+        device="0",
+        confidence=0.25,
+        image_size=640,
+        *,
+        agnostic_nms=False,
+    ):
         from ultralytics import YOLO
 
         self.model = YOLO(str(weights))
         self.device = device
         self.confidence = confidence
         self.image_size = image_size
+        self.agnostic_nms = agnostic_nms
         self.last_result = None
 
     def observe(self, rgb):
@@ -33,6 +42,7 @@ class YoloPerception:
             verbose=False,
             half=False,
             max_det=300,
+            agnostic_nms=self.agnostic_nms,
         )[0]
         return [
             Detection(self.model.names[int(cls)], float(conf), box.tolist())
