@@ -104,6 +104,17 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 
 The MuJoCo scene models Taiwanese Mahjong on the white 55 × 55 cm IKEA LACK table with two SO-101 arms, a D435i camera, and an upright rack for each seat. The deck contains 144 tiles and the robot starts with 16 concealed tiles. Seat 0 is the robot. Seats 1, 2, and 3 are its right, opposite, and left opponents.
 
+### What this branch adds
+
+The baseline for this update is the `mahjong` branch, which matched the original Mahjong ZIP. Its fixed practice round was configured to discard East (東) from slot 16, then fill that slot. **The seed-867 automatic MVP and the white-table claims round both ship in this update.**
+
+| Addition | What it demonstrates |
+| --- | --- |
+| **Automatic MVP, seed 867** | The robot puts the draw upright, checks Hu, ranks discards, and checks which slots it can reach and refill. In this simulation it discards South Wind (南) from slot 9 and Red Dragon (中) from slot 16 on separate turns, fills both openings, then reveals Hu. |
+| **Game state and claims** | Confirmed draws, discards, and exposed melds are recorded in replayable events. A confirmed Chi, Pong, or Kong changes who acts next. Public tile counts help the strategy estimate which unseen copies could improve its hand. |
+| **White-table claims round** | The robot physically completes an East Pong in MuJoCo, tips and regrips White Dragon (白) from slot 15 to move it into the public discard area, draws from the lower wall, and reveals Hu. Opponents follow scripted turns. |
+| **Camera and shuffled-game demos** | A separate angled-camera demo checks whether the pending discard disappears and a legal meld appears. The shuffled rules replay tests robot claim choices on a complete deal, with optional contact checks at the transfer pad. |
+
 [Watch the verified white-table round (2:40)](docs/media/mahjong_claims_round.mp4). Skip to **0:59** for the three East tiles in a straight Pong row, **1:04** for the White Dragon transfer to the public discard area, **1:47** for the lower-wall draw, and **2:14** for Hu.
 
 The [system walkthrough](docs/mahjong-system.md) shows the [discard and meld areas for each seat](docs/mahjong-system.md#where-each-player-puts-tiles), [how the camera recognizes a Pong](docs/mahjong-system.md#how-vision-recognizes-an-opponents-pong), [how claims change whose turn it is](docs/mahjong-system.md#how-the-robot-knows-when-to-act), and [how remembered tiles affect the next decision](docs/mahjong-system.md#what-the-robot-remembers-and-how-it-uses-that-information). It includes the [file comparison with the original Mahjong ZIP](docs/mahjong-system.md#what-changed-since-the-original-mahjong-zip).
@@ -131,16 +142,14 @@ Run these commands from the repository root after setting up the [simulation env
 
 | I want to see | Command | What to expect |
 | --- | --- | --- |
-| Latest white-table round | `.venv/bin/python -m demos.contact_claim_round --video` | A fixed practice hand. The robot physically handles its Pong, discards the White Dragon, and reveals its winning hand. Opponent turns are scripted. Output in `outputs/contact_claim_round/`. |
-| Original automatic MVP, seed 867 | `.venv/bin/python -m demos.left_arm_round --auto-round --tile-seed 867 --video` | South Wind from slot 9, Red Dragon from slot 16, a refill after each discard, and Hu. Output in `outputs/left_arm_round/varied_slots/seed_867/ball4/`. |
+| White-table claims round | `.venv/bin/python -m demos.contact_claim_round --video` | A fixed practice hand. The robot physically handles its Pong, discards the White Dragon, and reveals its winning hand. Opponent turns are scripted. Output in `outputs/contact_claim_round/`. |
+| Automatic MVP round, seed 867 | `.venv/bin/python -m demos.left_arm_round --auto-round --tile-seed 867 --video` | South Wind from slot 9, Red Dragon from slot 16, a refill after each discard, and Hu. Output in `outputs/left_arm_round/varied_slots/seed_867/ball4/`. |
 | One automatic draw and discard | `.venv/bin/python -m demos.left_arm_round --auto-turn --video` | See the upright rack before, during, and after the move. Output in `outputs/left_arm_round/auto_upright/ball4/`. |
-| Original fixed-slot practice | `.venv/bin/python -m demos.left_arm_round --video` | The preset East from slot 16, flower replacement, and Hu. Add `--jaw screw` to try the alternative fingertips. |
+| Baseline fixed-slot practice | `.venv/bin/python -m demos.left_arm_round --video` | The preset East from slot 16, flower replacement, and Hu. Add `--jaw screw` to try the alternative fingertips. |
 | Claim decisions and state transitions | `.venv/bin/python -m demos.game_state --robot-claim-demo` and `.venv/bin/python -m demos.game_state --claim-demo` | The first command shows the robot choosing whether to claim. The second shows Chi, Pong, and Kong handoffs using scripted detections. |
 | Silent claims from camera images | `.venv/bin/python -m demos.silent_claim --claim all` | Three isolated MuJoCo scenarios using a template reader. Each clip shows a claim and the next player action. Output in `outputs/silent_claim/`. |
 
 The white-table and MVP videos both use the angled player view. The white-table run tips the White Dragon (白) from slot 15, regrips it flat, and places it in the public discard area. During Pong, the gripper places the East tiles with clearance from the concealed rack. Near the end, the left arm grips the bottom-level tile directly from the live wall end. This path is tuned to the included scene and tile positions.
-
-The original Mahjong demo uses a fixed discard slot and public landing point. The MVP adds automatic tile ranking and tests reachability before removing and replacing a tile. The claims round adds exposed melds and a separate motion for the slot-15 discard. Both routes are available in the demo table above.
 
 For isolated motion experiments, run `demos.flip_tile_sim` for the tile flip or `demos.two_arm_round --right-limits flex` for the two-arm winning reveal. The `flex` setting explores a wrist range beyond the current reviewed hardware limit in simulation.
 

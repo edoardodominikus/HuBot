@@ -8,7 +8,7 @@ Run from the repository root with the simulation environment installed.
 
 | Question | Command | What supplies the game events |
 | --- | --- | --- |
-| Does the robot still discard and refill the original MVP slots? | `.venv/bin/python -m demos.left_arm_round --auto-round --tile-seed 867 --video` | The fixture supplies the deal and opponent moves. The strategy ranks tile faces and the arm checks reachability before picking a slot. |
+| How does the automatic MVP choose and refill slots? | `.venv/bin/python -m demos.left_arm_round --auto-round --tile-seed 867 --video` | The fixture supplies the deal and opponent moves. The strategy ranks tile faces and the arm checks reachability before picking a slot. This seed demonstrates slots 9 and 16. |
 | Can the robot physically finish its own Pong and discard from slot 15? | `.venv/bin/python -m demos.contact_claim_round --video` | The fixture supplies the deal and opponent actions. MuJoCo verifies gripper contact and placement for the robot's moves. The arm takes the claimed East, exposes the group, then tips and regrips White Dragon to place it in the public discard area. |
 | Can a camera recognize an opponent's claim without someone typing it? | `python -m demos.left_arm_round --auto-round --silent-claims --claim-view player --video` | The fixture supplies the pending discard and moves the opponent's tiles. Camera detections supply the evidence for accepting that claim. Use the [optional vision environment](yolo-testing.md). |
 | Can I test just the turn changes or decisions, without video? | `.venv/bin/python -m demos.game_state --claim-demo` or `--robot-claim-demo` | The first supplies simulated detections. The second tests the strategy's choice to claim or pass. |
@@ -151,7 +151,7 @@ The command uses the optional vision environment. Its JSON output includes the p
 
 ## What changed since the original Mahjong ZIP?
 
-The uploaded ZIP matched the original `mahjong` branch byte for byte. The saved MVP introduced automatic tile decisions and slot reachability checks. The claims work builds on that MVP. The original fixed-slot demo remains useful for comparing motions.
+The uploaded ZIP matched the `mahjong` base branch byte for byte. That baseline contains the fixed-slot practice demo. The `game-state-claims` branch introduces both the automatic MVP, including the seed-867 round, and the claims system. The table below covers additions from both parts of the branch.
 
 | Area | Files added since the ZIP | What they provide |
 | --- | --- | --- |
