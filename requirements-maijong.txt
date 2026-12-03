@@ -1,0 +1,1 @@
+maijong-engine @ git+https://github.com/ShiYu0318/mAIjong.git@058b8b2458c577d614e4222b7b278c2c8dbd31ad#subdirectory=packages/maijong-engine

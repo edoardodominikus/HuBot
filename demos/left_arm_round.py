@@ -24,7 +24,10 @@ import argparse
 import copy
 import json
 import sys
+from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
+from random import Random
 
 import cv2
 import mujoco
@@ -39,11 +42,27 @@ import stand_tile as st  # noqa: E402
 from real_arm_model import CPR, GRIPPER_RAW_ZERO, RealArmModel  # noqa: E402
 
 from demos.lack_setup import camera_toward  # noqa: E402
-from demos.lack_taiwanese import face_up  # noqa: E402
 from demos.lack_taiwanese_pivot import FLAT_FOR_FLIP, INSET, PivotTurn  # noqa: E402
-from demos.lack_taiwanese_turn import VIDEO_FPS, VIDEO_SIZE, TaiwaneseTurn, TurnFailed  # noqa: E402
-from demos.lack_upright_grip import try_grasp  # noqa: E402
-from demos.lack_wall_turn import OperationMonitor, camera_readout, place_held, top_down  # noqa: E402
+from demos.lack_taiwanese_turn import (  # noqa: E402
+    VIDEO_FPS,
+    VIDEO_SIZE,
+    TaiwaneseTurn,
+    TurnFailed,
+)
+from demos.lack_upright_grip import lift_with_contact, try_grasp  # noqa: E402
+from demos.lack_wall_turn import (  # noqa: E402
+    OperationMonitor,
+    camera_readout,
+    place_held,
+    top_down,
+)
+from xlerobot_mahjong.game_state import (  # noqa: E402
+    EventType,
+    GameEvent,
+    GameStateTracker,
+    Phase,
+)
+from xlerobot_mahjong.practice_strategy import can_hu, rank_discards  # noqa: E402
 
 SCREWS = {"style": "screw", "fixed_z_m": -0.0975, "moving_y_m": -0.0745}   # robot.py add_jaw_screws
 # Jaw hardware options (--jaw). ball4 (the chosen hardware, 2026-11-28): a 4 mm black plastic ball glued
@@ -104,9 +123,12 @@ def jaw_frame(lean_xy, tilt_deg, yaw_deg):
 
 
 class LeftRound(PivotTurn):
-    def __init__(self, out, video, video_name="left_arm_round.mp4"):
-        TaiwaneseTurn.__init__(self, out, video, left_settings(), video_name=video_name)
+    def __init__(self, out, video, video_name="left_arm_round.mp4", *, settings=None):
+        TaiwaneseTurn.__init__(
+            self, out, video, left_settings() if settings is None else settings, video_name=video_name
+        )
         self.pt = self.settings["pivot_turn"]
+        self.upright_preview = False
         self.timeline = []
         self.pins, self.pin_bits = [], {}          # screws are always on
         m = self.scene.model
@@ -143,15 +165,19 @@ class LeftRound(PivotTurn):
         cams["game_view"] = camera_toward([0.12, 0.66, 0.60], [-0.04, 0.05, 0.02], 42)
         cams["flip_closeup"] = camera_toward([sx - 0.13, sy + 0.12, 0.12], [sx + 0.005, sy, 0.012], 38)
         cams["seat2_view"] = camera_toward([0.62, 0.0, 0.36], [-0.10, 0.04, 0.01], 42)
+        cams["upright_row"] = camera_toward([-0.48, 0.0, 0.48], [-0.075, 0.0, 0.015], 38)
 
     # ---------- video ----------
     def frame(self, stage):
-        bgr = cv2.cvtColor(self.scene.rgb("game_view", *VIDEO_SIZE), cv2.COLOR_RGB2BGR)
+        camera = "upright_row" if self.upright_preview else "game_view"
+        bgr = cv2.cvtColor(self.scene.rgb(camera, *VIDEO_SIZE), cv2.COLOR_RGB2BGR)
         cv2.rectangle(bgr, (0, 0), (VIDEO_SIZE[0], 48), (22, 22, 22), -1)
         cv2.putText(bgr, f"{self.caption}   |   {stage}", (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                     (246, 246, 246), 2, cv2.LINE_AA)
         cv2.putText(bgr, f"sim t {self.scene.data.time:5.1f} s   phase: {self.phase}", (16, VIDEO_SIZE[1] - 14),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+        if self.upright_preview:
+            return bgr
         w, h = INSET
         y = 60
         for title, camera in (("flip spot close-up", "flip_closeup"), ("seat 2 (opponent) view", "seat2_view")):
@@ -208,7 +234,10 @@ class LeftRound(PivotTurn):
 
     def grip_candidates(self, key):
         g = self.turn[key]
-        return [(sign, tilt) for sign in (g["sign"], -g["sign"]) for tilt in (g["tilt_deg"], 0, 20, 30)]
+        tilts = (g["tilt_deg"], 0, 20, 30)
+        if self.settings.get("middle_slot_regrip"):
+            tilts += (5,)
+        return [(sign, tilt) for sign in (g["sign"], -g["sign"]) for tilt in tilts]
 
     def place_reachable(self, tile, key, sign, tilt, center, above, tile_rotation):
         """Would a grip (sign, tilt) let place_held put the tile at center with tile_rotation?
@@ -340,28 +369,27 @@ class LeftRound(PivotTurn):
                     lay_yaw_deg=self.lay_yaw, **flip)
         self.mark("standing, facing the robot")
         self.caption = "Robot: D435i reads the tile (only the robot can see its face)"
-        readout = camera_readout(self.scene, self.rig, self.scene.tile_pose(tile).copy(), 17, self.out, self.writer)
+        readout_writer = None if self.upright_preview else self.writer
+        readout = camera_readout(self.scene, self.rig, self.scene.tile_pose(tile).copy(), 17, self.out, readout_writer)
         self.report.setdefault("reads", []).append({"tile_type": self.identities[tile], "readout": readout})
         self.hold(f"D435i reads {self.identities[tile]}", 1.0)
         return monitor
 
-    def stand_and_tip(self, tile, key, label, goal_xy):
-        """Upright pick (flip spot or hand slot), stand the tile facing the robot, tip it face up so it
-        lands at goal_xy. The reviewed wrist_roll range lets the left arm stand it square only near its
-        own side, so further out it stands (and lands) turned by a small yaw toward the arm."""
+    def discard_stances(self, goal_xy):
         facing = Rotation.from_quat(np.roll(self.scene.config["spare_slot_pose"][3:], -1)).as_matrix()
-        settings = self.turn["discard_placement"]
-        yaws = (0, -10, 10, -15, -20, 20, -25, -30)
-
-        def stand_at(yaw):
+        for yaw in (0, -10, 10, -15, -20, 20, -25, -30):
             turn = Rotation.from_euler("z", yaw, degrees=True).as_matrix()
             stand = np.asarray(goal_xy) - FALL_M * turn[:2, 0]      # measured: lands about 29 mm ahead
-            return turn, [*stand, 0.019]
+            yield yaw, [*stand, 0.019], turn @ facing
 
-        for yaw in yaws:
-            turn, center = stand_at(yaw)
+    def stand_and_tip(self, tile, key, label, goal_xy):
+        """Pick an upright tile, stand it near the destination and tip it face up."""
+        settings = self.turn["discard_placement"]
+        stances = list(self.discard_stances(goal_xy))
+        for preferred in stances:
+            _, center, facing = preferred
             good = [c for c in self.grip_candidates(key)
-                    if self.place_reachable(tile, key, *c, center, settings["above_m"], turn @ facing)]
+                    if self.place_reachable(tile, key, *c, center, settings["above_m"], facing)]
             if good:
                 break
         else:
@@ -370,11 +398,10 @@ class LeftRound(PivotTurn):
         # The real grip can sit a little off the planned one (the tile settles between the jaws).
         # place_held solves its IK before moving, so the other stand yaws can be tried with the tile in hand.
         last = None
-        for yaw in (yaw, *[y for y in yaws if y != yaw]):
-            turn, center = stand_at(yaw)
+        for yaw, center, facing in (preferred, *[s for s in stances if s[0] != preferred[0]]):
             try:
                 place_held(self.scene, self.arm, tile, self.park, {**settings, "center_m": center, "tolerance_m": 0.012},
-                           monitor, park_after=False, tile_rotation=turn @ facing)
+                           monitor, park_after=False, tile_rotation=facing)
                 break
             except ValueError as exc:
                 last = exc
@@ -396,19 +423,20 @@ class LeftRound(PivotTurn):
                     position_error_mm=1000 * error, grasp=grasp)
         self.mark("flower exposed")
 
-    def discard(self, slot):
+    def discard(self, slot, goal_xy=None):
         tile = self.hand.pop(slot)
         self.caption = f"Robot: discard {self.identities[tile]} from slot {slot}"
-        goal = np.array(self.settings["robot_discard_xy"])
+        goal = np.asarray(self.settings["robot_discard_xy"] if goal_xy is None else goal_xy)
         monitor, grasp, error = self.stand_and_tip(tile, "hand_grasp", f"discard slot {slot}", goal)
         return self.finish(f"discard slot {slot}", tile, monitor, error < 0.015 and self.axes(tile)[2, 2] > 0.98,
                            position_error_mm=1000 * error, grasp=grasp)
 
-    def close_gap(self, slot, slot_pose):
+    def close_gap(self, slot, slot_pose, *, from_row=False):
         tile = self.hand.pop(17)
-        self.caption = f"Robot: move {self.identities[tile]} from the flip spot into slot {slot}"
+        source = "the end of the row" if from_row else "the flip spot"
+        self.caption = f"Robot: move {self.identities[tile]} from {source} into slot {slot}"
         if slot == 17:
-            self.caption = f"Robot: winning tile {self.identities[tile]} to the end of the row"
+            self.caption = f"Robot: insert drawn tile {self.identities[tile]} at the end of the row"
         placement = {**self.turn["slot_placement"], "center_m": [*slot_pose[:2], 0.018]}
         facing = Rotation.from_quat(np.roll(slot_pose[3:], -1)).as_matrix()
         good = [c for c in self.grip_candidates("gap_grasp")
@@ -422,15 +450,54 @@ class LeftRound(PivotTurn):
                            error < 0.005 and self.axes(tile)[2, 1] > 0.98 and self.axes(tile)[0, 2] < -0.98,
                            position_error_mm=1000 * error, grasp=grasp)
 
+    def refill_middle_slot(self, slot_pose):
+        """Regrip the drawn tile so the wrist can reach the center of the row."""
+        tile = self.hand[17]
+        facing = Rotation.from_quat(np.roll(slot_pose[3:], -1)).as_matrix()
+        regrip_facing = Rotation.from_euler("z", -45, degrees=True).as_matrix() @ facing
+        placement = self.turn["slot_placement"]
+        self.caption = "Robot: set the drawn tile down to change grip"
+        monitor, grasp = self.upright_pick(tile, "gap_grasp", "middle-slot staging", [(1, 5)])
+        place_held(
+            self.scene, self.arm, tile, self.park,
+            {**placement, "center_m": [-0.160, 0.080, 0.018], "above_m": 0.080},
+            monitor, tile_rotation=regrip_facing,
+        )
+        self.finish("middle-slot regrip staging", tile, monitor, self.axes(tile)[2, 1] > 0.98, grasp=grasp)
+
+        self.caption = "Robot: regrip and fill the opening in slot 9"
+        position = self.scene.tile_pose(tile)[:3]
+        grip_target = np.array([position[0] - 0.007, position[1], 0.022])
+        monitor = OperationMonitor(self.scene, self.arm, tile, self.capture)
+        grasp = lift_with_contact(
+            self.scene, self.arm, tile, grip_target, top_down(-1), 0.70,
+            self.hold_steps, on_step=monitor.step,
+        )
+        if not grasp["success"]:
+            raise TurnFailed(f"Middle-slot regrip failed: {grasp}")
+        # Compensate for the measured release offset of this regrip in the fixture.
+        center = [slot_pose[0] + 0.006, slot_pose[1] + 0.003, 0.018]
+        place_held(
+            self.scene, self.arm, tile, self.park, {**placement, "center_m": center},
+            monitor, tile_rotation=facing,
+        )
+        error = float(np.linalg.norm(self.scene.tile_pose(tile)[:2] - slot_pose[:2]))
+        self.finish(
+            "new tile -> slot 9", tile, monitor,
+            error < 0.005 and self.axes(tile)[2, 1] > 0.98 and self.axes(tile)[0, 2] < -0.98,
+            position_error_mm=1000 * error, grasp=grasp,
+        )
+        self.hand[9] = self.hand.pop(17)
+
     # ---------- hu ----------
-    def push_path(self, tile, seed):
+    def push_path(self, tile, seed, *, height=0.025, direction=None):
         """Jaws closed, tip behind the tile's top on the robot side, push it away: it falls face up."""
         c = self.scene.tile_pose(tile)[:3]
-        fwd = -self.axes(tile)[:, 2].copy()
+        fwd = -self.axes(tile)[:, 2].copy() if direction is None else np.array(direction, float)
         fwd[2] = 0
         fwd /= np.linalg.norm(fwd)
         start = c - 0.009 * fwd
-        start[2] = 0.025
+        start[2] = height
         end = start + 0.036 * fwd
         base = self.scene.data.body("left_base").xpos[:2]
         radial = c[:2] - base
@@ -453,30 +520,50 @@ class LeftRound(PivotTurn):
                     last = exc
         raise TurnFailed(f"hu push unreachable for tile {tile}: {last}")
 
-    def hu(self, drawn):
+    def hu(self, drawn, *, already_in_row=False):
         self.phase = "hu"
         self.caption = f"Robot: {self.identities[drawn]} completes the hand. HU! (self-drawn)"
         self.hold("hu declared", 1.5)
-        self.hand[17] = drawn
-        self.close_gap(17, np.array(self.scene.config["spare_slot_pose"]))   # show it at the end of the row
+        if not already_in_row:
+            self.hand[17] = drawn
+            self.close_gap(17, np.array(self.scene.config["spare_slot_pose"]))
         self.caption = "Robot: HU! push the whole hand face up"
         order = [self.hand[k] for k in sorted(self.hand, reverse=True)]   # nearest the arm first
         standing_before = {t: self.axes(t)[2, 1] > 0.9 for t in order}
         knocked_early = []
         tilts = {}
+        retries = []
         q = self.scene.data.ctrl[self.arm.aids].copy()
+
+        def push(tile, i, *, correction=False):
+            nonlocal q
+            monitor = OperationMonitor(self.scene, self.arm, tile, self.capture)
+            options = {"height": 0.019, "direction": [1, 0, 0]} if correction else {}
+            path, tilt = self.push_path(tile, q, **options)
+            name = self.identities[tile] + f"#{i}"
+            tilts[name] = tilt
+            action = "finish tipping" if correction else "push"
+            self.caption = f"Robot: Hu, {action} {self.identities[tile]} ({i + 1}/{len(order)})"
+            for stage, qq, sec in zip(
+                ("over the tile", "down behind its top", "push it over", "up"), path,
+                (0.9 if i == 0 else 0.55, 0.35, 0.5, 0.3), strict=True,
+            ):
+                monitor.move(stage, qq, sec)
+            q = path[-1]
+            if monitor.arm_table_steps or monitor.arm_arm_steps or monitor.limit_steps:
+                raise TurnFailed(f"Hu push for {name} failed collision or joint checks")
+
         for i, tile in enumerate(order):
             if self.axes(tile)[2, 1] < 0.9 and standing_before[tile]:
                 knocked_early.append(self.identities[tile])
-            monitor = OperationMonitor(self.scene, self.arm, tile, self.capture)
-            path, tilt = self.push_path(tile, q)
-            tilts[self.identities[tile] + f"#{i}"] = tilt
-            self.push_lean = getattr(self, "push_lean", [])
-            self.caption = f"Robot: hu, push {self.identities[tile]} face up ({i + 1}/{len(order)})"
-            for stage, qq, sec in zip(("over the tile", "down behind its top", "push it over", "up"), path,
-                                      (0.9 if i == 0 else 0.55, 0.35, 0.5, 0.3), strict=True):
-                monitor.move(stage, qq, sec)
-            q = path[-1]
+            if self.axes(tile)[2, 2] <= 0.95:
+                print(f"Hu reveal {i + 1}/{len(order)}: {self.identities[tile]}", flush=True)
+                push(tile, i)
+        for i, tile in enumerate(order):
+            if self.axes(tile)[2, 2] <= 0.95:
+                retries.append(self.identities[tile] + f"#{i}")
+                print(f"Finishing the reveal of {self.identities[tile]}", flush=True)
+                push(tile, i, correction=True)
         self.arm.on_step = None
         monitor = OperationMonitor(self.scene, self.arm, order[0], self.capture)
         monitor.move("park", self.park, 1.2)
@@ -484,15 +571,199 @@ class LeftRound(PivotTurn):
         faces = {self.identities[t] + f"#{i}": round(float(self.axes(t)[2, 2]), 3) for i, t in enumerate(order)}
         ok = all(v > 0.95 for v in faces.values())     # tipped early by a neighbour's push is reported, not failed
         rec = {"operation": "hu: whole hand face up", "face_up_alignment": faces, "jaw_tilt_deg": tilts,
-               "knocked_before_its_push": knocked_early, "success": bool(ok)}
+               "knocked_before_its_push": knocked_early, "correction_pushes": retries, "success": bool(ok)}
         self.report["operations"].append(rec)
         print(json.dumps(rec), flush=True)
         if not ok:
             raise TurnFailed("hu: not every tile ended face up")
-        self.caption = "HU! 123m 567m 234p 789p 345s 99s + flower 3f (self-drawn)"
+        self.caption = f"HU! {self.identities[drawn]} completes the hand"
         self.hold("hand shown", 3.0)
 
     # ---------- round ----------
+    def run_upright_turn(self, *, full_round=False):
+        """Play one upright robot turn or run the four-seat fixture through Hu."""
+        scene = self.scene
+        original_hand = self.hand.copy()
+        slot_poses = {slot: scene.tile_pose(tile) for slot, tile in original_hand.items()}
+        slot_poses[17] = np.asarray(scene.config["spare_slot_pose"])
+        tracker = GameStateTracker.replay([
+            GameEvent(
+                "start", 1, EventType.HAND_STARTED, 0, robot_seat=0,
+                robot_hand=tuple(self.identities[tile] for tile in original_hand.values()),
+            ),
+        ])
+        counts = [len(tracker.snapshot().robot_hand)]
+
+        def confirm(event_type, face=None, source=None, *, seat=0):
+            sequence = tracker.snapshot().sequence + 1
+            tracker.apply_event(GameEvent(
+                f"event-{sequence}", sequence, event_type, seat, face, source_event_id=source,
+            ))
+            if seat == 0 and event_type in (EventType.DRAW_CONFIRMED, EventType.DISCARD_CONFIRMED):
+                counts.append(len(tracker.snapshot().robot_hand))
+
+        def row_image(name):
+            image = cv2.cvtColor(scene.rgb("upright_row", *VIDEO_SIZE), cv2.COLOR_RGB2BGR)
+            if not cv2.imwrite(str(self.out / f"{name}.png"), image):
+                raise RuntimeError(f"Could not save {name}.png")
+            if self.writer is not None:
+                cv2.rectangle(image, (0, 0), (VIDEO_SIZE[0], 48), (22, 22, 22), -1)
+                cv2.putText(image, self.caption, (16, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
+                            (246, 246, 246), 2, cv2.LINE_AA)
+                for _ in range(2 * VIDEO_FPS):
+                    self.writer.write(image)
+
+        try:
+            self.upright_preview = True
+            if self.writer is not None and not self.writer.isOpened():
+                raise RuntimeError("Could not open the upright turn video encoder")
+            self.phase = "upright hand"
+            self.caption = "Before: 16 upright tiles in the robot's hand"
+            row_image("before")
+            self.head_home_y = float(scene.tile_pose(self.wall[0])[1])
+            discard_targets = {
+                0: (self.settings["robot_discard_xy"], self.settings.get("second_discard_xy", [0.040, 0.100])),
+                1: ([0.126, -0.140], [0.150, -0.140]),
+                2: ([0.115, 0.036], [0.115, 0.060]),
+                3: ([0.080, 0.125], [0.080, 0.156]),
+            }
+            self.report["hu_checks"] = []
+            self.report["decisions"] = []
+            while tracker.snapshot().phase != Phase.ENDED:
+                seat = tracker.snapshot().current_seat
+                discard_index = len(tracker.snapshot().discards[seat])
+                if not self.wall or self.identities[self.wall[0]].endswith("f"):
+                    raise TurnFailed("The ordinary-turn fixture requires a regular wall draw")
+                if seat:
+                    self.phase = f"seat {seat} turn"
+                    if discard_index >= len(discard_targets[seat]):
+                        raise TurnFailed("The round fixture has used its scripted opponent slots")
+                    discard = self.opponent_turn(seat, discard_targets[seat][discard_index])
+                    confirm(EventType.DRAW_CONFIRMED, seat=seat)
+                    confirm(EventType.DISCARD_CONFIRMED, discard, seat=seat)
+                    snapshot = tracker.snapshot()
+                    hu = can_hu(snapshot)
+                    self.report["hu_checks"].append({"seat": seat, "source": "discard", "tile": discard, "hu": hu})
+                    if hu:
+                        confirm(EventType.HU_CONFIRMED, source=snapshot.last_discard.event_id)
+                        self.caption = f"Robot calls Hu on seat {seat}'s {discard}"
+                        row_image("after")
+                        break
+                    confirm(EventType.NO_CLAIM_CONFIRMED, source=snapshot.last_discard.event_id, seat=seat)
+                    continue
+
+                self.phase = "robot draw"
+                if len(counts) > 1:
+                    self.slide_wall_end()
+                drawn = self.wall[0]
+                print("Drawing from the wall and flipping the tile upright…", flush=True)
+                self.draw_flip_read(drawn, "head", "wall_grasp")
+                face = self.identities[drawn]
+                self.phase = "insert draw before deciding"
+                print(f"Inserting the drawn {face} into the hand before deciding…", flush=True)
+                self.hand[17] = drawn
+                self.close_gap(17, slot_poses[17])
+                confirm(EventType.DRAW_CONFIRMED, face)
+                self.caption = f"Draw complete: {face} is upright in slot 17"
+                row_image(f"draw_{discard_index + 1}_in_hand")
+                snapshot = tracker.snapshot()
+                hu = can_hu(snapshot)
+                self.report["self_draw_hu"] = hu
+                self.report["hu_checks"].append({"seat": seat, "source": "draw", "tile": face, "hu": hu})
+                if hu:
+                    confirm(EventType.HU_CONFIRMED, source=snapshot.last_draw.event_id)
+                    if full_round:
+                        print(f"Self-draw Hu on {face}. Revealing the hand…", flush=True)
+                        self.hu(drawn, already_in_row=True)
+                    self.caption = f"Self-draw Hu on {face}"
+                    row_image("after")
+                    break
+
+                if discard_index >= len(discard_targets[seat]):
+                    raise TurnFailed("The round fixture has used its robot discard slots")
+                self.play_upright_discard(
+                    drawn, snapshot, confirm, row_image, discard_targets[seat][discard_index],
+                    slot_poses,
+                )
+                expected = Counter(tracker.snapshot().robot_hand)
+                actual = Counter(self.identities[tile] for tile in self.hand.values())
+                if self.hand.keys() != original_hand.keys() or actual != expected:
+                    raise TurnFailed("The physical row and tracked hand disagree")
+                confirm(EventType.NO_CLAIM_CONFIRMED, source=tracker.snapshot().last_discard.event_id)
+                if not full_round:
+                    break
+            self.report["success"] = True
+        except (TurnFailed, ValueError, RuntimeError) as exc:
+            self.report["error"] = str(exc)
+        finally:
+            if self.writer is not None:
+                self.writer.release()
+            scene.close()
+        events = tracker.event_history()
+        self.report.update(
+            robot_hand_counts=counts, events=[asdict(event) for event in events],
+            game_state=asdict(tracker.snapshot()),
+            replay_matches=GameStateTracker.replay(events).snapshot() == tracker.snapshot(),
+        )
+        (self.out / "result.json").write_text(json.dumps(self.report, indent=2, default=float) + "\n")
+        return self.report
+
+    def play_upright_discard(self, drawn, snapshot, confirm, row_image, target, slot_poses):
+        print("Ranking discards and checking which hand slots the arm can reach…", flush=True)
+        faces = {slot: self.identities[tile] for slot, tile in self.hand.items()}
+        scores = rank_discards(snapshot, list(faces.values()))
+        placements = self.turn["slot_placement"]
+        tested_slot = self.settings["robot_discard_slot"]
+        slots_by_face = sorted(self.hand, key=lambda slot: (slot != tested_slot, slot))
+        for score in scores:
+            for slot in slots_by_face:
+                if faces[slot] != score["tile"]:
+                    continue
+                tile = self.hand[slot]
+                # Corrections to a tile's resting pose must not accumulate across turns.
+                pose = slot_poses[slot]
+                rotation = Rotation.from_quat(np.roll(pose[3:], -1)).as_matrix()
+                middle_regrip = slot == 9 and self.settings.get("middle_slot_regrip")
+                if middle_regrip:
+                    stage_rotation = Rotation.from_euler("z", -45, degrees=True).as_matrix() @ rotation
+                    if not self.place_reachable(
+                        drawn, "gap_grasp", 1, 5, [-0.160, 0.080, 0.018], 0.080, stage_rotation,
+                    ):
+                        continue
+                elif slot != 17 and not any(self.place_reachable(
+                    drawn, "gap_grasp", *grip, [*pose[:2], 0.018], placements["above_m"], rotation,
+                ) for grip in self.grip_candidates("gap_grasp")):
+                    continue
+                if any(self.place_reachable(
+                    tile, "hand_grasp", *grip, center, self.turn["discard_placement"]["above_m"], facing,
+                ) for _, center, facing in self.discard_stances(target)
+                    for grip in self.grip_candidates("hand_grasp")):
+                    break
+            else:
+                continue
+            break
+        else:
+            raise TurnFailed("No upright hand slot passed the discard and replacement IK checks")
+
+        decision = {"slot": slot, "discard": faces[slot], "ranked_row_faces": scores}
+        self.report["decision"] = decision
+        self.report["decisions"].append(decision)
+        self.phase = "discard from upright hand"
+        print(f"Removing {faces[slot]} from upright slot {slot}…", flush=True)
+        self.discard(slot, target)
+        confirm(EventType.DISCARD_CONFIRMED, faces[slot])
+        self.caption = f"Discarded {faces[slot]} from slot {slot}. The gap is visible."
+        row_image("gap")
+        if slot != 17:
+            self.phase = "close gap in upright hand"
+            print(f"Moving the tile from slot 17 into the opening at slot {slot}…", flush=True)
+            if middle_regrip:
+                self.refill_middle_slot(pose)
+            else:
+                self.close_gap(slot, pose, from_row=True)
+            self.caption = f"Filled slot {slot} with the drawn {self.identities[drawn]}"
+        row_image("after")
+
     def robot_turn_one(self):
         self.phase = "robot turn 1"
         slot = self.settings["robot_discard_slot"]
@@ -609,9 +880,61 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs/left_arm_round")
     parser.add_argument("--video", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--auto-turn", action="store_true", help="Play one automatic turn using the upright hand row")
+    mode.add_argument("--auto-round", action="store_true", help="Play a four-seat fixture through Hu")
+    mode.add_argument("--middle-slot-turn", action="store_true", help="Play the tested middle-slot discard and refill fixture")
     parser.add_argument("--jaw", choices=sorted(JAWS), default="ball4", help="finger tip hardware")
+    parser.add_argument("--tile-seed", type=int, help="Vary tile faces in the middle-and-end automatic round")
     args = parser.parse_args()
+    if args.tile_seed is not None and not args.auto_round:
+        parser.error("--tile-seed requires --auto-round")
     JAW["pins"], JAW["label"] = JAWS[args.jaw]
+    if args.auto_turn or args.auto_round or args.middle_slot_turn:
+        folder, video_name = (
+            ("auto_round", "upright_round.mp4") if args.auto_round else ("auto_upright", "upright_turn.mp4")
+        )
+        if args.middle_slot_turn:
+            folder, video_name = "middle_slot", "middle_slot_turn.mp4"
+        if args.tile_seed is not None:
+            folder = f"varied_slots/seed_{args.tile_seed}"
+        out = args.output_dir / folder / args.jaw
+        out.mkdir(parents=True, exist_ok=True)
+        print(f"Starting the MuJoCo upright-hand {'round' if args.auto_round else 'turn'}.", flush=True)
+        if args.video:
+            print(f"Recording to {out / video_name}. Open it after the run finishes.", flush=True)
+        settings = left_settings()
+        settings["head_top"] = settings["tail_top"]
+        if args.middle_slot_turn:
+            settings["head_top"] = "7z"
+            settings["middle_slot_regrip"] = True
+            settings["robot_discard_xy"] = [0.036, 0.120]
+            hand = settings["robot_hand"]
+            hand[8], hand[15] = hand[15], hand[8]
+        if args.auto_round:
+            # Two regular robot discards, each followed by all three opponents, before Hu.
+            settings["head_top"] = "7z"
+            settings["head_sequence"] = ["8m", "2z", "5p", "9s", "4z", "6m", "2s", WIN_TILE]
+            settings["seed"] = 145
+        if args.tile_seed is not None:
+            rng = Random(args.tile_seed)
+            suits = dict(zip("mps", rng.sample(list("mps"), 3), strict=True))
+            hand = settings["robot_hand"]
+            hand[8], hand[15] = sorted(rng.sample([f"{rank}z" for rank in range(1, 8)], 2))
+            settings["robot_hand"] = [tile[0] + suits.get(tile[1], tile[1]) for tile in hand]
+            settings["head_top"] = "4" + suits["p"]
+            settings["head_sequence"][3] = "9" + suits["s"]
+            settings["head_sequence"][-1] = "9" + suits["p"]
+            settings["seed"] = args.tile_seed
+            settings["middle_slot_regrip"] = True
+            settings["second_discard_xy"] = settings["robot_discard_xy"]
+            settings["robot_discard_xy"] = [0.036, 0.120]
+        turn = LeftRound(out, args.video, video_name, settings=settings)
+        report = turn.run_upright_turn(full_round=args.auto_round)
+        print(json.dumps({k: report.get(k) for k in ("success", "error", "robot_hand_counts", "hu_checks")}, indent=2))
+        if args.video and report["success"]:
+            print(f"Video ready: {out / video_name}", flush=True)
+        return 0 if report["success"] else 1
     if args.jaw != "screw":
         args.output_dir = args.output_dir / args.jaw
     args.output_dir.mkdir(parents=True, exist_ok=True)

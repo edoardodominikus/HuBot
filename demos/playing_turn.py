@@ -4,14 +4,17 @@ import argparse
 import json
 import time
 from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 import cv2
 import numpy as np
 import yaml
 
+from xlerobot_mahjong.game_state import EventType, GameEvent, GameStateTracker
 from xlerobot_mahjong.manipulation import MujocoRobotBackend, OraclePerception
 from xlerobot_mahjong.planning import TaskCoordinator, TileSelectionError
+from xlerobot_mahjong.practice_strategy import can_hu, rank_discards
 from xlerobot_mahjong.scene import ROOT, Scene
 from xlerobot_mahjong.turns import PlayerTurn
 
@@ -92,7 +95,14 @@ def run_turn(
     video=False,
     headless=True,
     expect_refusal=False,
+    *,
+    auto=False,
+    render=True,
 ):
+    if auto and hand_size != 16:
+        raise ValueError("Automatic play uses the Taiwanese 16-tile fixture")
+    if not render and (video or not headless):
+        raise ValueError("Video and live preview require rendering")
     cfg, settings = fixture(hand_size, seed)
     scene = Scene(cfg, arms=1)
     scene.step(1.0)
@@ -103,7 +113,24 @@ def run_turn(
     baseline_ctrl = scene.data.ctrl.copy()
     baseline_time = scene.data.time
     initial_counts = Counter(cfg["tile_identities"][i] for i in initial_hand)
-    output = Path(output_dir) / f"hand{hand_size}_discard_{discard_type}"
+    tracker = None
+    if auto:
+        tracker = GameStateTracker.replay(
+            [
+                GameEvent(
+                    "start",
+                    1,
+                    EventType.HAND_STARTED,
+                    0,
+                    robot_seat=0,
+                    robot_hand=tuple(initial_counts.elements()),
+                ),
+            ]
+        )
+        discard_type = None
+    output = Path(output_dir) / (
+        "auto" if auto else f"hand{hand_size}_discard_{discard_type}"
+    )
     output.mkdir(parents=True, exist_ok=True)
     backend = MujocoRobotBackend(scene)
     coordinator = TaskCoordinator({"left": backend})
@@ -123,13 +150,39 @@ def run_turn(
     writer = None
     other_reference = initial_poses.copy()
     max_bystander = 0.0
+    rendering_failed = False
     width, height = 960, 720
 
-    def image(camera="front"):
-        frame = cv2.cvtColor(
-            scene.rgb(camera, width=width, height=height), cv2.COLOR_RGB2BGR
+    def confirm(event_type, tile_type=None, source_event_id=None):
+        sequence = tracker.snapshot().sequence + 1
+        tracker.apply_event(
+            GameEvent(
+                f"event-{sequence}",
+                sequence,
+                event_type,
+                0,
+                tile_type,
+                source_event_id=source_event_id,
+            )
         )
-        text = f"ORACLE | {phase} | hand {len(state.hand)} | draw {settings['draw_type']} | discard {discard_type}"
+
+    def image(camera="front"):
+        nonlocal rendering_failed
+        try:
+            rgb = scene.rgb(camera, width=width, height=height)
+        except Exception:
+            rendering_failed = True
+            raise
+        frame = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        hand_count = len(state.hand)
+        if tracker is not None:
+            snapshot = tracker.snapshot()
+            hand_count = len(snapshot.robot_hand)
+            mode = f"AUTO / {snapshot.phase}"
+        else:
+            mode = "ORACLE"
+        discard_label = discard_type or "deciding"
+        text = f"{mode} | {phase} | Hand {hand_count} | Draw {settings['draw_type']} | Discard {discard_label}"
         cv2.putText(
             frame,
             text,
@@ -151,6 +204,10 @@ def run_turn(
             cv2.LINE_AA,
         )
         return frame
+
+    def capture(name):
+        if render:
+            cv2.imwrite(str(output / f"{name}.png"), image("overhead"))
 
     def tick():
         nonlocal max_bystander, last_frame
@@ -196,9 +253,11 @@ def run_turn(
             }
         )
         if not (
-            result["placement_success"]
+            result["grasp_success"]
+            and result["placement_success"]
             and result["forbidden_collision_steps"] == 0
             and result["joint_limit_violation_steps"] == 0
+            and max_bystander < 0.002
         ):
             raise RuntimeError(f"{label} failed physical verification")
         active = None
@@ -209,13 +268,14 @@ def run_turn(
         eligible = [
             t for t in OraclePerception(scene).observe() if t.identity in {0, 1, 2}
         ]
-        coordinator.select_tile(
-            eligible, discard_type, settings["discard_target"], "left"
-        )
+        if not auto:
+            coordinator.select_tile(
+                eligible, discard_type, settings["discard_target"], "left"
+            )
         draw = next(t for t in eligible if t.identity == 2)
         if not backend.can_pick_place(draw, settings["draw_staging"]):
             raise TileSelectionError("Draw tile is not reachable")
-        cv2.imwrite(str(output / "before.png"), image("overhead"))
+        capture("before")
         if video:
             writer = cv2.VideoWriter(
                 str(output / "turn.mp4"),
@@ -227,21 +287,57 @@ def run_turn(
                 raise RuntimeError("Video encoder unavailable")
         move(2, settings["draw_staging"], "draw")
         state.confirm_draw(2)
-        cv2.imwrite(str(output / "draw.png"), image("overhead"))
+        if auto:
+            confirm(EventType.DRAW_CONFIRMED, draw.tile_type)
+            snapshot = tracker.snapshot()
+            report["self_draw_hu"] = can_hu(snapshot)
+            if report["self_draw_hu"]:
+                confirm(
+                    EventType.HU_CONFIRMED, source_event_id=snapshot.last_draw.event_id
+                )
+                phase = "self-draw Hu"
+                capture("draw")
+                report.update(success=True, outcome="self_draw_hu")
+                return report
+        capture("draw")
         eligible = [
             t
             for t in OraclePerception(scene).observe()
             if t.identity in state.hand and t.identity in {0, 1, 2}
         ]
-        selected, _ = coordinator.select_tile(
-            eligible, discard_type, settings["discard_target"], "left"
-        )
+        if auto:
+            reachable = {}
+            for tile_type in sorted({tile.tile_type for tile in eligible}):
+                try:
+                    tile, _ = coordinator.select_tile(
+                        eligible, tile_type, settings["discard_target"], "left"
+                    )
+                except TileSelectionError:
+                    continue
+                if tile.identity != 2 and not backend.can_pick_place(
+                    next(tile for tile in eligible if tile.identity == 2),
+                    initial_poses[tile.identity, :3],
+                ):
+                    continue
+                reachable[tile_type] = tile
+            scores = rank_discards(tracker.snapshot(), list(reachable))
+            if not scores:
+                raise TileSelectionError("No reachable discard in the practice slots")
+            discard_type = scores[0]["tile"]
+            report["decision"] = {"discard": discard_type, "ranked_candidates": scores}
+            selected = reachable[discard_type]
+        else:
+            selected, _ = coordinator.select_tile(
+                eligible, discard_type, settings["discard_target"], "left"
+            )
         move(selected.identity, settings["discard_target"], "discard")
         state.confirm_discard(selected.identity)
-        cv2.imwrite(str(output / "discard.png"), image("overhead"))
+        if auto:
+            confirm(EventType.DISCARD_CONFIRMED, selected.tile_type)
+        capture("discard")
         if selected.identity != 2:
             move(2, initial_poses[selected.identity, :3], "insert_drawn_tile")
-            cv2.imwrite(str(output / "insert_drawn_tile.png"), image("overhead"))
+            capture("insert_drawn_tile")
         state.finish()
         phase = "complete"
         final_counts = Counter(cfg["tile_identities"][i] for i in state.hand)
@@ -286,6 +382,12 @@ def run_turn(
             retained_tile_errors_m=retained_errors,
             max_nonselected_displacement_m=max_bystander,
         )
+        if auto and report["success"]:
+            # The practice fixture plays one seat with no responding opponents.
+            confirm(
+                EventType.NO_CLAIM_CONFIRMED,
+                source_event_id=tracker.snapshot().last_discard.event_id,
+            )
     except TileSelectionError as exc:
         unchanged = bool(
             scene.data.time == baseline_time
@@ -310,33 +412,73 @@ def run_turn(
             wall_seconds=time.perf_counter() - start,
             simulation_seconds=scene.data.time - baseline_time,
         )
-        cv2.imwrite(str(output / "after.png"), image("overhead"))
-        (output / "result.json").write_text(json.dumps(report, indent=2))
-        if writer is not None:
-            writer.release()
-        if not headless:
-            cv2.destroyAllWindows()
-        scene.close()
-    print(json.dumps(report, indent=2), flush=True)
+        if auto:
+            events = tracker.event_history()
+            report.update(
+                outcome=report.get(
+                    "outcome", "discard" if report.get("success") else "incomplete"
+                ),
+                events=[asdict(event) for event in events],
+                game_state=asdict(tracker.snapshot()),
+                replay_matches=GameStateTracker.replay(events).snapshot()
+                == tracker.snapshot(),
+            )
+            (output / "events.jsonl").write_text(
+                "".join(json.dumps(event) + "\n" for event in report["events"])
+            )
+        (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+        try:
+            if not rendering_failed:
+                capture("after")
+            if auto and not rendering_failed and (writer is not None or not headless):
+                frame = image()
+                if writer is not None and writer.isOpened():
+                    for _ in range(30):
+                        writer.write(frame)
+                if not headless:
+                    cv2.imshow("Mahjong draw and discard turn", frame)
+                    cv2.waitKey(1500)
+        finally:
+            if writer is not None:
+                writer.release()
+            if not headless:
+                cv2.destroyAllWindows()
+            scene.close()
+        print(json.dumps(report, indent=2), flush=True)
     return report
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--hand-size", type=int, choices=[13, 16], default=16)
-    parser.add_argument("--discard", default="1m")
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument("--discard")
+    choice.add_argument(
+        "--auto",
+        action="store_true",
+        help="Check Hu and choose a discard automatically",
+    )
     parser.add_argument("--seed", type=int, default=21)
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--video", action="store_true")
+    parser.add_argument(
+        "--physics-only", action="store_true", help="Run without rendering or video"
+    )
     parser.add_argument("--output-dir", default="outputs/playing_turn")
     args = parser.parse_args()
+    if args.auto and args.hand_size != 16:
+        parser.error("--auto requires --hand-size 16")
+    if args.physics_only and args.video:
+        parser.error("--physics-only cannot be combined with --video")
     result = run_turn(
         args.hand_size,
-        args.discard,
+        args.discard or "1m",
         args.seed,
         args.output_dir,
         args.video,
-        args.headless,
+        args.headless or args.physics_only,
+        auto=args.auto,
+        render=not args.physics_only,
     )
     if not result["success"]:
         raise SystemExit(1)

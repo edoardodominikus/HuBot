@@ -1,0 +1,230 @@
+"""Replay confirmed ordinary turns without camera or robot dependencies."""
+
+import re
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from enum import StrEnum
+
+
+class EventType(StrEnum):
+    HAND_STARTED = "HAND_STARTED"
+    DRAW_CONFIRMED = "DRAW_CONFIRMED"
+    DISCARD_CONFIRMED = "DISCARD_CONFIRMED"
+    NO_CLAIM_CONFIRMED = "NO_CLAIM_CONFIRMED"
+    HU_CONFIRMED = "HU_CONFIRMED"
+
+
+class Phase(StrEnum):
+    AWAITING_DRAW = "awaiting_draw"
+    AWAITING_DISCARD = "awaiting_discard"
+    AWAITING_RESPONSE = "awaiting_response"
+    ENDED = "ended"
+
+
+@dataclass(frozen=True)
+class GameEvent:
+    """One confirmed event. On HAND_STARTED, seat is the next seat to draw."""
+
+    event_id: str
+    sequence: int
+    event_type: EventType
+    seat: int
+    tile_type: str | None = None
+    robot_seat: int | None = None
+    robot_hand: tuple[str, ...] = ()
+    source_event_id: str | None = None
+
+
+@dataclass(frozen=True)
+class GameSnapshot:
+    robot_seat: int
+    robot_hand: tuple[str, ...]
+    current_seat: int
+    phase: Phase = Phase.AWAITING_DRAW
+    discards: tuple[tuple[GameEvent, ...], ...] = ((), (), (), ())
+    last_discard: GameEvent | None = None
+    sequence: int = 1
+    last_draw: GameEvent | None = None
+    win: GameEvent | None = None
+
+
+def _check_seat(seat: int | None) -> None:
+    if type(seat) is not int or not 0 <= seat < 4:
+        raise ValueError("Seat must be an integer from 0 to 3")
+
+
+def _require_face(face: str | None) -> str:
+    if not isinstance(face, str) or not re.fullmatch(r"[1-9][mps]|[1-7]z", face):
+        raise ValueError("Expected a regular tile face, such as 5p or 1z")
+    return face
+
+
+class GameStateTracker:
+    """Track a single hand segment with ordinary draw/discard turns in seat order."""
+
+    def __init__(self) -> None:
+        self._events: dict[str, GameEvent] = {}
+        self._snapshot: GameSnapshot | None = None
+
+    def snapshot(self) -> GameSnapshot:
+        if self._snapshot is None:
+            raise ValueError("The hand has not started")
+        return self._snapshot
+
+    def event_history(self) -> tuple[GameEvent, ...]:
+        return tuple(self._events.values())
+
+    @classmethod
+    def replay(cls, events: Iterable[GameEvent]) -> "GameStateTracker":
+        """Reconstruct state from the start event and confirmed events in order."""
+        tracker = cls()
+        for event in events:
+            tracker.apply_event(event)
+        return tracker
+
+    def apply_event(self, event: GameEvent) -> bool:
+        """Apply a confirmation atomically. Return False for an identical retry."""
+        if not isinstance(event.event_id, str) or not event.event_id.strip():
+            raise ValueError("A nonempty event ID is required")
+        if type(event.sequence) is not int or event.sequence < 1:
+            raise ValueError("Sequence must be a positive integer")
+        _check_seat(event.seat)
+        if not isinstance(event.robot_hand, tuple):
+            raise ValueError("The opening hand must be a tuple of tile faces")
+
+        previous = self._events.get(event.event_id)
+        if previous is not None:
+            if previous != event:
+                raise ValueError(f"Conflicting confirmation ID: {event.event_id}")
+            return False
+        expected_sequence = len(self._events) + 1
+        if event.sequence != expected_sequence:
+            raise ValueError(
+                f"Expected sequence {expected_sequence}, got {event.sequence}"
+            )
+
+        if self._snapshot is None:
+            updated = self._start(event)
+        else:
+            updated = self._advance(self._snapshot, event)
+
+        visible = Counter(updated.robot_hand)
+        visible.update(
+            discard.tile_type for pile in updated.discards for discard in pile
+        )
+        if any(count > 4 for count in visible.values()):
+            raise ValueError("More than four known copies of a regular tile")
+
+        self._events[event.event_id] = event
+        self._snapshot = updated
+        return True
+
+    @staticmethod
+    def _start(event: GameEvent) -> GameSnapshot:
+        if event.event_type != EventType.HAND_STARTED:
+            raise ValueError("First event must be HAND_STARTED")
+        if event.robot_seat is None:
+            raise ValueError("HAND_STARTED requires the robot seat")
+        _check_seat(event.robot_seat)
+        if event.tile_type is not None or len(event.robot_hand) != 16:
+            raise ValueError("HAND_STARTED requires a known 16-tile robot hand")
+        if event.source_event_id is not None:
+            raise ValueError("HAND_STARTED has no source event")
+        for face in event.robot_hand:
+            _require_face(face)
+        return GameSnapshot(event.robot_seat, event.robot_hand, event.seat)
+
+    @staticmethod
+    def _advance(state: GameSnapshot, event: GameEvent) -> GameSnapshot:
+        if event.robot_seat is not None or event.robot_hand:
+            raise ValueError("Opening hand and robot seat belong on HAND_STARTED")
+        if state.phase == Phase.ENDED:
+            raise ValueError("The hand has ended")
+        if (
+            state.phase == Phase.AWAITING_RESPONSE
+            or event.event_type == EventType.HU_CONFIRMED
+        ):
+            return GameStateTracker._resolve(state, event)
+        if event.source_event_id is not None:
+            raise ValueError("Only a response or Hu confirmation has a source event")
+
+        expected = (
+            EventType.DRAW_CONFIRMED
+            if state.phase == Phase.AWAITING_DRAW
+            else EventType.DISCARD_CONFIRMED
+        )
+        if event.event_type != expected or event.seat != state.current_seat:
+            raise ValueError(f"Expected {expected} from seat {state.current_seat}")
+        is_robot = event.seat == state.robot_seat
+        hand = state.robot_hand
+
+        if expected == EventType.DRAW_CONFIRMED:
+            if is_robot:
+                hand = (*hand, _require_face(event.tile_type))
+            elif event.tile_type is not None:
+                raise ValueError("Human draws must have an unknown face")
+            return replace(
+                state,
+                robot_hand=hand,
+                phase=Phase.AWAITING_DISCARD,
+                last_draw=event,
+                sequence=event.sequence,
+            )
+
+        face = _require_face(event.tile_type)
+        if is_robot:
+            if face not in hand:
+                raise ValueError("Confirmed discard is absent from the robot hand")
+            index = hand.index(face)
+            hand = hand[:index] + hand[index + 1 :]
+        discards = list(state.discards)
+        discards[event.seat] += (event,)
+        return replace(
+            state,
+            robot_hand=hand,
+            phase=Phase.AWAITING_RESPONSE,
+            discards=tuple(discards),
+            last_discard=event,
+            last_draw=None,
+            sequence=event.sequence,
+        )
+
+    @staticmethod
+    def _resolve(state: GameSnapshot, event: GameEvent) -> GameSnapshot:
+        if state.phase == Phase.AWAITING_RESPONSE:
+            source = state.last_discard
+            if event.event_type == EventType.NO_CLAIM_CONFIRMED:
+                if event.seat != state.current_seat:
+                    raise ValueError(
+                        "No-claim confirmation must identify the discarding seat"
+                    )
+                GameStateTracker._check_source(event, source)
+                return replace(
+                    state,
+                    current_seat=(event.seat + 1) % 4,
+                    phase=Phase.AWAITING_DRAW,
+                    sequence=event.sequence,
+                )
+            if event.event_type != EventType.HU_CONFIRMED:
+                raise ValueError("Resolve the discard response before the next turn")
+            if event.seat == state.current_seat:
+                raise ValueError("A seat cannot claim Hu on its own discard")
+        elif state.phase == Phase.AWAITING_DISCARD:
+            source = state.last_draw
+            if event.seat != state.current_seat:
+                raise ValueError("Only the drawing seat can confirm self-draw Hu")
+        else:
+            raise ValueError("Hu requires a confirmed draw or a pending discard")
+
+        GameStateTracker._check_source(event, source)
+        return replace(state, phase=Phase.ENDED, win=event, sequence=event.sequence)
+
+    @staticmethod
+    def _check_source(event: GameEvent, source: GameEvent | None) -> None:
+        if source is None or event.source_event_id != source.event_id:
+            raise ValueError(
+                "Confirmation must reference the current draw or discard event"
+            )
+        if event.tile_type is not None:
+            raise ValueError("Use the tile face on the referenced event")

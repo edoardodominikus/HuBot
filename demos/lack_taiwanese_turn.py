@@ -295,7 +295,10 @@ class TaiwaneseTurn:
     def opponent_turn(self, seat, discard_xy):
         s = self.scene
         h = s.config["tile_size"][2]
-        hand = [i for i, p in enumerate(self.placements) if p["zone"] == "other_hand" and p.get("seat") == seat]
+        hand = sorted(
+            (i for i, p in enumerate(self.placements) if p["zone"] == "other_hand" and p.get("seat") == seat),
+            key=lambda tile: self.placements[tile]["slot"],
+        )
         tile = self.wall.pop(0)
         self.caption = f"Seat {seat} (scripted): draw, discard"
         # Their 17th position, just past their last slot.
@@ -312,12 +315,16 @@ class TaiwaneseTurn:
         )
         self.kinematic_move(tile, gap, f"seat {seat} closes its hand")
         self.placements[out] = {**self.placements[out], "zone": "discard"}
-        self.placements[tile] = {**self.placements[tile], "zone": "other_hand", "seat": seat}
+        self.placements[tile] = {
+            **self.placements[tile], "zone": "other_hand", "seat": seat,
+            "slot": self.placements[out]["slot"],
+        }
         s.step(0.3)
         self.report["operations"].append(
             {"operation": f"seat {seat} scripted turn", "drew": self.identities[tile], "discarded": self.identities[out]}
         )
         print(f"seat {seat}: drew {self.identities[tile]}, discarded {self.identities[out]}", flush=True)
+        return self.identities[out]
 
     # ---------- whole turn ----------
     def run(self, opponents=True):

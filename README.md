@@ -105,6 +105,57 @@ The Taiwanese 144-tile table (`configs/lack_taiwanese.yaml`, 16-tile hands, flow
 
 Add `--video` to render a video into `outputs/`. The chosen fingertip hardware is one 4 mm plastic ball glued to each finger's inner face, about 7 mm from the tip. It passed the full round and 18 of 18 off-target flips in simulation. The simulated fingers are the stock jaws, not the real fin-ray fingers, so check it slowly on the real arm first.
 
+## Watch an automatic practice turn
+
+To see a shuffled Taiwanese hand from the deal to Hu or wall exhaustion:
+
+```bash
+.venv/bin/python -m pip install -r requirements-maijong.txt
+.venv/bin/python -m demos.random_hand --seed 24
+```
+
+The four seats choose randomly from actions mAIjong marks legal and take Hu when available. One player-side camera shows the full hand from the deal through the winning reveal. For each seat's first discard, the selected tile moves from its rack to the pickup pad. The SO-101 grips it on the same table and releases it before the tile moves to the discard area. The video, winning close-up, and event report are saved under `outputs/random_hand/seed_24/`. Use a different seed for a different deal.
+
+Use `.venv/bin/python -m demos.random_hand --seed 867 --arm-every-discard` to see the arm verify all 16 discards in a shorter shuffled hand. The arm works at the transfer station while the table view shows each seat's wall draws, hand changes, and discards.
+
+To run a four-seat practice hand through Hu:
+
+```bash
+.venv/bin/python -m demos.left_arm_round --auto-round --video
+```
+
+The robot inserts each wall draw upright in slot 17 before checking Hu and choosing a discard. When it removes a tile from the row, it moves the drawn tile from slot 17 into the opening. Seats 1–3 follow scripted turns between robot turns. On the third draw the robot declares Hu and pushes the winning hand face up. The video and event report are saved under `outputs/left_arm_round/auto_round/ball4/`.
+
+To see a tile come out of the upright hand row and the wall draw fill the same slot, run:
+
+```bash
+.venv/bin/python -m demos.left_arm_round --auto-turn --video
+```
+
+This records one automatic turn on the Taiwanese LACK table. Follow the progress in the terminal, then open `upright_turn.mp4` when the run finishes. The video and before, gap, and after images are saved under `outputs/left_arm_round/auto_upright/ball4/`. The agent ranks faces in the physical row and checks reachability for both the discard and replacement.
+
+Run the 16-tile practice fixture with automatic draw confirmation, a standard closed-hand Hu check, and a rule-based discard.
+
+```bash
+.venv/bin/python -m demos.playing_turn --auto --video
+```
+
+The simulation ranks reachable faces by shanten, then by the estimated unseen copies that would improve the hand. It confirms each move after the simulator verifies the placement. The preview shows the tracker phase and hand count. The video, decision scores, and event log are saved under `outputs/playing_turn/auto/`. Use `--headless --video` to record without a live window, or `--physics-only` to run without graphics.
+
+## Rehearse game state with a helper
+
+The console tracks ordinary draw and discard turns without a camera or arm. It starts with a known 16-tile robot hand and assumes flowers and other calls are outside the rehearsal. By default the robot is seat 0. Use `--hand` followed by 16 tile labels to enter a different robot hand.
+
+```bash
+mkdir -p outputs
+.venv/bin/python -m demos.game_state --interactive --first-seat 0 --log outputs/game-events.jsonl
+.venv/bin/python -m demos.game_state --replay outputs/game-events.jsonl
+```
+
+Enter `draw 5p` to confirm a robot draw and `draw` to confirm a human draw. The console suggests discarding the drawn tile as a rehearsal policy. Enter `discard 1m` only after seeing the actual tile land in the discard area. Enter `failed` if a robot push fails. After a discard, enter `pass` when everyone has declined to claim it, or `hu SEAT` when a win is confirmed. `hu SEAT` also accepts a confirmed self-draw win before the drawing seat discards. `quit` ends the console session. Use a new log filename for each rehearsal.
+
+`run_console()` in `demos/game_state.py` accepts optional Hu and discard decision callbacks. They receive a snapshot and their results are advisory. The helper supplies the confirmation that updates the event log. Run `.venv/bin/python -m demos.game_state` for the fixed four-seat example.
+
 ## Starting your own experiment
 
 The [simulation handoff](projects/README.md) shows how to set up the empty rig, place your own objects, and run a repeatable experiment that saves measurements and camera images.

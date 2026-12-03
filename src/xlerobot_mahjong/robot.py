@@ -178,7 +178,7 @@ class ArmController:
 
         def residual(q):
             self.scratch.qpos[self.qadr[:5]] = q
-            mujoco.mj_forward(self.model, self.scratch)
+            mujoco.mj_kinematics(self.model, self.scratch)
             pos = self.scratch.site_xpos[self.site]
             rot = self.scratch.site_xmat[self.site].reshape(3, 3)
             if rotation is None:
@@ -189,6 +189,7 @@ class ArmController:
 
         def jac(q):
             residual(q)
+            mujoco.mj_comPos(self.model, self.scratch)
             mujoco.mj_jacSite(self.model, self.scratch, jp, jr, self.site)
             return jp[:, self.dadr[:5]]
 
