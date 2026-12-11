@@ -1,6 +1,6 @@
 # Handoff: HuBot tile detection
 
-This page is for whoever continues the vision work. It covers what works, where everything is, how to run it, and what to do next. The README explains the data generators, and `weights/README.md` describes the two released models.
+This page is for whoever continues the vision work. It covers what works, where everything is, how to run it, and what to do next. The README explains the data generators, and `weights/README.md` describes the three released models.
 
 ## Goal
 
@@ -12,13 +12,13 @@ Detect every visible Taiwanese mahjong tile face in real time, with one box and 
 | --- | --- |
 | Copy-paste data (`tools/make_synth.py`) | Works. Uses 3,000 train and 400 val images |
 | Simulator data (`tools/make_sim.py`) | Works on Linux with EGL. Previews were checked and fixed twice. Uses 3,000 train and 300 val images |
-| Real photos | 42 photos of one game from the overhead camera, labelled with 2,241 boxes. Not in git (see below) |
-| Models | `weights/hubot_with_real.pt` is the default. `weights/hubot_with_sim.pt` is the fallback |
+| Real photos | Two sessions from the overhead camera: s001 (42 photos, 2,241 boxes) and s002 (110 lab photos on 12/7, 1,881 boxes, 28 of them negatives). Not in git (see below) |
+| Models | `weights/hubot_with_real2.pt` is the default. `weights/hubot_with_real.pt` is the fallback |
 | Live test (`realtime.py`) | Works with a USB camera. Class-agnostic NMS is on by default. `s` to save frames is **not** added yet |
 | RF-DETR (`train_rfdetr.py`), YOLO26 | Scripts or ideas only, never trained |
-| Negatives, real test set | **Not done**. These are the next steps |
+| Negatives, real test set | Done with s002: 25 negatives in training and 12 held-out test frames in `data/images/test` |
 
-The six held-out real frames went from 17 missed tiles to 1 when going from `with_sim` to `with_real`. Wrong classes stayed at about 9. See `weights/README.md` for the numbers and their caveats.
+The six held-out real frames went from 17 missed tiles to 1 when going from `with_sim` to `with_real`. `with_real2` then roughly halved the wrong classes and extra boxes on every real set (for example 15 → 6 wrong classes on the 20 s002 val frames). Its remaining errors are an upside-down `3m` read as `2m`, a few honours and flowers, and the calibration marker read as `6s`. See `weights/README.md` for the numbers and their caveats.
 
 **Open question.** In one evening live test, `with_real` felt slightly worse than `with_sim` had that afternoon. Three things changed together: the model, the NMS settings (agnostic, IoU 0.9 → 0.7) and the lighting. To tell them apart in `realtime.py`:
 
@@ -31,7 +31,7 @@ Run everything from `projects/vision`.
 
 ```bash
 # live test on a laptop (Windows works). Camera index, confidence, input size
-python realtime.py weights/hubot_with_real.pt 1 0.6 1280
+python realtime.py weights/hubot_with_real2.pt 1 0.6 1280
 #   + / -  confidence     ] / [  NMS IoU     a  agnostic NMS on/off     i  960 <-> 1280     Esc  quit
 
 # data generation (Linux GPU server)
@@ -43,7 +43,7 @@ MUJOCO_GL=egl ../../.venv/bin/python tools/make_sim.py --train 3000 --val 300
 python tools/add_real.py                    # 5 copies per train frame, every 7th frame to val, safe to re-run
 
 # fine-tune from the current best model
-python train.py --base weights/hubot_with_real.pt --name <new_run> --epochs 40
+python train.py --base weights/hubot_with_real2.pt --name <new_run> --epochs 40
 ```
 
 Training was done on the school GPU server (2× RTX 2080 Ti) inside `tmux`, so it survives SSH disconnects. Batch 16 at imgsz 960 fits. Use batch 8 at 1280. Results land in `runs/<name>/`. Copy back `weights/best.pt`, `results.csv`, `args.yaml` and the plots.
