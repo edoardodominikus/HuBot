@@ -14,21 +14,17 @@ class Detection:
 
 
 class YoloPerception:
-    def __init__(
-        self,
-        weights,
-        device="0",
-        confidence=0.25,
-        image_size=640,
-        *,
-        agnostic_nms=False,
-    ):
+    def __init__(self, weights, device="0", confidence=0.25, image_size=640, iou=0.7, agnostic_nms=False):
         from ultralytics import YOLO
 
         self.model = YOLO(str(weights))
-        self.device = device
+        import torch
+
+        # A torch.device keeps the queue's CUDA_VISIBLE_DEVICES. Ultralytics overwrites it for a plain index.
+        self.device = torch.device(f"cuda:{device}" if str(device).isdigit() else device)
         self.confidence = confidence
         self.image_size = image_size
+        self.iou = iou
         self.agnostic_nms = agnostic_nms
         self.last_result = None
 
@@ -39,10 +35,11 @@ class YoloPerception:
             device=self.device,
             imgsz=self.image_size,
             conf=self.confidence,
+            iou=self.iou,
+            agnostic_nms=self.agnostic_nms,
             verbose=False,
             half=False,
             max_det=300,
-            agnostic_nms=self.agnostic_nms,
         )[0]
         return [
             Detection(self.model.names[int(cls)], float(conf), box.tolist())

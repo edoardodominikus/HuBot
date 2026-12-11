@@ -26,7 +26,8 @@ import mujoco
 import numpy as np
 import yaml
 
-from demos.left_arm_round import CAPS, ROOT, WIN_TILE, LeftRound, RealArmModel, jaw_frame
+from demos.left_arm_round import (CAPS, ROOT, WIN_TILE, LeftRound, RealArmModel, add_round_options,
+                                  apply_round_options, jaw_frame, round_tag)
 from demos.lack_taiwanese_turn import TurnFailed
 from demos.lack_wall_turn import OperationMonitor
 
@@ -303,7 +304,11 @@ def main():
     parser.add_argument("--hu-only", action="store_true", help="skip the turns, only the two-arm hu")
     parser.add_argument("--right-limits", choices=("reviewed", "flex", "mjcf"), default="reviewed",
                         help="sim-only what-ifs (reported): flex = reviewed but wrist_flex to the model top, mjcf = whole model range")
+    add_round_options(parser)
     args = parser.parse_args()
+    apply_round_options(args)
+    if args.jaw != "ball4" or args.flip != "arc" or args.wall_grip_mm is not None:
+        args.output_dir = args.output_dir / round_tag(args)     # keeps the 11-28 default-jaw outputs where they were
     args.output_dir.mkdir(parents=True, exist_ok=True)
     name = "two_arm_hu.mp4" if args.hu_only else "two_arm_round.mp4"
     if args.right_limits != "reviewed":

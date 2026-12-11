@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import flip_tile as ft  # noqa: E402
 import stand_tile as st  # noqa: E402
-from real_arm_model import CPR, GRIPPER_RAW_ZERO, RealArmModel  # noqa: E402
+from real_arm_model import CPR, GRIPPER_RAW_ZERO, JAW_TIP, RealArmModel  # noqa: E402
 
 from demos.game_state import DEFAULT_WEIGHTS  # noqa: E402
 from demos.lack_setup import camera_toward  # noqa: E402
@@ -79,10 +79,26 @@ JAWS = {
     "ball4_7mm": ({"radius_m": 0.002, "protrude_m": 0.004, "friction": 0.4, "condim": 6, "torsional": 0.001,
                    "fixed_z_m": -0.09775, "moving_y_m": -0.0751, "rgba": [0.05, 0.05, 0.06, 1]}, "4 mm plastic balls, 7 mm from tip"),
 }
+# The real balls since 2026-11-30 evening: 4.5 mm from the fingertip end. Same geometry the real planner uses
+# (flip_tile.BALL_FROM_TIP above the model tip point, as demos/flip_tile_sim.balls()); "ball4" above is ~7.3 mm.
+# Contact set "round" = the ball4 contact values (mu 0.4, condim 6, torsional 0.001). "notwist" is the same with
+# torsional 0: the hang flip sim is known to stall near 75 deg with any twisting friction, though the real hang
+# worked (run 20261130-211834), so a hang failure that only happens with twist is a sim limitation.
+_Z45 = float(JAW_TIP[2] + ft.BALL_FROM_TIP)
+_BALL45 = {"radius_m": 0.002, "protrude_m": ft.BALL_PROTRUDE, "friction": 0.4, "condim": 6, "torsional": 0.001,
+           "fixed_z_m": _Z45, "moving_y_m": -0.0745 + (_Z45 + 0.0975), "rgba": [0.05, 0.05, 0.06, 1]}
+JAWS["ball4_4p5mm"] = (_BALL45, "4 mm plastic balls, 4.5 mm from end")
+JAWS["ball4_4p5mm_notwist"] = ({**_BALL45, "torsional": 0.0}, "4 mm plastic balls, 4.5 mm from end, no twist")
+# Isolation check (2026-12-09): the old ~7.3 mm position with torsional 0, to separate ball position from twist.
+JAWS["ball4_notwist"] = ({**JAWS["ball4"][0], "torsional": 0.0}, "4 mm plastic balls, no twist")
 JAW = {"pins": JAWS["ball4"][0], "label": JAWS["ball4"][1]}      # set by main() from --jaw
 # Wall grip height per jaw (sim): screws 21 mm (24 drops the tile); balls 22-23 mm (19-20 drag the
 # neighbour tile up to 7 mm, 21 moves it 2.02 mm, 24 drops the tile).
-WALL_GRIP_M = {"taped screws": 0.021, "4 mm plastic balls": 0.022, "4 mm plastic balls, 7 mm from tip": 0.022}
+WALL_GRIP_M = {"taped screws": 0.021, "4 mm plastic balls": 0.022, "4 mm plastic balls, 7 mm from tip": 0.022,
+               # 4.5 mm balls: not tuned yet, starts from the ball4 value (main() --wall-grip-mm overrides)
+               "4 mm plastic balls, 4.5 mm from end": 0.022, "4 mm plastic balls, 4.5 mm from end, no twist": 0.022,
+               "4 mm plastic balls, no twist": 0.022}
+FLIP = {"mode": "arc"}   # set by main() from --flip: arc (plan_flip) or hang (plan_hang, the flip that worked for real)
 OPEN = (st.OPEN_RAW - GRIPPER_RAW_ZERO) / CPR
 CAPS = (100, 200)        # approved streaming caps, counts/s (motion.json streaming, streaming.fast)
 WIN_TILE = "9p"
@@ -288,7 +304,10 @@ class LeftRound(PivotTurn):
         u = ax[:2, 1] / np.linalg.norm(ax[:2, 1])
         u = u if u[0] > 0 else -u            # toward the far edge (away from the robot)
         try:
-            plan = ft.plan_flip(self.real, pos[:2], u, (0.030, 0.022, 0.014))
+            if FLIP["mode"] == "hang":
+                plan = ft.plan_hang(self.real, pos[:2], u, (0.030, 0.022, 0.014))
+            else:
+                plan = ft.plan_flip(self.real, pos[:2], u, (0.030, 0.022, 0.014))
         except Exception as exc:  # gt.Halt
             raise TurnFailed(f"flip plan failed: {exc}")
         # The real planner checks the reviewed raw ranges; the MJCF wrist_flex stops at 1.658 rad,
@@ -335,10 +354,17 @@ class LeftRound(PivotTurn):
         hold = contact - ft.PINCH_SQUEEZE / CPR
         monitor.move("squeeze 25 counts past contact", np.r_[plan["pinch"], hold], 0.3)
         prev = plan["pinch"]
+        hang = FLIP["mode"] == "hang"
         for k, q in enumerate(plan["arc"][1:], 1):
             counts = float(np.max(np.abs(np.asarray(q) - prev)) * CPR)
-            monitor.move(f"lift the near end ({k * ft.STEP_DEG} deg)", np.r_[q, hold], max(0.25, counts / ft.ARC_SPEED))
+            if hang:
+                stage = "lift, tile swings down" if k <= plan["top_index"] else "lower the hanging tile"
+            else:
+                stage = f"lift the near end ({k * ft.STEP_DEG} deg)"
+            monitor.move(stage, np.r_[q, hold], max(0.25, counts / ft.ARC_SPEED))
             prev = np.asarray(q)
+            if hang and k == plan["top_index"]:
+                monitor.settle(ft.HANG_DWELL_S)   # real --auto dwell: the swinging tile settles before lowering
         monitor.settle(0.3)
         monitor.move("release", np.r_[plan["arc"][-1], OPEN], 0.4)
         monitor.move("rise", np.r_[plan["up"], OPEN], 0.7)
@@ -592,6 +618,38 @@ class LeftRound(PivotTurn):
             raise TurnFailed("hu: not every tile ended face up")
         self.caption = f"HU! {self.identities[drawn]} completes the hand"
         self.hold("hand shown", 3.0)
+
+    def hu_only(self):
+        """Skip the turns: the winning tile goes straight to the spare slot, then the real hu sequence
+        (move it into slot 17, push all 17). Same starting hand for every jaw, to compare jaws on the hu
+        alone. Pictures are saved only when a renderer is available (MUJOCO_GL is not 'disable')."""
+        import os
+        import traceback
+
+        s = self.scene
+        try:
+            tile = next(t for t in self.wall if self.identities[t] == WIN_TILE)
+            s.set_tile_pose(tile, np.array(s.config["spare_slot_pose"], float))
+            self.wall.remove(tile)
+            mujoco.mj_forward(s.model, s.data)
+            s.step(0.4)
+            t0 = s.data.time
+            self.hu(tile)
+            self.report["sim_seconds"] = {"hu": round(s.data.time - t0, 1)}
+            self.report["success"] = True
+        except (TurnFailed, ValueError, RuntimeError) as exc:
+            self.report["error"] = str(exc)
+            self.report["traceback"] = traceback.format_exc(limit=6)
+            print(self.report["traceback"], flush=True)
+        finally:
+            self.report["timing"] = self.timing()
+            if self.writer is not None:
+                self.writer.release()
+            if os.environ.get("MUJOCO_GL") != "disable":
+                cv2.imwrite(str(self.out / "hu_only_top_down.png"), cv2.cvtColor(s.rgb("top_down", 1600, 1200), cv2.COLOR_RGB2BGR))
+            (self.out / "hu_only_result.json").write_text(json.dumps(self.report, indent=2, default=float) + "\n")
+            s.close()
+        return self.report
 
     # ---------- round ----------
     def run_upright_turn(self, *, full_round=False, silent_claims=False, claim_weights=None, player_view=False):
@@ -911,6 +969,26 @@ class LeftRound(PivotTurn):
         return {k: {a: round(b, 1) if isinstance(b, float) else b for a, b in v.items()} for k, v in out.items()}
 
 
+def add_round_options(parser):
+    parser.add_argument("--jaw", choices=sorted(JAWS), default="ball4", help="finger tip hardware")
+    parser.add_argument("--flip", choices=("arc", "hang"), default="arc",
+                        help="arc: the old lift on the arc. hang: lift straight up, tile hangs, lower (worked on the real arm)")
+    parser.add_argument("--wall-grip-mm", type=float, help="override the wall grip height for this jaw (sweeps)")
+
+
+def apply_round_options(args):
+    JAW["pins"], JAW["label"] = JAWS[args.jaw]
+    FLIP["mode"] = args.flip
+    if args.wall_grip_mm is not None:
+        WALL_GRIP_M[JAW["label"]] = args.wall_grip_mm / 1000
+
+
+def round_tag(args):
+    """Output folder name: the jaw, plus the flip and wall grip when they are not the defaults (no overwrites)."""
+    tag = args.jaw + ("" if args.flip == "arc" else f"_{args.flip}")
+    return tag + ("" if args.wall_grip_mm is None else f"_wall{args.wall_grip_mm:g}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs/left_arm_round")
@@ -919,7 +997,8 @@ def main():
     mode.add_argument("--auto-turn", action="store_true", help="Play one automatic turn using the upright hand row")
     mode.add_argument("--auto-round", action="store_true", help="Play a four-seat fixture through Hu")
     mode.add_argument("--middle-slot-turn", action="store_true", help="Play the tested middle-slot discard and refill fixture")
-    parser.add_argument("--jaw", choices=sorted(JAWS), default="ball4", help="finger tip hardware")
+    mode.add_argument("--hu-only", action="store_true", help="skip the turns, only the left arm hu")
+    add_round_options(parser)
     parser.add_argument("--tile-seed", type=int, help="Vary tile faces in the middle-and-end automatic round")
     parser.add_argument("--silent-claims", action="store_true", help="Observe three silent opponent claims during the round")
     parser.add_argument("--claim-weights", type=Path, help="Use these YOLO weights for claim detection")
@@ -939,7 +1018,7 @@ def main():
         parser.error("--claim-view player requires --silent-claims")
     if args.claim_view == "player" and args.claim_weights is None:
         args.claim_weights = DEFAULT_WEIGHTS
-    JAW["pins"], JAW["label"] = JAWS[args.jaw]
+    apply_round_options(args)
     if args.auto_turn or args.auto_round or args.middle_slot_turn:
         folder, video_name = (
             ("auto_round", "upright_round.mp4") if args.auto_round else ("auto_upright", "upright_turn.mp4")
@@ -952,7 +1031,7 @@ def main():
             folder = "silent_claim_round" if args.claim_view == "overhead" else "silent_claim_player_view"
             if args.claim_weights:
                 folder += "_yolo"
-        out = args.output_dir / folder / args.jaw
+        out = args.output_dir / folder / round_tag(args)
         out.mkdir(parents=True, exist_ok=True)
         print(f"Starting the MuJoCo upright-hand {'round' if args.auto_round else 'turn'}.", flush=True)
         if args.video:
@@ -997,9 +1076,12 @@ def main():
             print(f"Video ready: {out / video_name}", flush=True)
         return 0 if report["success"] else 1
     if args.jaw != "screw":
-        args.output_dir = args.output_dir / args.jaw
+        args.output_dir = args.output_dir / round_tag(args)
+    if args.hu_only:
+        args.output_dir = args.output_dir / "hu_only"
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    report = LeftRound(args.output_dir, args.video).run()
+    game = LeftRound(args.output_dir, args.video, "left_hu.mp4" if args.hu_only else "left_arm_round.mp4")
+    report = game.hu_only() if args.hu_only else game.run()
     print(json.dumps({k: report.get(k) for k in ("success", "error", "sim_seconds", "timing")}, indent=2))
     return 0 if report["success"] else 1
 

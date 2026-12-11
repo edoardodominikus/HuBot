@@ -11,4 +11,6 @@ else
   if [[ -n "${DISPLAY:-}" ]]; then unset MUJOCO_GL; else export MUJOCO_GL=osmesa PYOPENGL_PLATFORM=osmesa; fi
   unset MUJOCO_EGL_DEVICE_ID
 fi
-exec "${MAHJONG_PYTHON:-.venv/bin/python}" -m pytest -q --junitxml=outputs/tests.xml
+# Optional arguments select tests, for example: bash jobs/tests.sh tests/test_playing_turn.py
+echo "progress 1/1"
+exec "${MAHJONG_PYTHON:-.venv/bin/python}" -m pytest -q --junitxml=outputs/tests.xml "$@"
