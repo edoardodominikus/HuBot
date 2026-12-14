@@ -25,7 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-CAMERA = ROOT / "configs/d435i_marker_pose.json"
+CAMERA = ROOT / "outputs/lack_d435i/first_pick_camera/marker_pose.json"
 HALF = 275          # table half-size, mm
 TILE_TOP_MM = 14.0  # tile lying flat: top face height (tile measured 30 x 22 x 14 mm, 2026-11-20)
 MARKER_PAPER = 78   # ignore |x|,|y| below this (marker paper and tape), mm
@@ -41,7 +41,7 @@ class TableView:
         self.t = np.array(c["marker_to_camera_translation_m"])
         self.z = z_mm
         corners = np.float32([[0, 0], [2 * HALF, 0], [2 * HALF, 2 * HALF], [0, 2 * HALF]])
-        img = np.float32([self.project(self.to_world(u, v)) for u, v in corners])
+        img = np.float32([self.project(self.to_world(u, v, self.z)) for u, v in corners])
         self.H = cv2.getPerspectiveTransform(img, corners)
 
     @staticmethod

@@ -49,7 +49,7 @@ DEBUG = bool(__import__("os").environ.get("FLIP_DEBUG"))
 
 
 def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left", grip_rad=None, tile_id=None, hide=True, pins=None,
-        z_shift=0.0, end_deg=ft.END_DEG, grip_in=ft.GRIP_IN, mode="arc"):
+        z_shift=0.0, end_deg=ft.END_DEG, grip_in=ft.GRIP_IN, mode="arc", sample=None, contact_only=False):
     real = RealArmModel()
     cfg = taiwanese_fixture()
     if pins:
@@ -110,12 +110,19 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         table_geoms = {i for i in range(m.ngeom) if (m.geom(i).name or "").startswith(("table", "lack"))}
         arm_bodies = {b for b in range(n) if m.body(b).name.startswith(f"{side}_")}
 
+        sampling = not contact_only
+        sample_at = 0.0
+
         def step():
+            nonlocal sample_at
             mujoco.mj_step(m, d)
             for c in d.contact[: d.ncon]:
                 b1, b2 = m.geom_bodyid[c.geom1], m.geom_bodyid[c.geom2]
                 if (b1 in arm_bodies and c.geom2 in table_geoms) or (b2 in arm_bodies and c.geom1 in table_geoms):
                     state["arm_table"] += 1
+            if sampling and sample is not None and d.time >= sample_at:
+                sample_at = d.time + 0.22
+                sample(d.qpos[arm.qadr].copy(), d.joint(f"tile_{tid}_free").qpos.copy())
             if writer is not None and d.time >= state["next"]:
                 state["next"] = d.time + 1 / 30
                 w3 = SIZE[0] // 3
@@ -142,6 +149,7 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         gq = lambda: float(d.qpos[m.jnt_qposadr[m.joint(f"{side}_gripper").id]])
         move(plan["hover"], OPEN, 2.0)
         move(plan["above"], OPEN, 1.0)
+        sampling = True
         move(plan["pinch"], OPEN, 1.2)
         if grip_rad is not None:
             move(plan["pinch"], 0.30, 0.3)   # stop short of the tile, then the light close below
@@ -187,6 +195,7 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         for _ in range(int(0.3 / m.opt.timestep)):
             step()
         move(plan["arc"][-1], OPEN, 0.5)
+        sampling = not contact_only
         move(plan["up"], OPEN, 1.0)
         for _ in range(int(0.6 / m.opt.timestep)):
             step()

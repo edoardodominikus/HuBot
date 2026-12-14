@@ -445,6 +445,10 @@ def replay_log(path: Path) -> GameStateTracker:
         for sequence, line in enumerate(log, start=1):
             try:
                 fields = json.loads(line)
+                if "n" in fields and "type" in fields and "output" in fields:
+                    if fields["type"] != "tracker_event":
+                        continue
+                    fields = fields["output"]
                 fields["robot_hand"] = tuple(fields.get("robot_hand", ()))
                 fields["meld_tiles"] = tuple(fields.get("meld_tiles", ()))
                 fields["event_type"] = EventType(fields["event_type"])

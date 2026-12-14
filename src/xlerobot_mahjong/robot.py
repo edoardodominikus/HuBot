@@ -74,15 +74,35 @@ def add_jaw_pins(arm, pins):
         size=[radius, 0, 0],
         condim=condim,
         priority=2,
-        friction=[pins.get("friction", 1.0), pins.get("torsional", 0.0), pins.get("rolling", 0.0)],
+        friction=[
+            pins.get("friction", 1.0),
+            pins.get("torsional", 0.0),
+            pins.get("rolling", 0.0),
+        ],
         rgba=pins.get("rgba", [0.85, 0.65, 0.2, 1]),
     )
     if "solref" in pins:
         common["solref"] = pins["solref"]
     fixed = arm.body("gripper")
-    fixed.add_geom(name="fixed_jaw_pin", pos=[-0.008 + protrude - radius, pins.get("fixed_y_m", 0.0), pins.get("fixed_z_m", -0.093)], **common)
+    fixed.add_geom(
+        name="fixed_jaw_pin",
+        pos=[
+            -0.008 + protrude - radius,
+            pins.get("fixed_y_m", 0.0),
+            pins.get("fixed_z_m", -0.093),
+        ],
+        **common,
+    )
     moving = arm.body("moving_jaw_so101_v1")
-    moving.add_geom(name="moving_jaw_pin", pos=[-0.0123 - protrude + radius, pins.get("moving_y_m", -0.071), pins.get("moving_z_m", 0.0188)], **common)
+    moving.add_geom(
+        name="moving_jaw_pin",
+        pos=[
+            -0.0123 - protrude + radius,
+            pins.get("moving_y_m", -0.071),
+            pins.get("moving_z_m", 0.0188),
+        ],
+        **common,
+    )
 
 
 def add_jaw_screws(arm, cfg):
@@ -93,32 +113,79 @@ def add_jaw_screws(arm, cfg):
     direction), the head top is a shallow dome, and the tape is a thin dome over it. Sizes
     default to M2.5 (head 4.5 x 1.6 mm, nut 5 x 2.0 mm). Positions as in add_jaw_pins.
     """
-    nut_r, nut_t = cfg.get("nut_diameter_m", 0.005) / 2, cfg.get("nut_thickness_m", 0.002)
-    head_r, head_t = cfg.get("head_diameter_m", 0.0045) / 2, cfg.get("head_height_m", 0.0016)
-    dome = cfg.get("dome_m", 0.0004)      # pan head crown above its flat rim
+    nut_r, nut_t = (
+        cfg.get("nut_diameter_m", 0.005) / 2,
+        cfg.get("nut_thickness_m", 0.002),
+    )
+    head_r, head_t = (
+        cfg.get("head_diameter_m", 0.0045) / 2,
+        cfg.get("head_height_m", 0.0016),
+    )
+    dome = cfg.get("dome_m", 0.0004)  # pan head crown above its flat rim
     tape = cfg.get("tape_m", 0.0002)
     tape_mu = cfg.get("friction", 0.7)
-    side_axis = [0.70710678, 0, 0.70710678, 0]   # cylinder z axis -> jaw x axis (closing direction)
+    side_axis = [
+        0.70710678,
+        0,
+        0.70710678,
+        0,
+    ]  # cylinder z axis -> jaw x axis (closing direction)
     dark = [0.08, 0.08, 0.09, 1]
     tape_rgba = [0.93, 0.93, 0.90, 0.85]
     base = dict(condim=3, priority=2, friction=[0.3, 0, 0])
 
     def build(body, face_x, inward, y, z, prefix):
-        def at(depth):   # point `depth` in front of the jaw face, toward the tile
+        def at(depth):  # point `depth` in front of the jaw face, toward the tile
             return [face_x + inward * depth, y, z]
-        body.add_geom(name=prefix + "_nut", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-                      size=[nut_r, nut_t / 2, 0], pos=at(nut_t / 2), quat=side_axis, rgba=[0.55, 0.55, 0.58, 1], **base)
-        body.add_geom(name=prefix + "_head", type=mujoco.mjtGeom.mjGEOM_CYLINDER,
-                      size=[head_r, head_t / 2, 0], pos=at(nut_t + head_t / 2), quat=side_axis, rgba=dark, **base)
+
+        body.add_geom(
+            name=prefix + "_nut",
+            type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+            size=[nut_r, nut_t / 2, 0],
+            pos=at(nut_t / 2),
+            quat=side_axis,
+            rgba=[0.55, 0.55, 0.58, 1],
+            **base,
+        )
+        body.add_geom(
+            name=prefix + "_head",
+            type=mujoco.mjtGeom.mjGEOM_CYLINDER,
+            size=[head_r, head_t / 2, 0],
+            pos=at(nut_t + head_t / 2),
+            quat=side_axis,
+            rgba=dark,
+            **base,
+        )
         # Crown + tape: one flattened dome (ellipsoid) on the head; this is what touches the tile.
         crown = dome + tape
-        body.add_geom(name=prefix + "_taped_crown", type=mujoco.mjtGeom.mjGEOM_ELLIPSOID,
-                      size=[crown, head_r + tape, head_r + tape], pos=at(nut_t + head_t),
-                      condim=6, priority=2, friction=[tape_mu, cfg.get("torsional", 0.0005), 0.0001],
-                      solref=cfg.get("solref", [0.01, 1.0]), rgba=tape_rgba)
+        body.add_geom(
+            name=prefix + "_taped_crown",
+            type=mujoco.mjtGeom.mjGEOM_ELLIPSOID,
+            size=[crown, head_r + tape, head_r + tape],
+            pos=at(nut_t + head_t),
+            condim=6,
+            priority=2,
+            friction=[tape_mu, cfg.get("torsional", 0.0005), 0.0001],
+            solref=cfg.get("solref", [0.01, 1.0]),
+            rgba=tape_rgba,
+        )
 
-    build(arm.body("gripper"), -0.008, +1, 0.0, cfg.get("fixed_z_m", -0.0975), "fixed_jaw_screw")
-    build(arm.body("moving_jaw_so101_v1"), -0.0123, -1, cfg.get("moving_y_m", -0.0745), 0.0188, "moving_jaw_screw")
+    build(
+        arm.body("gripper"),
+        -0.008,
+        +1,
+        0.0,
+        cfg.get("fixed_z_m", -0.0975),
+        "fixed_jaw_screw",
+    )
+    build(
+        arm.body("moving_jaw_so101_v1"),
+        -0.0123,
+        -1,
+        cfg.get("moving_y_m", -0.0745),
+        0.0188,
+        "moving_jaw_screw",
+    )
 
 
 class ArmController:
@@ -216,7 +283,20 @@ class ArmController:
             if error < tolerance:
                 break
         if best[0] > tolerance:
-            raise ValueError(f"Unreachable pose, weighted residual {best[0]:.6f} m")
+            error = residual(best[1])
+            names = ("pan", "lift", "elbow", "wrist_flex", "wrist_roll")
+            stops = [
+                f"{name} {bound}"
+                for name, q, (lo, hi) in zip(names, best[1], self.limits[:5])
+                for bound, value in (("min", lo), ("max", hi))
+                if abs(q - value) < 1e-5
+            ]
+            raise ValueError(
+                f"Unreachable pose, weighted residual {best[0]:.6f} m "
+                f"(position {np.linalg.norm(error[:3]) * 1000:.2f} mm, "
+                f"rotation {np.degrees(np.linalg.norm(error[3:]) / 0.08):.2f} deg, "
+                f"active bounds {', '.join(stops) or 'none'})"
+            )
         q0[:5] = best[1]
         return self.validate(q0)
 

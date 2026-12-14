@@ -9,6 +9,7 @@ from enum import StrEnum
 
 class EventType(StrEnum):
     HAND_STARTED = "HAND_STARTED"
+    FLOWER_CONFIRMED = "FLOWER_CONFIRMED"
     DRAW_CONFIRMED = "DRAW_CONFIRMED"
     DISCARD_CONFIRMED = "DISCARD_CONFIRMED"
     NO_CLAIM_CONFIRMED = "NO_CLAIM_CONFIRMED"
@@ -47,6 +48,7 @@ class GameEvent:
     robot_hand: tuple[str, ...] = ()
     source_event_id: str | None = None
     meld_tiles: tuple[str, ...] = ()
+    opening_flowers: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +63,8 @@ class GameSnapshot:
     last_draw: GameEvent | None = None
     win: GameEvent | None = None
     melds: tuple[tuple[GameEvent, ...], ...] = ((), (), (), ())
+
+    robot_flowers: tuple[str, ...] = ()
 
     def visible_tile_counts(self) -> Counter[str]:
         known = Counter(self.robot_hand)
@@ -175,11 +179,23 @@ class GameStateTracker:
             raise ValueError("HAND_STARTED has no source event")
         for face in event.robot_hand:
             _require_face(face)
-        return GameSnapshot(event.robot_seat, event.robot_hand, event.seat)
+        flowers = event.opening_flowers
+        if (
+            not isinstance(flowers, tuple)
+            or any(
+                not isinstance(t, str) or not re.fullmatch(r"[1-8]f", t)
+                for t in flowers
+            )
+            or len(set(flowers)) != len(flowers)
+        ):
+            raise ValueError("Invalid opening flowers")
+        return GameSnapshot(
+            event.robot_seat, event.robot_hand, event.seat, robot_flowers=flowers
+        )
 
     @staticmethod
     def _advance(state: GameSnapshot, event: GameEvent) -> GameSnapshot:
-        if event.robot_seat is not None or event.robot_hand:
+        if event.robot_seat is not None or event.robot_hand or event.opening_flowers:
             raise ValueError("Opening hand and robot seat belong on HAND_STARTED")
         if state.phase == Phase.ENDED:
             raise ValueError("The hand has ended")
@@ -190,6 +206,26 @@ class GameStateTracker:
             return GameStateTracker._resolve(state, event)
         if event.source_event_id is not None:
             raise ValueError("Only a response or Hu confirmation has a source event")
+
+        if event.event_type == EventType.FLOWER_CONFIRMED:
+            face = event.tile_type
+            if (
+                event.seat != state.current_seat
+                or event.seat != state.robot_seat
+                or state.phase
+                not in (Phase.AWAITING_DRAW, Phase.AWAITING_REPLACEMENT_DRAW)
+                or not isinstance(face, str)
+                or not re.fullmatch(r"[1-8]f", face)
+                or face in state.robot_flowers
+            ):
+                raise ValueError("Invalid or repeated HuBot flower")
+            return replace(
+                state,
+                robot_flowers=(*state.robot_flowers, face),
+                phase=Phase.AWAITING_REPLACEMENT_DRAW,
+                last_draw=None,
+                sequence=event.sequence,
+            )
 
         expected = {
             Phase.AWAITING_DRAW: EventType.DRAW_CONFIRMED,

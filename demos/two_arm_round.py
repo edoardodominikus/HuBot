@@ -45,8 +45,8 @@ def clamp_to_review(arm, side):
 
 
 class TwoArmRound(LeftRound):
-    def __init__(self, out, video, video_name="two_arm_round.mp4", right_limits="reviewed"):
-        super().__init__(out, video, video_name)
+    def __init__(self, out, video, video_name="two_arm_round.mp4", right_limits="reviewed", *, settings=None):
+        super().__init__(out, video, video_name, settings=settings)
         right = self.arms["right"]
         self.right_reviewed = RealArmModel(arm="right").limits(margin=0)
         self.right_limits = right_limits

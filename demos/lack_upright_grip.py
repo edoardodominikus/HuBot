@@ -206,9 +206,9 @@ def lift_with_contact(
 
     grip[-1] = above[-1] = open_angle
     closed = grip.copy()
-    closed[-1] = -0.15
+    closed[-1] = max(-0.15, arm.limits[-1, 0])
     held_up = above.copy()
-    held_up[-1] = -0.15
+    held_up[-1] = max(-0.15, arm.limits[-1, 0])
     arm.on_step = monitor
     try:
         for stage, q, duration in (

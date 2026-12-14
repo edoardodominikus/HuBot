@@ -139,6 +139,7 @@ def choose_response(
     replacement_available: bool = True,
     replacement_can_hu: bool = True,
     allow_hu: bool = True,
+    scores: list | None = None,
     allowed_melds: Set[tuple[str, ...]] | None = None,
 ) -> ResponseDecision | None:
     """Prefer Hu, then a useful discard claim. Prefer passing on a tie."""
@@ -160,6 +161,10 @@ def choose_response(
     hand = Counter(state.robot_hand)
     known = state.visible_tile_counts()
     best_score = _hand_score(_counts(state.robot_hand), known, exposed)
+    if scores is not None:
+        scores.append(
+            dict(action="pass", shanten=best_score[0], unseen_improving=-best_score[1])
+        )
     face = discard.tile_type
 
     groups = [(face,) * 3]
@@ -189,6 +194,15 @@ def choose_response(
             score = (ranked["shanten"], -ranked["unseen_improving"])
             action = "chi" if kind == EventType.CHI_CONFIRMED else "pong"
             decision = ResponseDecision(action, source, tiles, ranked["tile"])
+        if scores is not None and score is not None:
+            scores.append(
+                dict(
+                    action=decision.action,
+                    meld_tiles=list(tiles),
+                    shanten=float(score[0]),
+                    unseen_improving=float(-score[1]),
+                )
+            )
         if score is not None and score < best_score:
             best_score, best = score, decision
     return best

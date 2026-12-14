@@ -38,7 +38,7 @@ def find_d435i_stream(kind):
 
 
 @contextmanager
-def capture(device, size, input_format, output_format):
+def capture(device, size, input_format, output_format, *, fps=FPS):
     width, height = size
     command = [
         "ffmpeg",
@@ -49,7 +49,7 @@ def capture(device, size, input_format, output_format):
         "-f",
         "v4l2",
         "-framerate",
-        str(FPS),
+        str(fps),
         "-video_size",
         f"{width}x{height}",
         "-input_format",
@@ -92,7 +92,13 @@ def read_frame(stream, shape, dtype, name):
     while remaining:
         timeout = max(0, deadline - time.monotonic())
         if not select.select([fd], [], [], timeout)[0]:
-            raise RuntimeError(f"Timed out waiting for the {name} stream")
+            detail = ""
+            if select.select([stream.stderr], [], [], 0)[0]:
+                detail = os.read(stream.stderr.fileno(),4096).decode(errors="replace").strip()
+            raise RuntimeError(
+                f"Timed out waiting for the {name} stream "
+                f"({len(frame)-len(remaining)}/{len(frame)} bytes). {detail}".strip()
+            )
         count = os.readv(fd, [remaining])
         if not count:
             if select.select([stream.stderr], [], [], 0.5)[0]:

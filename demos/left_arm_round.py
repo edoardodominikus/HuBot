@@ -140,6 +140,36 @@ def jaw_frame(lean_xy, tilt_deg, yaw_deg):
     return np.column_stack((forward, np.cross(close, forward), close))
 
 
+def plan_push_path(scene, arm, park, tile, seed, *, height=0.025, direction=None):
+    """Jaws closed, tip behind the tile's top on the robot side, push it away: it falls face up."""
+    c = scene.tile_pose(tile)[:3]
+    fwd = -scene.data.body(f"tile_{tile}").xmat.reshape(3, 3)[:, 2].copy() if direction is None else np.array(direction, float)
+    fwd[2] = 0
+    fwd /= np.linalg.norm(fwd)
+    start = c - 0.009 * fwd
+    start[2] = height
+    end = start + 0.036 * fwd
+    base = scene.data.body("left_base").xpos[:2]
+    radial = c[:2] - base
+    radial /= np.linalg.norm(radial)
+    last = None
+    # Jaws closed: the jaw yaw is free (the reviewed wrist_roll range has a gap near slot 15 for
+    # jaws closing along x).
+    options = [(tilt, lean, yaw, start_q) for tilt in (0, 20, 35, 50) for lean in (fwd[:2], radial)
+               for yaw in (0, 180, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150) for start_q in (seed, park)]
+    for tol, (tilt, lean, yaw, start_q) in [(t, o) for t in (0.003, 0.006) for o in options]:
+            rot = jaw_frame(lean, tilt, yaw)
+            try:
+                q, path = start_q, []
+                for p in (np.r_[start[:2], 0.060], start, end, np.r_[end[:2], 0.060]):
+                    q = arm.inverse(p, rot, seed=q, tolerance=tol)
+                    q[-1] = max(-0.15, arm.limits[-1, 0])
+                    path.append(q)
+                return path, tilt
+            except ValueError as exc:
+                last = exc
+    raise TurnFailed(f"hu push unreachable for tile {tile}: {last}")
+
 class LeftRound(PivotTurn):
     def __init__(self, out, video, video_name="left_arm_round.mp4", *, settings=None):
         self.claim_flow = None
@@ -531,34 +561,7 @@ class LeftRound(PivotTurn):
 
     # ---------- hu ----------
     def push_path(self, tile, seed, *, height=0.025, direction=None):
-        """Jaws closed, tip behind the tile's top on the robot side, push it away: it falls face up."""
-        c = self.scene.tile_pose(tile)[:3]
-        fwd = -self.axes(tile)[:, 2].copy() if direction is None else np.array(direction, float)
-        fwd[2] = 0
-        fwd /= np.linalg.norm(fwd)
-        start = c - 0.009 * fwd
-        start[2] = height
-        end = start + 0.036 * fwd
-        base = self.scene.data.body("left_base").xpos[:2]
-        radial = c[:2] - base
-        radial /= np.linalg.norm(radial)
-        last = None
-        # Jaws closed: the jaw yaw is free (the reviewed wrist_roll range has a gap near slot 15 for
-        # jaws closing along x).
-        options = [(tilt, lean, yaw, start_q) for tilt in (0, 20, 35, 50) for lean in (fwd[:2], radial)
-                   for yaw in (0, 180, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150) for start_q in (seed, self.park)]
-        for tol, (tilt, lean, yaw, start_q) in [(t, o) for t in (0.003, 0.006) for o in options]:
-                rot = jaw_frame(lean, tilt, yaw)
-                try:
-                    q, path = start_q, []
-                    for p in (np.r_[start[:2], 0.060], start, end, np.r_[end[:2], 0.060]):
-                        q = self.arm.inverse(p, rot, seed=q, tolerance=tol)
-                        q[-1] = -0.15
-                        path.append(q)
-                    return path, tilt
-                except ValueError as exc:
-                    last = exc
-        raise TurnFailed(f"hu push unreachable for tile {tile}: {last}")
+        return plan_push_path(self.scene, self.arm, self.park, tile, seed, height=height, direction=direction)
 
     def hu(self, drawn, *, already_in_row=False):
         self.phase = "hu"
@@ -801,9 +804,9 @@ class LeftRound(PivotTurn):
         (self.out / "result.json").write_text(json.dumps(self.report, indent=2, default=float) + "\n")
         return self.report
 
-    def play_upright_discard(self, drawn, snapshot, confirm, row_image, target, slot_poses):
+    def play_upright_discard(self, drawn, snapshot, confirm, row_image, target, slot_poses, *, slot_faces=None):
         print("Ranking discards and checking which hand slots the arm can reach…", flush=True)
-        faces = {slot: self.identities[tile] for slot, tile in self.hand.items()}
+        faces = slot_faces if slot_faces is not None else {slot: self.identities[tile] for slot, tile in self.hand.items()}
         scores = rank_discards(snapshot, list(faces.values()))
         placements = self.turn["slot_placement"]
         tested_slot = self.settings["robot_discard_slot"]

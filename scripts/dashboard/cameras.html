@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>HuBot · Camera check</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px;max-width:1500px;background:#101b17;color:#eff2e6;font:16px system-ui}
+header,article{border:1px solid #416251;border-radius:16px;padding:18px;background:#192c24}
+header{margin-bottom:18px}h1{margin:6px 0 12px;font-size:clamp(24px,4vw,38px)}
+b{color:#b7efb9;letter-spacing:.08em;font-size:13px}p{margin:6px 0;color:#cfdfd6;line-height:1.5}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px}
+h2{font-size:18px;margin:0 0 12px}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0a1410;border-radius:8px}
+img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;overflow-wrap:anywhere;font-size:14px}
+.warn{color:#ffd277}button{font:inherit;float:right;background:#b7efb9;border:0;padding:8px 14px;border-radius:8px;color:#101b17;cursor:pointer}
+</style>
+<header><button id="toggle">Pause previews</button><b>HUBOT　 /　 CAMERA REVIEW</b>
+<h1>Table and wrist check</h1>
+<p aria-live="polite"><strong id="yoloState">Checking YOLO status…</strong>　<a id="yoloJump" hidden style="color:#b7efb9" href="#yoloImage">View annotated RGB</a></p>
+<p>Local camera review. The advisor cannot authorize movement. YOLO results come from separate queued jobs. Stop the server to release the cameras.</p>
+<p>Check the 96 mm marker and yellow 550 mm outline in live preview. Projected marks use the saved session pose. Depth has its own viewpoint.</p>
+</header>
+<style>
+#livePanel{max-width:1280px;margin:0 auto 18px}
+#livePanel h2{font-size:22px;margin:0}
+#livePanel .key,#wallTools{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0}
+#livePanel .key span{border-left:5px solid currentColor;padding-left:7px;font-weight:600}
+#liveImage{width:100%;display:block;border-radius:10px;background:#0c1713}
+#liveImage[hidden]{display:none}
+#liveRack{display:grid;grid-template-columns:repeat(17, minmax(45px,1fr));gap:4px;overflow:auto;padding:6px 0}
+#liveRack div{text-align:center;color:#0a4738;background:#c7f9e1;border-bottom:4px solid #40d19e;border-radius:5px;padding:6px 1px;line-height:1.35}
+#liveRack .empty{color:#b6cec5;background:#213e33;border:1px dashed #78958a}
+#liveRack strong{display:block;font:700 clamp(17px,2vw,24px) system-ui}
+#liveRack small{display:block;font-size:12px}
+#wallTools button,#wallTools select{float:none;background:#28483c;color:#eff2e6;border:1px solid #74968b;border-radius:7px;padding:8px 12px;font:inherit}
+#wallTools button[aria-pressed=true]{background:#98d9ff;color:#102018}
+#wallTools button:disabled{opacity:.5}
+#wallTools label{display:flex;align-items:center;gap:8px}
+#drawReadout{color:#ffcc86;font-weight:600}
+</style>
+<article id="livePanel" hidden>
+<h2>HuBot’s hand and draw position</h2>
+<p id="liveStatus" role="status"></p>
+<div class="key"><span id="rackCount" style="color:#64ffbe">HuBot rack</span><span style="color:#ffcb78">Planned draw</span><span style="color:#95dcff">Your pin</span><span style="color:#f6e860">YOLO detections</span></div>
+<canvas id="liveImage" width="1280" height="720" hidden aria-label="Overhead camera with HuBot rack assignments and draw guide"></canvas>
+<div id="liveRack" aria-label="HuBot rack from left to right"></div>
+<div id="wallTools">
+<label>Draw type <select id="drawKind"><option value="normal">Normal draw</option><option value="replacement">Flower or Kong replacement</option></select></label>
+<label>Stack <select id="drawStack"></select></label>
+<label>Tile <select id="drawLayer"><option value="upper">Upper</option><option value="lower">Lower</option></select></label>
+<button id="advanceDraw">Next tile</button>
+<button id="pinDraw" aria-pressed="false">Mark actual stack</button>
+<button id="resetDraw">Reset guide</button>
+</div>
+<p id="drawReadout"></p>
+<p id="drawNote">Manual guide only. Start at W01 for regular draws or W40 for replacements. Update for each player’s draws. No motor commands or turn changes.</p>
+</article>
+<article id="surfaceCheck" hidden style="max-width:1000px;margin:16px auto">
+<h2>Select a tile · automatic face detection</h2>
+<p>Click inside a green top face. Avoid the seam between tiles. The white cross marks your click. Blue outlines the selected tile and marks its calculated center. Keep the stack still during the depth check.</p>
+<label>Expected surface for RGB clicks <select id="surfaceLayer"><option value="upper">Upper (28 mm)</option><option value="lower">Single or lower (14 mm)</option></select></label>
+<div id="graspDesk" hidden>
+<style>
+#graspDesk{background:#102721;border:1px solid #476559;border-radius:12px;padding:16px;margin:14px 0}
+#graspDesk .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#graspDesk button,#graspDesk select{float:none;font:inherit;border-radius:7px;padding:9px;border:1px solid #73978a;background:#25423a;color:#effff6}
+#graspDesk #planGrasp{background:#bceebb;color:#12352b}
+#graspDesk #haltPreview{background:#923739;color:white}
+#graspDesk button:disabled{opacity:.45;cursor:not-allowed}
+#graspDesk canvas{width:100%;border-radius:8px}
+#graspDesk pre{white-space:pre-wrap;color:#ffdc95}
+</style>
+<h3>Connected wall pickup · trajectory preview</h3>
+<div class="tools"><button id="selectTile">Select tile</button><button id="selectDrop" disabled>Select destination</button><button id="removeDrop" disabled>Clear destination</button>
+<label>Arm <select id="planArm"><option value="auto">Auto by table side</option><option value="left">Left</option><option value="right">Right</option></select></label>
+<label>Grip <select id="planGrip"><option value="auto">Auto</option><option value="22">22 mm</option><option value="30">30 mm rotated</option></select></label>
+<label><input id="autoPlan" type="checkbox" checked> Calculate grip on selection</label>
+<button id="planGrasp" disabled>Plan grasp</button></div>
+<output id="planHint" aria-live="polite">Select a tile in the RGB image. Leave the stack still.</output>
+<pre id="planReport"></pre>
+<canvas id="trajectory" width="1280" height="720" hidden aria-label="Nominal fixed jaw path projected onto the selected camera frame"></canvas>
+<div class="tools" id="stageButtons"><strong>Preview stages</strong><button data-from="Approach" data-to="Approach" disabled>Approach</button><button data-from="Grab" data-to="Lift" disabled>Grab and lift</button><button data-from="Transport" data-to="Retract" disabled>Place and retract</button></div>
+<div class="tools"><button id="playPath" disabled>Preview movement</button><button id="haltPreview" disabled>STOP preview</button><span id="pathStage"></span></div>
+<p>Preview only. The line follows the modeled fixed jaw from the saved joint snapshot. Timing is illustrative. The pin and destination are image selections.</p>
+<h3>Execution supervisor</h3>
+<strong id="physicalState">Checking supervisor</strong>
+<div class="tools">
+<button data-physical="approach" disabled>Approach</button>
+<button data-physical="grab" disabled>Grab</button>
+<button data-physical="place" disabled>Place</button>
+<button data-physical="stop" style="background:#922e2e" disabled>Request supervisor stop</button>
+</div>
+<p>Preview controls affect animation only. The supervisor stop requires a connected controller and working network. It cannot replace a physical emergency stop. The browser cannot authorize a plan or reset a fault.</p>
+<output id="commandResult" aria-live="assertive"></output>
+<pre id="measuredJoints"></pre><pre id="controlReport"></pre>
+</div>
+<pre id="jointReadback"></pre><pre id="pinGeometry"></pre>
+<a id="pinEvidence" hidden style="color:#95dcff">Save target observation</a>
+<output id="surfaceResult" role="status"></output>
+<div id="jawReview" hidden>
+<h3>Jaw clearance · top surface projection</h3>
+<p id="jawBlock" style="color:#ffac99"></p>
+<canvas id="jawZoom" width="1000" height="420" style="width:100%" aria-label="Proposed jaw tips and rotated alternative"></canvas>
+<p>Blue outlines the target. Red estimates a neighboring tile at the sampled height. White shows 8 × 2 mm model tips. Gold shows the modeled sweep over a 6 mm approach gap per side. Red sweeps contain depth points at finger height. Zero samples means unknown. A touching stack leaves 0 mm for the 8 mm opening envelope on that side. Actual clearance and full finger paths remain unverified.</p>
+</div>
+<img id="surfaceStill" hidden alt="RGB snapshot with depth sample location">
+</article>
+<main></main>
+<section aria-label="Session evidence">
+<article><b id="mode">CHECKING SOURCE</b>
+<h2 id="lock">Motion blocked · No motor transport</h2>
+<p id="survey"></p><p id="sync"></p></article>
+<article id="advisor" hidden>
+<div id="nav" hidden><button id="firstScan">First scan</button><button id="prevScan">Previous scan</button><button id="nextScan">Next scan</button></div>
+<b>HUBOT　 /　 TABLE ADVISOR</b>
+<h2 id="phase"></h2>
+<p id="blocked" class="warn"></p>
+<div class="reviewgrid">
+<div><canvas id="map" width="1280" height="720"></canvas>
+<p id="source"></p><p>Discard marks use the final three characters of the CSV ID. R01 means DR01. FL1 to FL8 hold flowers. M21 means group 2, tile 1.</p><p>Yellow marks the newest discard. Green marks a proposed pickup. Arm choice is an estimate by table side. Motion is disabled.</p>
+<label><input type="checkbox" id="marks" checked> Show discard, flower and meld centers</label></div>
+<div>
+<h2 id="pick"></h2><p id="decision"></p><p id="why"></p>
+<div id="ranking"></div>
+<h3>Observed hand</h3><div id="visibleHand"></div>
+<h3>HuBot flowers</h3><div id="flowers"></div><p id="replacement"></p>
+<h3>Wall and draw guidance</h3><pre id="observedWall"></pre>
+<h3>Observed discards by position</h3><output id="publicOwners"></output><output id="paperChecks"></output>
+<h3>Unclaimed discards</h3><div id="rivers"></div>
+<div id="setup"><label>First draw <select id="dealer"><option value="3">Left</option><option value="0">HuBot</option><option value="1">Right</option><option value="2">Far</option></select></label>
+<label>Drawable before first draw <input id="remaining" type="number" min="1" max="64" value="64"></label></div>
+<div id="other" hidden>Check that a meld was actually exposed. A hidden tile alone is insufficient.
+<select id="claimant"><option value="1">Right</option><option value="2">Far</option><option value="3">Left</option></select>
+<input id="tiles" placeholder="All exposed faces, e.g. 2m 3m 4m"></div>
+<p id="warning">Confirm only after checking the image, turn, exposed tiles and any competing claims. These buttons log game events only.</p>
+<div id="confirm"></div><output id="notice"></output>
+</div></div></article>
+<style>
+#advisor h2{margin:10px 0}#advisor h3{font-size:15px;color:#a8cebc;margin:14px 0 6px}
+.reviewgrid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
+@media(max-width:920px){.reviewgrid{grid-template-columns:1fr}}
+#map{width:100%;background:#0a1410;border-radius:10px}
+#advisor button{float:none;margin:6px 6px 0 0}
+#advisor input,#advisor select,#frame{border:1px solid #74968b;border-radius:6px;padding:6px;background:#102018;color:white;font:inherit}
+#advisor label{display:inline-block;margin:7px 0}
+#visibleHand span,#rivers span{display:inline-block;background:#f4f3df;color:#0b3829;border-radius:4px;padding:4px 6px;margin:2px;font-weight:600;font-size:14px}
+#rivers span{background:#365248;color:white}#ranking{max-height:140px;overflow:auto;font:14px/1.6 monospace;white-space:pre-wrap}
+</style>
+<article id="det"><h2>Recorded observations</h2><label>Observation <select id="frame"><option value="">Latest available</option></select></label>
+<div id="recorded" hidden><p id="times"></p><div id="still"></div><output id="pixel">Select a saved observation and click its RGB image for survey pixels.</output></div>
+<h2 id="yoloImage">YOLO · Exact source image</h2><img hidden alt="Detection evidence"><p id="latency">Waiting for a recorded observation and a queued detection result.</p>
+<p id="hand"></p><p>Candidate flat centers in mm at 14 mm above the marker. Invalid for stacked or upright tiles. Numbered rack slots use the upright face plane.</p>
+<div id="boxes"></div></article>
+<article><h2>Confirmed public state and strategy</h2><pre id="turn">No confirmed observation events</pre></article>
+<article><h2>Dual arm evidence</h2><pre id="tasks">No task assigned. No workspace reserved. Joint feedback unavailable.</pre></article>
+<article><h2>Event timeline</h2><pre id="events">Waiting for evidence</pre></article>
+</section>
+<style>section{margin-top:18px;display:grid;gap:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;line-height:1.5}#still{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:10px}#still img{cursor:crosshair}#det img{max-width:1100px}#boxes{display:flex;flex-wrap:wrap;gap:8px}#boxes span{padding:8px;border:1px solid #416251;border-radius:6px}#lock{color:#ffd277;margin-top:10px}#hand{color:#b7efb9;font-weight:bold}</style>
+<script>
+const feeds={rgb:'D435i · RGB',depth:'D435i · Native depth',left:'Left wrist',right:'Right wrist'}
+let paused=false,review=false
+const button=document.querySelector('button')
+button.onclick=()=>{paused=!paused;clearSurface();button.textContent=paused?'Resume previews':'Pause previews'}
+for(const [key,title] of Object.entries(feeds)){
+ const card=document.createElement('article')
+ card.innerHTML='<h2></h2><img hidden><output>Connecting…</output>'
+ card.querySelector('h2').textContent=title
+ document.querySelector('main').append(card)
+ const image=card.querySelector('img'),status=card.querySelector('output')
+ image.alt=title
+ if(key==="rgb")image.id="graspRGB"
+ if(key==="rgb")image.onclick=e=>{
+   if(paused||review||byId("surfaceCheck").hidden)return
+   const b=image.getBoundingClientRect()
+   const pixel=[Math.floor((e.clientX-b.left)*1280/b.width),Math.floor((e.clientY-b.top)*720/b.height)]
+   image.style.cursor="default"
+   if(selectingDrop&&selectedPin){dropPixel=pixel;invalidatePlan();if(byId("autoPlan").checked)byId("planGrasp").click()}
+   else checkSurface(pixel,byId("surfaceLayer").value)
+   byId("surfaceCheck").scrollIntoView({block:"start"})
+ }
+ async function refresh(){
+  if(review){setTimeout(refresh,1000);return}
+  if(paused){status.textContent='Paused · Display frozen';status.className='warn';setTimeout(refresh,250);return}
+  try{
+   const response=await fetch(key,{cache:'no-store',signal:AbortSignal.timeout(1800)})
+   if(!response.ok)throw Error('Camera endpoint unavailable')
+   const data=await response.json()
+   const id=data.device?.configured||data.device?.node||key
+   if(data.error)throw Error(id+' · '+data.error)
+   if(!paused){
+    image.src='data:image/jpeg;base64,'+data.jpeg
+    image.hidden=false
+    status.className=''
+    status.textContent=[id,data.device?.model,data.detail,'Host arrival '+data.arrival_ns+' ns','Frame age at read '+data.age_ms+' ms'].filter(Boolean).join(' · ')
+   }
+  }catch(error){image.hidden=true;status.className='warn';status.textContent=error.message}
+  setTimeout(refresh,image.hidden?1000:180)
+ }
+ refresh()
+}
+const show=(id,x)=>document.getElementById(id).textContent=typeof x==='string'?x:JSON.stringify(x,null,2)
+
+const byId=id=>document.getElementById(id), seats=['HuBot','Right','Far','Left']
+let picture=null,shown=null,posting=false,expiry,scanned=[]
+function stepScan(step){
+ const sel=byId('frame')
+ if(!scanned.length)return
+ const i=scanned.indexOf(sel.value)
+ const n=step===0?0:Math.max(0,Math.min(scanned.length-1,(i<0?scanned.length-1:i)+step))
+ sel.value=scanned[n]
+ invalidate("Loading selected evidence")
+}
+byId("firstScan").onclick=()=>stepScan(0)
+byId("prevScan").onclick=()=>stepScan(-1)
+byId("nextScan").onclick=()=>stepScan(1)
+byId("frame").onchange=()=>invalidate("Loading selected evidence")
+function tags(el,values){
+ el.replaceChildren(...values.map(v=>{const t=document.createElement('span');t.textContent=v;return t}))
+}
+function invalidate(note){
+ clearTimeout(expiry);shown=null;picture=null
+ byId("map").getContext("2d").clearRect(0,0,1280,720)
+ for(const id of ["confirm","pick","decision","why","ranking","source","visibleHand","rivers","phase"])show(id,"")
+ show("blocked",note)
+}
+function paint(){
+ if(!picture||!shown)return
+ const ctx=byId("map").getContext("2d"),{a,d}=shown
+ ctx.drawImage(picture,0,0,1280,720)
+ if(byId("marks").checked)for(const m of a.marks||[]){
+   const [x,y]=m.uv
+   ctx.fillStyle='#092119cc';ctx.fillRect(x-15,y-15,30,13)
+   const discard=m.slot.startsWith("D")
+   ctx.fillStyle=!discard?(m.slot.startsWith("FL")?"#ffb4de":"#edce9c"):({L:'#8eebe0',F:'#dfcaff',R:'#ffb2cf',H:'#ffd593',X:'#fff'})[m.slot[1]]
+   ctx.font='bold 11px system-ui';ctx.fillText(discard?m.slot.slice(1):m.slot,x-12,y-5)
+   ctx.fillRect(x-2,y-2,4,4)
+ }
+ function outline(b,color,pad,caption,width){
+   const [x,y,u,v]=b.box
+   ctx.strokeStyle=color;ctx.lineWidth=width
+   ctx.strokeRect(x-pad,y-pad,u-x+2*pad,v-y+2*pad)
+   ctx.font='bold 15px system-ui'
+   const ty=Math.max(17,y-pad-3)
+   ctx.fillStyle='#091a15';ctx.fillRect(x,ty-15,ctx.measureText(caption).width+6,18)
+   ctx.fillStyle=color;ctx.fillText(caption,x+2,ty)
+ }
+ for(const b of d.boxes)outline(b,'#9ce0ff',0,b.tile+' '+Math.round(100*b.confidence)+'%',1.5)
+ if(a.latest)outline(a.latest,'#ffcf33',3,a.latest.slot+' '+a.latest.tile,4)
+ if(a.target)outline(a.target,'#43ff89',10,a.target.slot+' '+a.target.tile,4)
+}
+byId("marks").onchange=paint
+function renderAdvisor(data){
+ const a=data.advice,t=data.turn?.state
+ if(!a)return
+ const d=data.detection||(data.observation&&{bundle:data.observation.bundle,boxes:[]})
+ byId('advisor').hidden=false
+ show("paperChecks",a.paper_rejected==null?"":"Printed labels excluded "+a.paper_rejected+" · Uncertain marks "+(a.paper_uncertain??0))
+ show("observedWall",[a.draw_hint||"No confirmed draw",...(a.wall||[]).map((v,i)=>"W"+String(i+1).padStart(2,"0")+" "+v)].join("  "))
+ byId("observedWall").style.whiteSpace="pre-wrap"
+ show("publicOwners",(a.ownership||[]).map(x=>x.slot+" "+(seats[x.seat]||"shared")+" "+x.tile).join(" · ")||"No assignments")
+ scanned=data.scanned||[]
+ byId("nav").hidden=data.mode!=="replay"||!scanned.length
+ byId("setup").hidden=a.phase!=="setup"
+ byId("other").hidden=!a.review_claim
+ const phase=a.phase||t?.phase||'setup', seat=a.seat??t?.current_seat
+ show("phase",(phase==='setup'?'Setup':seats[seat]+' · '+phase.replaceAll('_',' '))+'  /  '+(data.mode==='replay'?'Recorded review':'Live review'))
+ show("blocked",a.blocked||(a.phase==="awaiting_response"?"Claim window open. Resolve competing claims before recording a result.":""))
+ const q=a.decision,p=a.target,l=a.latest
+ show("pick",p?p.arm+' arm proposal · '+p.tile+' at '+p.slot+(p.flat_xy_mm?' · XY '+p.flat_xy_mm.join(', ')+' mm':''): 'No pickup proposed')
+ show("decision",[(l?seats[l.seat]+' discarded '+l.tile+' at '+l.slot+' · '+Math.round(100*l.confidence)+'%':''),
+   q?('Advice  '+q.action+' '+(q.tile||'')+' '+(q.selected_meld||[]).join(' ')+' · '+q.source):''].filter(Boolean).join('   /   '))
+ show('why',q?('Candidates  '+q.candidates.map(x=>x.action+' '+(x.tile||'')).join(' · ')+'   '+q.rule):'')
+ const scores=q?.response_scores||q?.ranking||[]
+ show('ranking',scores.map(x=>(x.tile||x.action)+' '+(x.meld_tiles||[]).join(' ')+'   shanten '+Number(x.shanten.toFixed(2))+'   improving '+Number(x.unseen_improving.toFixed(2))).join('\n'))
+ tags(byId("visibleHand"),a.observed||[])
+ tags(byId("flowers"),(a.flowers||[]).map((f,i)=>'FL'+(i+1)+' '+f))
+ show("replacement",a.pending_flower?'Check the exposed flower and confirm before replacing it.':
+   a.replacement_hint?'Expected tail '+a.replacement_hint+'. Check the actual last occupied stack before taking one tile. Stop if counts disagree.':
+   a.phase==='setup'?'Finish opening flower replacements first. Enter remaining drawable tiles.':'')
+ byId('rivers').replaceChildren(...seats.map((name,i)=>{
+  const row=document.createElement("div"),values=(a.history||[]).filter(x=>x.seat===i).map(x=>x.slot+' '+x.tile)
+  tags(row,values);row.prepend(name+'  ');return row
+ }))
+ byId("confirm").replaceChildren()
+ if(!d){invalidate(a.blocked);return}
+ const previous=shown
+ shown={a,d}
+ show("source",(a.layout==='slide'?'Slide trial · ':'')+'Observation '+d.bundle+(data.detection?' · '+d.age_s+' s since capture':' · Projected marks only. Detector pending.'))
+ clearTimeout(expiry)
+ if(data.mode!=='replay'&&!a.blocked)expiry=setTimeout(()=>invalidate("Stale review. Waiting for fresh evidence."),Math.max(0,2000-d.age_s*1000))
+ function ready(){
+   if(shown?.d.bundle!==d.bundle)return
+   paint()
+   for(const action of a.actions||[]){
+     const btn=document.createElement('button')
+     btn.textContent=action
+     btn.onclick=async()=>{
+       if(posting||shown?.d.bundle!==d.bundle)return
+       posting=true
+       try{
+         const request={bundle:d.bundle,sequence:a.sequence,action,reviewed:true,dealer:+byId("dealer").value,drawable:+byId("remaining").value,claimant:+byId("claimant").value,tiles:byId("tiles").value}
+         const res=await fetch("confirm-observation",{method:"POST",referrerPolicy:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)})
+         const result=await res.json()
+         show("notice",result.error||'Saved '+result.saved)
+         if(res.ok)invalidate('Checking next phase')
+       }catch{show("notice","Confirmation unavailable. Check history before retrying.")}
+       finally{posting=false}
+     }
+     byId("confirm").append(btn)
+   }
+ }
+ if(previous?.d.bundle===d.bundle&&picture)ready()
+ else{
+   picture=null
+   const ctx=byId("map").getContext("2d");ctx.clearRect(0,0,1280,720)
+   const image=new Image()
+   image.onload=()=>{if(shown?.d.bundle===d.bundle){picture=image;ready()}}
+   image.onerror=()=>{if(shown?.d.bundle===d.bundle)invalidate("Source image missing")}
+   image.src="recorded/"+d.bundle+"/rgb"
+ }
+}
+
+// Reference for the already running December 13 survey worker. New workers
+// send their own projected centers, including lens distortion.
+const referenceWall=[[[965,398],[958,415]],[[955,375],[948,392]],[[945,353],[939,370]],[[936,332],[930,349]],[[928,312],[922,329]],[[920,294],[914,310]],[[912,276],[907,292]],[[905,260],[900,275]],[[898,244],[893,259]],[[891,228],[886,244]],[[885,214],[880,229]],[[879,200],[874,216]],[[848,183],[845,198]],[[822,181],[819,197]],[[796,180],[793,195]],[[770,178],[767,193]],[[743,176],[741,191]],[[717,174],[714,190]],[[690,173],[688,188]],[[663,171],[662,186]],[[637,169],[635,184]],[[610,167],[609,183]],[[583,165],[582,181]],[[556,164],[555,179]],[[528,162],[528,177]],[[501,160],[501,176]],[[474,158],[474,174]],[[446,156],[447,172]],[[416,170],[417,186]],[[411,183],[412,200]],[[405,197],[407,214]],[[400,212],[402,229]],[[394,228],[396,245]],[[388,244],[390,262]],[[382,262],[384,279]],[[375,280],[377,298]],[[368,300],[370,317]],[[360,320],[363,338]],[[352,342],[355,360]],[[343,365],[346,384]]]
+const source=byId("liveImage"), brush=source.getContext("2d",{willReadFrequently:true})
+const stackMenu=byId("drawStack"),layerMenu=byId("drawLayer"),kindMenu=byId("drawKind")
+const wallName=n=>"W"+String(n).padStart(2,"0")
+const handName=n=>"H"+String(n).padStart(2,"0")
+const tileName=t=>!t?"·":t[1]==="z"?["","東","南","西","北","白","發","中"][+t[0]]:
+ t[1]==="f"?["","春","夏","秋","冬","梅","蘭","菊","竹"][+t[0]]:t[0]+({m:"萬",s:"條",p:"筒"}[t[1]]||t[1])
+for(let i=1;i<=40;i++)stackMenu.add(new Option(wallName(i),i))
+let cursors={normal:0,replacement:79},pins={},pinning=false,currentFrame=null,handKey=""
+let surfaceRequest=0
+// Project a nominal 30 by 22 mm tile face into this particular RGB snapshot.
+// face_uv winds (+long,+cross), (+long,-cross), (-long,-cross), (-long,+cross).
+function jawReview(d,img){
+ const g=d.geometry
+ if(!g)return
+ const panel=byId("jawReview"),canvas=byId("jawZoom"),ctx=canvas.getContext("2d")
+ const c=g.face_uv
+ const project=(x,y)=>{
+   const s=x/30+.5,t=y/22+.5
+   return [0,1].map(i=>s*t*c[0][i]+s*(1-t)*c[1][i]+(1-s)*(1-t)*c[2][i]+(1-s)*t*c[3][i])
+ }
+ const [cx,cy]=project(0,0)
+ const blocked=g.neighbor_probes.filter(p=>p.obstruction)
+ const sides=blocked.map(p=>{
+   const [u,v]=p.pixel,dx=u-cx,dy=v-cy
+   return (Math.abs(dx)>Math.abs(dy)?dx<0?"left":"right":dy<0?"above":"below")+" at RGB ("+u+", "+v+"), "+p.height_mm+" mm"
+ })
+ panel.hidden=false
+ show("jawBlock",sides.length?"Possible obstruction in the image · "+sides.join(" · "):"No positive adjacent probe. Clearance remains unknown.")
+ ctx.fillStyle="#091912";ctx.fillRect(0,0,1000,420)
+ for(const alt of [false,true]){
+   const ox=alt?506:6
+   ctx.save()
+   ctx.translate(ox,0)
+   ctx.fillStyle="#eaffef";ctx.font="bold 19px system-ui"
+   ctx.fillText(alt?"Rotated grip · 30 mm":"Proposed grip · 22 mm",14,29)
+   ctx.font="15px system-ui"
+   const tips=g.finger_sweeps?.[Number(alt)]?.tips
+   const risk=tips?.some(t=>t.status==="obstruction")||(!alt&&blocked.length)
+   ctx.fillStyle=risk?"#ff9993":"#ffd277"
+   ctx.fillText(risk?"Blocked · possible overlap at finger depth":"Clearance unverified · do not move",14,53)
+   ctx.save()
+   ctx.beginPath();ctx.rect(0,69,488,332);ctx.clip()
+   ctx.translate(244,235);ctx.scale(3.6,3.6);ctx.translate(-cx,-cy)
+   ctx.drawImage(img,0,0)
+   const pt=(along,across)=>alt?project(across,along):project(along,across)
+   function rect(x,y,w,h,col,fill){
+    ctx.beginPath()
+    for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]])ctx.lineTo(...pt(x+i*w/2,y+j*h/2))
+    ctx.closePath();ctx.strokeStyle=col;ctx.lineWidth=.8;ctx.fillStyle=fill;ctx.fill();ctx.stroke()
+   }
+   if(!alt)g.neighbor_probes.forEach((p,i)=>{
+     if(p.obstruction)rect(0,i?22:-22,30,22,"#ff695f","#ff382a55")
+   })
+   const half=alt?15:11
+   rect(0,0,alt?22:30,2*half,"#6eeaff","#00caff16")
+   for(const side of [-1,1]){
+     // MJCF fixed_jaw_box4 and moving_jaw_box2. Each tip is 8 mm wide and 2 mm thick.
+     const tip=tips?.[side===1?1:0]
+     const hit=tip?.status==="obstruction"
+     rect(0,side*(half+4),8,8,hit?"#ff6058":"#ffe284",hit?"#ff24249c":"#ffba1540")
+     rect(0,side*(half+7),8,2,"#fffac2","#fffac2")
+     ctx.beginPath();ctx.moveTo(...pt(0,side*(half+16)));ctx.lineTo(...pt(0,side*(half+9)))
+     for(const j of [-1,1]){ctx.moveTo(...pt(0,side*(half+9)));ctx.lineTo(...pt(j*2,side*(half+12)))}
+     ctx.strokeStyle="#fffac2";ctx.lineWidth=1;ctx.stroke()
+   }
+   ctx.restore()
+   ctx.font="14px system-ui";ctx.fillStyle="#ffedc5"
+   if(tips)ctx.fillText("Points at jaw height / sampled per tip   "+tips.map(t=>t.occupied+"/"+t.samples).join("   ·   "),12,416)
+   ctx.restore()
+ }
+}
+
+let selectedPin=null,dropPixel=null,selectingDrop=false,pathData=null,planRevision=0,animation=0
+const hint=s=>show("planHint",s)
+function stageButtons(){
+ for(const el of document.querySelectorAll("#stageButtons button")){
+   el.disabled=!!animation||!pathData||!pathData.points.some(p=>p.stage===el.dataset.from)
+ }
+}
+function haltPreview(){
+ cancelAnimationFrame(animation)
+ animation=0
+ stageButtons()
+ byId("haltPreview").disabled=true
+ byId("playPath").disabled=!pathData
+ show("pathStage","Preview stopped")
+}
+function invalidatePlan(reset=false){
+ ++planRevision
+ pathData=null
+ haltPreview()
+ selectingDrop=false
+ if(reset){selectedPin=null;dropPixel=null}
+ byId("trajectory").hidden=true
+ byId("selectDrop").disabled=!selectedPin
+ byId("removeDrop").disabled=!dropPixel
+ byId("planGrasp").disabled=!selectedPin||paused
+ show("pathStage","");show("planReport","")
+ hint(selectedPin?"Target RGB "+selectedPin.pin.join(", ")+(dropPixel?" · Destination RGB "+dropPixel.join(", "):" · Optional destination for placement preview"):"Select a tile in the RGB image.")
+}
+function chooseRGB(drop){
+ if(paused){hint("Resume the camera display first.");return}
+ invalidatePlan(!drop)
+ selectingDrop=drop
+ hint(drop?"Click the intended empty destination in D435i RGB.":"Click inside the green face in D435i RGB.")
+ const rgb=byId("graspRGB")
+ rgb.style.cursor="crosshair"
+ rgb.scrollIntoView({block:"center"})
+}
+byId("selectTile").onclick=()=>chooseRGB(false)
+byId("selectDrop").onclick=()=>chooseRGB(true)
+byId("removeDrop").onclick=()=>{dropPixel=null;invalidatePlan()}
+for(const id of ["planArm","planGrip"])byId(id).onchange=()=>invalidatePlan()
+byId("haltPreview").onclick=haltPreview
+document.addEventListener("keydown",e=>{if(animation&&e.code==="Space"){e.preventDefault();haltPreview()}})
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&animation)haltPreview()})
+function drawPath(index){
+ const {img,points,drop}=pathData,cv=byId("trajectory"),ctx=cv.getContext("2d")
+ cv.hidden=false;ctx.drawImage(img,0,0)
+ ctx.fillStyle="#06181545";ctx.fillRect(0,0,1280,720)
+ ctx.lineWidth=4
+ for(let i=1;i<points.length;i++){
+   ctx.strokeStyle=i>index?"#e4f8ff70":"#66ffd6"
+   ctx.beginPath();ctx.moveTo(...points[i-1].uv);ctx.lineTo(...points[i].uv);ctx.stroke()
+ }
+ function mark(p,c){ctx.strokeStyle=c;ctx.beginPath();ctx.arc(...p,14,0,2*Math.PI);ctx.stroke()}
+ if(drop)mark(drop,"#ffd267")
+ const point=points[index]
+ mark(point.uv,"#fff")
+ show("pathStage",point.stage+" · modeled XYZ ("+point.xyz.join(", ")+") mm")
+}
+byId("playPath").onclick=()=>playSegment()
+for(const el of document.querySelectorAll("#stageButtons button"))el.onclick=()=>playSegment(el.dataset.from,el.dataset.to)
+function playSegment(first,last){
+ if(!pathData||paused)return
+ byId("playPath").disabled=true;byId("haltPreview").disabled=false
+ const begin=first?pathData.points.findIndex(p=>p.stage===first):0
+ const end=last?pathData.points.findLastIndex(p=>p.stage===last):pathData.points.length-1
+ const start=performance.now()
+ function frame(now){
+  const i=Math.min(end,begin+Math.max(0,Math.floor((now-start)/60)))
+  drawPath(i)
+  if(i<end)animation=requestAnimationFrame(frame)
+  else{animation=0;stageButtons();byId("playPath").disabled=false;byId("haltPreview").disabled=true}
+ }
+ animation=requestAnimationFrame(frame)
+ stageButtons()
+}
+byId("planGrasp").onclick=async()=>{
+ if(!selectedPin||paused)return
+ const configured=byId("planArm").value
+ const arm=configured==="auto"?(selectedPin.geometry.center_mm[1]<0?"right":"left"):configured
+ invalidatePlan()
+ const rev=planRevision
+ byId("planGrasp").disabled=true
+ hint("Checking a fresh RGBD pair and solving the arm model…")
+ try{
+  const res=await fetch("plan-grasp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({target:selectedPin.target_id,arm,grip:byId("planGrip").value,drop:dropPixel}),signal:AbortSignal.timeout(15000)})
+  if(!res.headers.get("Content-Type")?.includes("application/json"))throw Error("Preview planner unavailable")
+  const d=await res.json()
+  if(!res.ok||d.error)throw Error(d.error||"Planning failed")
+  const img=new Image()
+  img.src="data:image/jpeg;base64,"+d.jpeg
+  await img.decode()
+  if(rev!==planRevision||paused)return
+  if(d.motion_allowed!==false||d.selection!==selectedPin.target_id)throw Error("Unexpected planner response")
+  pathData={img,drop:d.drop,points:d.path.flatMap(leg=>leg.uv.map((uv,i)=>({stage:leg.stage,uv,xyz:leg.xyz[i]})))}
+  hint("Snapshot · "+d.arm+" arm · "+d.selected+" mm grip · "+d.skew_ms+" ms camera skew · "+(d.drop?"includes placement":"lift only"))
+  show("planReport",d.alternatives.map(a=>a.width+" mm grip · "+(a.hover_mm||80)+" mm approach above face · worst IK error "+a.worst[0]+" mm · tilt "+a.worst[1]+"° · jaw error "+a.worst[2]+"°\n"+(a.blocks.join(" · ")||"No screening flags")).join("\n")+"\n\nMotion blocked\n"+d.blocks.join("\n"))
+  drawPath(0);stageButtons();byId("playPath").disabled=false
+ }catch(e){if(rev===planRevision)hint(e.message)}
+ finally{if(rev===planRevision)byId("planGrasp").disabled=!selectedPin||paused}
+}
+
+function clearSurface(){
+ invalidatePlan(true)
+ byId("jawReview").hidden=true
+ surfaceRequest++
+ byId("surfaceStill").hidden=true
+ const link=byId("pinEvidence")
+ if(link.href)URL.revokeObjectURL(link.href)
+ link.hidden=true
+ show("surfaceResult","")
+ show("pinGeometry","")
+}
+byId("surfaceLayer").onchange=clearSurface
+async function checkSurface(pixel,layer,guideKey=null){
+ if(byId("surfaceCheck").hidden)return
+ clearSurface()
+ const id=surfaceRequest
+ byId("surfaceLayer").value=layer
+ show("surfaceResult","Finding the green face and measuring depth inside it…")
+ try{
+  const r=await fetch("pickup-check/"+layer+"/"+pixel.join("/"),{cache:"no-store",signal:AbortSignal.timeout(4500)})
+  if(!r.ok)throw Error("Surface check unavailable")
+  const d=await r.json()
+  if(id!==surfaceRequest)return
+  if(d.error)throw Error(d.error)
+  const still=byId("surfaceStill")
+  still.src="data:image/jpeg;base64,"+d.jpeg
+  still.hidden=false
+  await still.decode()
+  if(id!==surfaceRequest)return
+  jawReview(d,still)
+  if(d.geometry){
+   selectedPin=d;invalidatePlan()
+   if(guideKey){pins[guideKey]=d.pin;paintLive()}
+  }
+  else {hint(d.geometry_block||d.reason);if(guideKey){delete pins[guideKey];paintLive()}}
+  if(d.target_id){
+    const link=byId("pinEvidence")
+    const {jpeg,...observation}=d
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(observation,null,2)],{type:"application/json"}))
+    link.download="pin_"+d.rgb_ns+".json"
+    link.hidden=false
+  }
+  const xyz=d.projected_surface_mm
+  const lines=[]
+  if(d.face_samples)lines.push("Face center checked at "+d.face_samples+" interior depth samples")
+  if(d.clicked_pixel)lines.push("White cross · clicked RGB "+d.clicked_pixel.join(", ")+" · blue circle · refined sample "+d.pin.join(", ")+" on the same face")
+  if(d.geometry)lines.push("Estimated face center "+d.geometry.center_mm.join(", ")+" mm · long axis "+d.geometry.yaw_deg+"° · closing axis "+d.geometry.jaw_axis_deg+"°",
+   "Adjacent sample heights (mm) "+d.geometry.neighbor_probes.map(p=>p.height_mm??"unknown").join(", ")+" · Red indicates a possible obstruction.")
+  if(d.geometry_block)lines.push(d.geometry_block)
+  for(const c of d.candidates||[])if(c.table_center_mm)lines.push(c.arm+" nominal base XYZ "+c.nominal_base_center_mm.join(", ")+" mm · unverified")
+  if(d.candidates?.[0]?.table_center_mm)lines.push("Table grasp center estimate "+d.candidates[0].table_center_mm.join(", ")+" mm · no trajectory authorized")
+  if(d.target_id)lines.push("Observation "+d.target_id)
+  show("pinGeometry",lines.join("\n"))
+  show("surfaceResult",["Snapshot "+new Date().toLocaleTimeString(),"RGB "+d.pin.join(", "),layer+" expected "+d.expected_mm+" mm",
+   "Raw height "+(d.raw_height_mm??d.height_mm??"unknown")+" mm",
+   "Tabletop "+(d.tabletop_mm??"unknown")+" mm · "+(d.reference_count??0)+" references",
+   "Corrected "+(d.corrected_height_mm??"unknown")+" mm · uncertainty "+(d.uncertainty_mm??"unknown")+" mm",
+   d.depth_status||"Local depth unverified",d.spread_mm!=null?"Central 80% span "+d.spread_mm+" mm":"",
+   xyz?"Estimated table XYZ ("+xyz.join(", ")+") mm":"",
+   d.samples+" samples",d.skew_ms+" ms arrival skew","Pose "+d.pose.slice(0,12),d.reason,"Motion blocked"].filter(Boolean).join(" · "))
+  if(d.geometry&&byId("autoPlan").checked&&!byId("graspDesk").hidden)await byId("planGrasp").onclick()
+ }catch(e){if(id===surfaceRequest){show("surfaceResult",e.message);hint(e.message)}}
+}
+function guide(){
+ const kind=kindMenu.value,n=cursors[kind]
+ return {kind,n,stack:Math.floor(n/2)+1,upper:kind==="normal"?n%2===0:n%2===1}
+}
+function armPin(active){
+ pinning=active
+ byId("pinDraw").setAttribute("aria-pressed",String(active))
+ byId("pinDraw").textContent=active?"Click a tile on the image":"Mark actual stack"
+ source.style.cursor=active?"crosshair":"default"
+}
+function syncGuide(){
+ clearSurface()
+ const {kind,n,stack,upper}=guide()
+ stackMenu.value=stack
+ layerMenu.value=upper?"upper":"lower"
+ byId("advanceDraw").disabled=cursors.replacement-cursors.normal<=16
+ armPin(false)
+ paintLive()
+}
+function setGuide(n){
+ const k=kindMenu.value
+ if((k==="normal"?cursors.replacement-n:n-cursors.normal)<16){
+   syncGuide()
+   show("drawReadout","Check the counts. The final 16 tiles are reserved.")
+   return
+ }
+ if(Math.floor(n/2)!==Math.floor(cursors[k]/2))delete pins[k]
+ cursors[k]=n
+ syncGuide()
+}
+kindMenu.onchange=syncGuide
+stackMenu.onchange=layerMenu.onchange=()=>setGuide(2*(+stackMenu.value-1)+Number((kindMenu.value==="normal")===(layerMenu.value==="lower")))
+byId("advanceDraw").onclick=()=>setGuide(guide().n+(kindMenu.value==="normal"?1:-1))
+byId("resetDraw").onclick=()=>{cursors={normal:0,replacement:79};pins={};kindMenu.value="normal";syncGuide()}
+byId("pinDraw").onclick=()=>armPin(!pinning)
+source.onclick=e=>{
+ if(!pinning||!currentFrame||paused)return
+ const r=source.getBoundingClientRect()
+ pins[kindMenu.value]=[Math.round((e.clientX-r.left)*1280/r.width),Math.round((e.clientY-r.top)*720/r.height)]
+ armPin(false)
+ checkSurface(pins[kindMenu.value],guide().upper?"upper":"lower",kindMenu.value)
+ paintLive()
+}
+function paintLive(){
+ if(!currentFrame||paused)return
+ const {img,d}=currentFrame
+ const ctx=brush
+ ctx.drawImage(img,0,0,1280,720)
+ const {kind,stack,upper}=guide(),pin=pins[kind]
+ const [x,y]=(d.wall_uv||referenceWall)[stack-1][upper?0:1]
+ const layer=upper?"upper":"lower"
+ let green=0
+ const inside=x>=10&&x<1270&&y>=10&&y<710
+ if(inside){
+   const pixels=ctx.getImageData(x-9,y-9,18,18).data
+   for(let i=0;i<pixels.length;i+=4)if(pixels[i+1]>pixels[i]+7&&pixels[i+1]>pixels[i+2]+7)green++
+ }
+ const hint=!inside?"Outside view":green<150?"No clear green back":"Check stack and layer"
+ function tag(cx,cy,text,color){
+    ctx.font="bold 16px system-ui"
+    const w=Math.ceil(ctx.measureText(text).width)+20
+    cx=Math.max(w/2+3,Math.min(1277-w/2,cx))
+    ctx.fillStyle="#071c19f5";ctx.fillRect(cx-w/2,cy-17,w,33)
+    ctx.fillStyle=color;ctx.textAlign="center";ctx.fillText(text,cx,5+cy)
+ }
+ function marker(cx,cy,text,color,dashed){
+    const ty=cy<115?cy+85:cy-84
+    ctx.save()
+    ctx.lineWidth=4;ctx.strokeStyle=color
+    ctx.beginPath();ctx.moveTo(cx,cy+Math.sign(ty-cy)*24);ctx.lineTo(cx,ty);ctx.stroke()
+    if(dashed)ctx.setLineDash([7,5])
+    ctx.beginPath();ctx.arc(cx,cy,24,0,2*Math.PI);ctx.stroke()
+    ctx.setLineDash([]);ctx.fillStyle=color;ctx.fillRect(cx-3,cy-3,6,6)
+    tag(cx,ty,text,color)
+    ctx.restore()
+ }
+ if(inside)marker(x,y,"Plan  "+wallName(stack)+"  ·  "+layer,"#ffbb50",true)
+ if(pin)marker(...pin,"Your stack · "+layer,"#78ceff",false)
+ const assigned=d.boxes.filter(b=>b.slots.length===1&&d.rack[b.slots[0]-1]===b.tile)
+ const mint="#56ffc2"
+ for(const b of assigned){
+   const [l,t,r,u]=b.box
+   ctx.fillStyle="#00dd9040";ctx.fillRect(l,t,r-l,u-t)
+   ctx.strokeStyle=mint;ctx.lineWidth=3;ctx.strokeRect(l,t,r-l,u-t)
+   const mid=(l+r)/2
+   ctx.fillStyle="#082e24";ctx.fillRect(mid-17,u+2,34,23)
+   ctx.fillStyle=mint;ctx.textAlign="center";ctx.font="bold 14px system-ui";ctx.fillText(handName(b.slots[0]),mid,u+19)
+ }
+ const order=[...d.rack].reverse(),key=JSON.stringify(order)
+ if(key!==handKey){
+   handKey=key
+   byId("liveRack").replaceChildren(...order.map((t,i)=>{
+     const el=document.createElement("div")
+     if(!t)el.className="empty"
+     for(const [type,title] of [["small",handName(17-i)],["strong",tileName(t)],["small",t||"?"]]){
+       const child=document.createElement(type);child.textContent=title;el.append(child)
+     }
+     return el
+   }))
+ }
+ show("rackCount","HuBot rack · "+assigned.length+" assigned")
+ const ref=d.wall_uv?"Session pose":"Dec 13 pose"
+ show("drawReadout",pin?"Your pin · RGB ("+pin.join(", ")+") · "+layer+" · Verify in person":
+  ref+" · "+wallName(stack)+" "+layer+" · "+hint+". "+(green<150?"Use Mark actual stack if the wall differs.":"Guide only. Confirm before drawing."))
+}
+
+let watching=false
+async function watchLive(){
+ try{
+   const r=await fetch("live-yolo",{cache:"no-store",signal:AbortSignal.timeout(900)})
+   if(!r.ok)throw Error("Live detector disconnected")
+   const d=await r.json()
+   if(d.error)throw Error(d.error)
+   const label="Live YOLO · "+d.boxes.length+" detections · "+d.inference_ms+" ms inference · "+d.age_ms+" ms frame age"+(d.seconds_left==null?"":" · Detector session ends in "+Math.ceil(d.seconds_left/60)+" min")
+   show("yoloState",label)
+   show("liveStatus",label)
+   byId("yoloState").className=""
+   if(paused){
+      source.hidden=true
+      show("drawReadout","Paused")
+   }else{
+      const img=new Image()
+      img.src="data:image/jpeg;base64,"+d.jpeg
+      await img.decode()
+      source.hidden=false
+      currentFrame={img,d}
+      paintLive()
+   }
+ }catch(e){
+   currentFrame=null
+   handKey=""
+   show("rackCount","HuBot rack · unavailable")
+   show("drawReadout","No current image. Draw guide unavailable.")
+   byId("liveImage").hidden=true
+   byId("yoloState").className="warn"
+   show("liveRack","")
+   show("liveStatus",e.message)
+   show("yoloState",e.message)
+ }
+ setTimeout(watchLive,65)
+}
+async function evidence(){
+ try{
+ const choose=document.querySelector('#frame')
+ const requested=choose.value
+ const r=await fetch('diagnostics'+(choose.value?'/'+choose.value:''),{cache:'no-store',signal:AbortSignal.timeout(2200)})
+ if(!r.ok)throw Error()
+ const data=await r.json(),s=data.session,d=data.detection,t=data.turn
+ if(choose.value!==requested){setTimeout(evidence,50);return}
+ for(const key of data.available||[])if(!choose.options.namedItem(key)){const opt=new Option(key,key);opt.id=key;choose.add(opt)}
+ review=data.mode==='replay'
+ byId('surfaceCheck').hidden=review||!data.pickup_check
+ byId('graspDesk').hidden=review||!data.grasp_preview
+ if(data.arm_snapshot)show("jointReadback",["Saved audit · historical values for preview only",...Object.entries(data.arm_snapshot).map(([arm,a])=>arm+" "+new Date(a.time_ns/1e6).toLocaleString()+" · "+(a.blocks.join(", ")||"within limits at audit")+"\n"+Object.entries(a.positions).map(([k,v])=>k+" "+v).join(" · "))].join("\n"))
+ const saved=review||requested||data.finished||data.recorder?.state==='stopped'
+ const yolo=!s?'YOLO off · Preview only. Start a recording session and queue the detector.':
+   !d?(requested?'No YOLO result for this frame.':saved?'No saved YOLO results.':'YOLO waiting for the first queued result.'):
+   (saved?'Recorded YOLO':d.age_s>2?'Stale YOLO result':'Latest YOLO')+' · '+d.boxes.length+' detections · '+d.inference_ms+' ms'
+ if(data.live_yolo&&!watching){
+   watching=true
+   byId('livePanel').hidden=false
+   byId('yoloJump').href='#livePanel'
+   byId('yoloJump').hidden=false
+   if(!s)byId('det').hidden=true
+   watchLive()
+ }
+ if(!watching){
+ show('yoloState',yolo)
+ byId('yoloState').className=!d||(!saved&&d.age_s>2)?'warn':''
+ byId('yoloJump').hidden=!d
+ }
+ document.querySelector('main').hidden=review
+ document.querySelector('main').style.display=review?'none':'grid'
+ button.hidden=review
+ show('mode',review?(s.source==='live'?'REPLAY · PHYSICAL RECORDING':'REPLAY · '+s.source):'LIVE CAMERA CHECK')
+ show('survey',data.calibration+(s?'  Pose SHA256 '+s.calibration:''))
+ show('sync',data.recorder||data.finished||(s?'Session '+s.id:'Preview only · Recording off'))
+ const o=(review||choose.value)?data.observation:null,still=document.getElementById("still")
+ document.getElementById("recorded").hidden=!o
+ if(o && still.dataset.key!==o.bundle){
+   still.dataset.key=o.bundle
+   show("times","Bundle "+o.bundle+" · "+o.skew_ms+" ms skew · host arrivals in ns")
+   still.replaceChildren(...Object.keys(feeds).map(k=>{
+     const card=document.createElement("div"),im=new Image()
+     card.textContent=feeds[k]+" · "+o.arrival_monotonic_ns[k]
+     im.alt=feeds[k];im.src="recorded/"+o.bundle+"/"+k
+     if(k==="rgb")im.onclick=e=>{
+       const rect=im.getBoundingClientRect()
+       show("pixel","RGB "+o.bundle+" · u "+((e.clientX-rect.left)*1280/rect.width).toFixed(1)+" · v "+((e.clientY-rect.top)*720/rect.height).toFixed(1))
+     }
+     card.append(im);return card
+   }))
+ }
+ if(!d){
+   document.querySelector("#det > img").hidden=true
+   show("hand","");show("boxes","");show("latency",yolo)
+ }
+ if(d){
+ const img=document.querySelector('#det > img')
+ if(img.hidden||img.dataset.key!==d.bundle){img.src='evidence/'+d.bundle;img.dataset.key=d.bundle;img.hidden=false}
+ show('latency','Saved bundle '+d.bundle+' · '+(d.inference_ms??'unknown')+' ms inference · '+d.age_s+' s since saving · '+(d.skew_ms??'unknown')+' ms stream skew')
+ show('hand','Rack candidates   '+d.rack.map((x,i)=>(i+1)+' '+(x||'?')).join('   '))
+ const items=d.boxes.map(b=>{const el=document.createElement('span');el.textContent=b.tile+'  '+Math.round(b.confidence*100)+'%  '+(b.slots.length?'slot '+b.slots.join('/'):(b.flat_xy_mm||['outside table']).join(', '));return el})
+ document.getElementById('boxes').replaceChildren(...items)
+ }
+ renderAdvisor(data)
+ if(t){show('turn',t.state);show('tasks',t.coordinator)}
+ if(data.timeline)show('events',data.timeline)
+ }catch{show('yoloState','Offline · Results may be stale');invalidate('Offline');show('mode','OFFLINE · evidence may be stale')}
+ setTimeout(evidence,1000)
+}
+let controlStatus=null,controlVersion=0
+const physicalButtons=[...document.querySelectorAll("[data-physical]")]
+function displayControl(s){
+ controlStatus=s
+ const rows=Object.entries(s.joints||{}).map(([side,j])=>j.age_ms>500?side+" · Stale or disconnected. Last feedback "+j.age_ms+" ms ago":
+  side+" · "+(j.age_ms??"?")+" ms · "+Object.entries(j.positions||{}).map(([k,v])=>k+" "+v).join(" · ")+"\n"+(j.blocks||[]).join(" · "))
+ show("physicalState",s.mode+" · "+s.state)
+ show("measuredJoints",rows.join("\n")||"No measured joint stream")
+ show("controlReport",[...(s.blocks||[]),...Object.entries(s.feedback_errors||{}).map(([a,v])=>a+" · "+v),
+   "Reservation  "+JSON.stringify(s.reservation??null),"Verification  "+JSON.stringify(s.verification??null),
+   "Last event  "+JSON.stringify(s.last_event??null)].join("\n"))
+ for(const el of physicalButtons){
+  const command=el.dataset.physical
+  el.disabled=command!=="stop"&&(!s.plan_id||!s.allowed?.includes(command)||(s.mode!=="mock"&&!s.motion_allowed))
+  el.dataset.plan=s.plan_id||""
+ }
+}
+async function controlFetch(action=null,id=null){
+ const version=++controlVersion
+ const body=action==="stop"?{action}:{action,plan_id:id}
+ try{
+  const r=await fetch("execution",{cache:"no-store",signal:AbortSignal.timeout(1500),
+   ...(action?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})})
+  const s=await r.json()
+  if(!r.ok)throw Error(s.error||"Request rejected")
+  if(action)show("commandResult",action+" · "+s.state)
+  if(version===controlVersion)displayControl(s)
+ }catch(e){
+  if(action)show("commandResult",action+" · "+e.message+" · Verify independently")
+  if(version===controlVersion){
+   controlStatus=null
+   for(const el of physicalButtons)el.disabled=el.dataset.physical!=="stop"
+   show("physicalState","Supervisor unavailable · stop unconfirmed")
+   show("measuredJoints","Live feedback unavailable")
+   show("controlReport","Use the independent physical stop if needed.")
+  }
+ }
+}
+for(const el of physicalButtons)el.onclick=()=>{
+ const action=el.dataset.physical,id=el.dataset.plan
+ if(action!=="stop"&&(!id||id!==controlStatus?.plan_id))return
+ for(const b of physicalButtons)b.disabled=b.dataset.physical!=="stop"
+ controlFetch(action,id)
+}
+async function refreshControl(){
+ if(!byId("graspDesk").hidden)await controlFetch()
+ setTimeout(refreshControl,400)
+}
+refreshControl()
+
+evidence()
+</script>
+</html>

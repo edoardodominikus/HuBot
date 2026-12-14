@@ -1,7 +1,9 @@
 """Supervised pick of one mahjong tile with the real left SO-101, with live camera view.
 
-    .venv/bin/python scripts/grasp_tile.py --dry-run   # align, stop 30 mm above the tile
-    .venv/bin/python scripts/grasp_tile.py --grasp     # pick it up 2 cm, put it back
+    scripts/grasp_tile.py --inspect-target --target SNAPSHOT --survey SURVEY --table-pose POSE
+
+Dashboard snapshots are diagnostic only. Both --dry-run and --grasp involve real
+motion and require verified geometry and live authorization.
 
 Steps (each waits for your key press):
   1. find the tile with the overhead camera
@@ -38,6 +40,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from pin_target import match_target, pickup_candidate
 from camera_feeds import overhead_feed, wrist_feed  # noqa: E402
 from camera_view import PANEL, overlay_overhead, overlay_wrist, text  # noqa: E402
 from detect_tile import TableView, detect, draw  # noqa: E402
@@ -145,6 +148,8 @@ class Grasp(threading.Thread):
         super().__init__(daemon=True)
         self.a, self.model, self.view = args, model, view
         self.overhead, self.wrist = feeds
+        self.selected = getattr(args,"selected",None)
+        self.top_m = self.selected["geometry"]["center_mm"][2]/1000 if self.selected else TILE_TOP
         self.keys = queue.Queue()
         self.client = None
         self.q = None
@@ -284,7 +289,17 @@ class Grasp(threading.Thread):
             tiles, _ = detect(self.view.warp(frame))
             self.tiles_overhead = tiles
             if tiles:
-                t = tiles[0]
+                if self.selected:
+                    geo=self.selected["geometry"]
+                    try:
+                        t=match_target(tiles,geo["center_mm"][:2],geo["yaw_deg"])
+                    except ValueError as exc:
+                        raise Halt(str(exc)) from exc
+                    self.log({"target_id":self.selected["target_id"],"measured_top_mm":self.top_m*1000})
+                elif len(tiles)==1:
+                    t,=tiles
+                else:
+                    raise Halt("Ambiguous overhead detections")
                 self.log({"overhead_tile": {k: t[k] for k in ("x_mm", "y_mm", "yaw_deg", "size_mm")}})
                 return t
             self.gate("No tile found by the overhead camera. Place one on the table, then press c to look again.")
@@ -298,12 +313,19 @@ class Grasp(threading.Thread):
                 if self.stop_requested:
                     raise Halt("stop pressed")
                 frame = self.wrist.wait_newer(time.monotonic(), timeout=5)
-                tiles, _, _ = detect_tile_wrist(self.model, frame, self.q, tile_size_mm=tile_size_mm)
+                tiles, _, _ = detect_tile_wrist(self.model, frame, self.q, z=self.top_m, tile_size_mm=tile_size_mm)
                 if tiles or attempt == 3:
                     break
                 time.sleep(0.2)
             tip = self.tip_mm()
-            tiles.sort(key=lambda t: np.hypot(t["x_mm"] - tip[0], t["y_mm"] - tip[1]))
+            if self.selected:
+                geo=self.selected["geometry"]
+                try:
+                    tiles=[match_target(tiles,geo["center_mm"][:2],geo["yaw_deg"])]
+                except ValueError as exc:
+                    raise Halt(str(exc)) from exc
+            elif len(tiles)>1:
+                raise Halt("Ambiguous wrist detections")
             self.wrist_tiles = tiles[:1]
             cv2.imwrite(str(self.out / f"align_z{int(z * 1000)}_{i}_wrist.png"), frame)
             if not tiles:
@@ -342,7 +364,7 @@ class Grasp(threading.Thread):
             if cur <= z + 0.002:
                 return None
             nz = max(z, cur - DESCEND_STEP)
-            r = self.move_tip_z(nz, f"descend to {nz * 1000:.0f} mm", contact=nz < TILE_TOP + CONTACT_ZONE)
+            r = self.move_tip_z(nz, f"descend to {nz * 1000:.0f} mm", contact=nz < self.top_m + CONTACT_ZONE)
             if r.get("contact"):
                 self.say(f"Contact detected at jaw-tip height {self.tip_mm()[2]:.0f} mm: {r.get('reason')}")
                 return r
@@ -362,8 +384,8 @@ class Grasp(threading.Thread):
         except Halt:
             pass
         tip = self.model.tip(self.q)
-        if tip[2] < TILE_TOP + 0.05:
-            self.move_tip_z(TILE_TOP + HOVER_ABOVE, "rise", slow=True, contact=False)
+        if tip[2] < self.top_m + 0.05:
+            self.move_tip_z(self.top_m + HOVER_ABOVE, "rise", slow=True, contact=False)
         self.move(self.poses["hover_test"]["raw"], "move to hover_test")
         self.move(self.rest, "move to rest")
         self.extended = False
@@ -457,7 +479,7 @@ class Grasp(threading.Thread):
         q_rest = self.model.q(start)
         hover_test = self.poses["hover_test"]["raw"]
         q_ht = self.model.q(hover_test)
-        goal = [tile["x_mm"] / 1000, tile["y_mm"] / 1000, TILE_TOP + HOVER_ABOVE]
+        goal = [tile["x_mm"] / 1000, tile["y_mm"] / 1000, self.top_m + HOVER_ABOVE]
         self.q = q_rest
         q_h, raw_h = self.plan(goal, roll=q_rest[4], seed=q_ht)
         self.check_path(q_rest, q_ht)  # before any torque: refuse a bad start pose while the arm is still limp
@@ -475,7 +497,7 @@ class Grasp(threading.Thread):
         self.move(raw_h, "move above the tile")
         self.snapshot("hover")
 
-        z_h = TILE_TOP + HOVER_ABOVE
+        z_h = self.top_m + HOVER_ABOVE
         t = self.align(z_h, ALIGN_MAX_MM, iters=4)
         roll, resid = self.model.roll_for_yaw(self.q, t["yaw_deg"])
         if abs(roll - self.q[4]) > np.deg2rad(3):
@@ -488,10 +510,10 @@ class Grasp(threading.Thread):
         lo, hi = self.client.hello["ranges"]["gripper"]
         self.gate(f"Aligned above the tile ({self.offset_mm:.1f} mm). Press c to descend slowly to "
                   f"{DRY_ABOVE * 1000:.0f} mm above it and align again.")
-        r = self.descend_to(TILE_TOP + DRY_ABOVE)
+        r = self.descend_to(self.top_m + DRY_ABOVE)
         if r is not None:
             raise Halt(f"unexpected contact while still {DRY_ABOVE * 1000:.0f} mm above the tile")
-        self.align(TILE_TOP + DRY_ABOVE, LOW_ALIGN_MAX_MM, iters=3)
+        self.align(self.top_m + DRY_ABOVE, LOW_ALIGN_MAX_MM, iters=3)
         self.snapshot("low")
         if dry:
             self.gate(f"DRY RUN: jaws about {DRY_ABOVE * 1000:.0f} mm above the tile. Check by eye that the tile is "
@@ -521,7 +543,7 @@ class Grasp(threading.Thread):
         self.gate("Check the wrist view: magenta = fixed jaw tip, orange = moving jaw tip. The tile should sit between "
                   "them, nearer the fixed jaw. If the moving jaw is on the wrong side, press SPACE. Else press c to descend.")
 
-        r = self.descend_to(GRASP_TIP_Z)
+        r = self.descend_to(self.top_m - (TILE_TOP - GRASP_TIP_Z))
         if r is not None:
             self.move_tip_z(self.model.tip(self.q)[2] + 0.003, "back off 3 mm", contact=False)
         self.snapshot("grasp_height")
@@ -541,7 +563,7 @@ class Grasp(threading.Thread):
         if not holding:
             self.say(f"Missed: the jaws closed to {g['pos']} (empty is about {JAWS_TOUCH}).")
             self.gripper(min(self.a.open_raw, hi), "open gripper")
-            self.move_tip_z(TILE_TOP + HOVER_ABOVE, "rise", contact=False)
+            self.move_tip_z(self.top_m + HOVER_ABOVE, "rise", contact=False)
             self.gate("Missed the tile. Press c to return to rest.")
             self.go_home("missed")
             return
@@ -551,7 +573,7 @@ class Grasp(threading.Thread):
         self.gate("Tile lifted 2 cm. Press c to put it back down.")
         self.move_tip_z(self.model.tip(self.q)[2] - LIFT + 0.002, "put down")
         self.gripper(min(self.a.open_raw, hi), "open gripper")
-        self.move_tip_z(TILE_TOP + HOVER_ABOVE, "rise", contact=False)
+        self.move_tip_z(self.top_m + HOVER_ABOVE, "rise", contact=False)
         self.snapshot("put_back")
         self.go_home("grasp complete")
 
@@ -571,7 +593,7 @@ def compose(job, view, model):
     if wr is not None and q is not None and job.grip_raw and job.grip_raw > JAWS_TOUCH + 30:
         fixed, moving = model.jaw_tips(q, job.grip_raw)
         for w, col in ((fixed, (255, 0, 255)), (moving, (0, 140, 255))):
-            p = model.project(q, [w[0], w[1], TILE_TOP])[0]
+            p = model.project(q, [w[0], w[1], job.top_m])[0]
             cv2.circle(mid, tuple(int(v) for v in p), 16, col, 4)
     right_feed = getattr(job, "wrist_right", None)
     if right_feed is None:
@@ -624,6 +646,11 @@ def compose(job, view, model):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--inspect-target",action="store_true",help="Review a saved pin without opening cameras or motors")
+    ap.add_argument("--target",required=True,type=Path)
+    ap.add_argument("--survey",required=True,type=Path)
+    ap.add_argument("--table-pose",required=True,type=Path)
+    ap.add_argument("--arm",choices=("left","right"),default="left")
     mode.add_argument("--dry-run", action="store_true", help="Align and stop 30 mm above the tile; no grasp")
     mode.add_argument("--grasp", action="store_true", help="Pick the tile up 2 cm and put it back")
     ap.add_argument("--open-raw", type=int, default=2500, help="Gripper raw value for open jaws (2500 is about 56 mm)")
@@ -639,8 +666,22 @@ def main():
         ap.error("--grip-torque must be between 3 and 50 percent (the server also clamps it to motion.json grasp.gripper_torque_limit_raw)")
     if not 0 <= a.grip_squeeze <= 60:
         ap.error("--grip-squeeze must be between 0 and 60 counts")
+    import hashlib
+    a.selected=json.loads(a.target.read_text())
+    survey=json.loads(a.survey.read_text())
+    if hashlib.sha256(a.table_pose.read_bytes()).hexdigest()!=survey["calibration"]:
+        ap.error("Selected pose and survey differ")
+    proposal=pickup_candidate(a.selected,survey,a.arm)
+    print(json.dumps(proposal,indent=2))
+    if a.inspect_target:
+        return
+    # A browser snapshot alone can never establish a live safety interlock.
+    if proposal["blocks"] or not proposal["motion_allowed"]:
+        ap.error("Motion blocked. " + ". ".join(proposal["blocks"]))
+    if a.arm!="left" or os.environ.get("SO101_ARM","left")!="left":
+        ap.error("Physical controller only supports the left arm")
     model = RealArmModel()
-    view = TableView()
+    view = TableView(a.table_pose,z_mm=a.selected["geometry"]["center_mm"][2])
     feeds = (overhead_feed(), wrist_feed())
     job = Grasp(a, model, view, feeds)
     job.start()

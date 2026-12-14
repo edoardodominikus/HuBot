@@ -12,17 +12,15 @@ import numpy as np
 from engine import tiles, wall
 from engine.actions import ActionType
 from engine.game import acting_players, apply_action, get_legal_actions, new_game
-from engine.hand import MeldType
 from scipy.spatial.transform import Rotation, Slerp
 
 from demos.lack_replay_layout import PICKUP as LACK_PICKUP
 from demos.lack_replay_layout import RELEASE as LACK_RELEASE
 from demos.lack_replay_layout import LackReplayLayout
 from demos.lack_setup import camera_toward
-from xlerobot_mahjong.game_state import EventType, GameEvent, GameSnapshot, Phase
+from xlerobot_mahjong.engine_player import ENGINE_FACES, robot_action
 from xlerobot_mahjong.layouts import table_config
 from xlerobot_mahjong.manipulation import MujocoRobotBackend, TileState
-from xlerobot_mahjong.practice_strategy import choose_response, rank_discards
 from xlerobot_mahjong.robot import ArmController
 from xlerobot_mahjong.scene import Scene
 
@@ -33,105 +31,6 @@ SEATS = ("East", "South", "West", "North")
 ARM_MOUNT = [-0.465, -0.380, 0.0]
 PICKUP = [-0.295, -0.380, 0.0072]
 RELEASE = [-0.245, -0.315, 0.007]
-ENGINE_FACES = tuple(
-    [f"{r}{s}" for s in "msp" for r in range(1, 10)]
-    + ["1z", "2z", "3z", "4z", "7z", "6z", "5z"]
-    + [f"{r}f" for r in range(1, 9)]
-)
-
-
-def _public_snapshot(state, phase):
-    """Give the strategy its own hand and the visible table only."""
-    discards = tuple(
-        tuple(
-            GameEvent(
-                f"river-{seat}-{index}",
-                1,
-                EventType.DISCARD_CONFIRMED,
-                seat,
-                ENGINE_FACES[tile],
-            )
-            for index, tile in enumerate(pile)
-        )
-        for seat, pile in enumerate(state.discards)
-    )
-    melds = tuple(
-        tuple(
-            GameEvent(
-                f"meld-{seat}-{index}",
-                1,
-                {
-                    MeldType.CHI: EventType.CHI_CONFIRMED,
-                    MeldType.PON: EventType.PONG_CONFIRMED,
-                }.get(meld.type, EventType.KONG_CONFIRMED),
-                seat,
-                meld_tiles=tuple(ENGINE_FACES[tile] for tile in meld.tiles),
-            )
-            for index, meld in enumerate(pile)
-            if seat == 0 or meld.is_exposed
-        )
-        for seat, pile in enumerate(state.melds)
-    )
-    source = None
-    if phase == Phase.AWAITING_RESPONSE and state.last_discard is not None:
-        source_seat, _ = state.last_discard
-        if discards[source_seat]:
-            source = discards[source_seat][-1]
-    return GameSnapshot(
-        0,
-        tuple(ENGINE_FACES[tile] for tile in state.hands[0]),
-        state.turn,
-        phase=phase,
-        discards=discards,
-        last_discard=source,
-        melds=melds,
-    )
-
-
-def _robot_action(state, choices):
-    discards = {
-        ENGINE_FACES[action.tile]: action
-        for action in choices
-        if action.type == ActionType.DISCARD
-    }
-    if discards:
-        score = rank_discards(
-            _public_snapshot(state, Phase.AWAITING_DISCARD), list(discards)
-        )[0]
-        return discards[score["tile"]]
-
-    passing = next(action for action in choices if action.type == ActionType.PASS)
-    snapshot = _public_snapshot(state, Phase.AWAITING_RESPONSE)
-    if snapshot.last_discard is None:
-        return passing
-    _, face = state.last_discard
-    chi_offsets = {
-        ActionType.CHI_LOW: (-2, -1),
-        ActionType.CHI_MID: (-1, 1),
-        ActionType.CHI_HIGH: (1, 2),
-    }
-    meld_actions = {}
-    for action in choices:
-        if action.type in chi_offsets:
-            numbers = sorted(
-                [face, *(face + offset for offset in chi_offsets[action.type])]
-            )
-        elif action.type in (ActionType.PON, ActionType.KONG):
-            numbers = [face] * (3 if action.type == ActionType.PON else 4)
-        else:
-            continue
-        meld_actions[tuple(ENGINE_FACES[number] for number in numbers)] = action
-    if not meld_actions:
-        return passing
-    decision = choose_response(
-        snapshot,
-        allowed_melds=meld_actions.keys(),
-        replacement_can_hu=False,
-        allow_hu=False,
-    )
-    return meld_actions.get(decision.meld_tiles, passing)
-
-
 def game_steps(seed, *, robot_strategy=False):
     """Play one shuffled hand. Optionally give seat 0 the shared strategy."""
     state = new_game(seed, game_id=f"simulation-{seed}")
@@ -142,7 +41,7 @@ def game_steps(seed, *, robot_strategy=False):
         choices = get_legal_actions(state, seat)
         win = next((action for action in choices if action.type == ActionType.HU), None)
         action = win or (
-            _robot_action(state, choices)
+            robot_action(state, choices)
             if robot_strategy and seat == 0
             else rng.choice(choices)
         )

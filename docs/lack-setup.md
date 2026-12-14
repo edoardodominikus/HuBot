@@ -109,14 +109,17 @@ The depth panel shows native depth with yellow nearer and black where data is mi
 
 ### Measure the camera pose from the center marker
 
-Measure the width of the black square on ArUco ID 0, excluding the white margin. Keep the marker flat and fully visible. With the tripod locked, close the live preview and run these commands in the project Python environment. Replace `96` with the measured width in millimeters.
+Keep the original 96 mm black square (ID 0, DICT_4X4_50) flat at the table center in its original orientation. The white margin does not count toward the width. The printed top points away from HuBot. Lock the camera mount and close other camera viewers. For the same D435i and the original 1280 × 720 RGB mode, run this from the project root.
 
 ```bash
-python -m pip install pyrealsense2==2.59.2.11152
-python scripts/d435i_table_pose.py --marker-mm 96 --output-dir outputs/lack_d435i/first_pick_camera
+.venv/bin/python scripts/d435i_table_pose.py --saved-intrinsics
 ```
 
-The script reads factory RGB intrinsics for the preview mode and saves a full resolution RGB image and the pose of the marker relative to the camera. The marker center is the origin. The axes follow the printed marker orientation, with positive Z above the table. The corner fit and the position spread describe the pose measurement. Check the scale against a separate ruler measurement and register the marker frame to the arm base before using it for motion.
+This reuses the lens parameters only. The camera position and rotation are measured again. If the camera was replaced, use an environment with pyrealsense2 and omit `--saved-intrinsics` to read factory intrinsics. For a different black square width, pass `--marker-mm` with the measured value.
+
+Each run creates a folder under `outputs/lack_d435i/` with the RGB frame, `overlay.png` and `marker_pose.json`. The script requires at least 20 of 30 frames with marker RMS at most 1 pixel. It rejects runs with more than 5 mm spread along any camera coordinate or more than 2 pixels of corner movement relative to the median. These are repeatability checks. Compare the yellow outline with the visible edges of the 550 mm tabletop, check the axes, and verify a separate known point near the rack. A shifted marker or incorrect size can still yield a low RMS.
+
+The file describes the RGB camera relative to the table marker. Use aligned depth with this frame. Native depth has its own camera frame. The script leaves the active configuration unchanged. Check table registration and measure the arm correction for the new pose before using it for manipulation. The previous correction belongs to the old pose. For an offline preview only, add `--image outputs/lack_d435i/first_pick_camera/rgb.png`. This produces `preview_pose.json` instead.
 
 ## Direct G clamp preview and arm coordinates
 

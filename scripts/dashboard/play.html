@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <meta content="no-referrer" name="referrer"/>
+  <title>
+   HuBot · Play Mahjong
+  </title>
+  <style>
+:root{color-scheme:dark; font:16px "Source Sans 3",system-ui,sans-serif; color:#eff2e6; background:#101b17; --line:#416251; --green:#b7efb9; --gold:#ffd277}
+
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1250px; margin:auto; padding:20px clamp(12px,3vw,38px) 50px}
+header,.bar,.buttons,.stats{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+header{padding-bottom:16px; border-bottom:1px solid var(--line)}
+header strong{letter-spacing:-.04em; font-size:22px}
+header strong b{color:var(--green)}
+h1{font:500 clamp(32px,5vw,52px) Georgia,serif; margin:.5em 0 .22em}
+h2{font-size:18px; margin:0}
+h3{font-size:15px; margin:0}
+p{margin:8px 0; color:#c8d6c9}
+button,input,select{font:inherit; border:1px solid #719782; border-radius:6px; background:#20372b; color:#f2f6ed; padding:8px 12px}
+button{cursor:pointer}
+button:hover:not(:disabled),button:focus-visible{border-color:var(--gold)}
+button.primary{background:var(--green); color:#152b1e; font-weight:650}
+button:disabled{opacity:.5; cursor:default}
+
+.stats{justify-content:flex-start; color:#b2c9bb; font-size:14px; gap:18px}
+.table{background:#f0f0ed; color:#23372b; border:7px solid #d5d6d1; border-radius:20px; padding:clamp(12px,2.7vw,30px); margin:16px 0; box-shadow:inset 0 0 0 2px #fafbf8}
+.rivers{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.river{background:#fff; border:1px solid #c7cec7; border-radius:9px; padding:12px; min-height:100px}
+.river.current{border-color:#477355; box-shadow:0 0 0 1px #477355}
+.hint{color:#b9d0be}
+.table p,.table small,.table .mini{color:#42534a}
+.river h3{display:inline; margin-right:8px}
+.river .pile:empty::after{content:"No discards yet"; color:#526558; font-size:13px}
+.pile,.hand,.buttons{display:flex; flex-wrap:wrap; align-items:center; gap:5px; justify-content:flex-start}
+.pile{margin-top:8px}
+.tile{display:inline-flex; min-width:34px; flex-direction:column; align-items:center; justify-content:center; background:#f6f1dc; border:1px solid #e1d6ba; border-bottom:4px solid #bbaa82; border-radius:5px; padding:3px; line-height:1; font:600 11px monospace; color:#253328}
+.tile img{width:27px; height:31px; object-fit:contain}
+.hand{margin:14px 0}
+.hand .tile{min-width:43px}
+.hand img{width:34px; height:41px}
+.hand button:disabled{opacity:1}
+.hand .picked{outline:3px solid var(--gold); transform:translateY(-5px)}
+.mini{font-size:13px; margin-top:6px; color:#d6e2cc}
+.panel{background:#182a21; border:1px solid #365542; border-radius:10px; padding:16px; margin:14px 0}
+.columns{display:grid; grid-template-columns:1.2fr 1fr; gap:16px}
+.columns .panel{margin-top:0}
+.error{color:#ffd2a6}
+.actions{margin-top:12px}
+#boxRows{overflow:auto; font-size:13px; line-height:1.55}
+#robotRack h3{margin-top:16px}
+#povImage{display:block; width:min(100%,960px); height:auto; border-radius:6px; margin:10px auto 0}
+#cameraImage{width:100%; aspect-ratio:4/3; object-fit:contain; background:#0d1813; border-radius:6px; margin-top:10px}
+#history{max-height:310px; overflow:auto; padding-left:24px; color:#d6e2d7}
+#history li{margin:4px 0}
+.lobby-seats{display:flex; gap:10px; flex-wrap:wrap; margin:15px 0}
+.lobby-seats span{border:1px solid #4d6958; padding:8px 12px; border-radius:6px}
+form{display:flex; gap:8px; flex-wrap:wrap}
+input{max-width:100%}
+[hidden]{display:none!important}
+
+@media(max-width:650px){.columns{display:block}
+.table{border-width:4px}
+.rivers{gap:6px}
+.river{padding:7px}
+.hand .tile{min-width:37px}
+.hand img{width:27px; height:34px}
+.bar{gap:6px}
+}
+.tile.empty{opacity:.55;border-style:dashed;background:transparent;color:inherit}.tile small{font-size:10px;opacity:.7}
+</style>
+ </head>
+ <body>
+  <main>
+   <header>
+    <strong>
+     Hu
+     <b>
+      Bot
+     </b>
+     Mahjong
+    </strong>
+    <div class="buttons">
+     <span id="identity">
+     </span>
+     <button id="invite">
+      Invite players
+     </button>
+     <button hidden="" id="leave">
+      Leave seat
+     </button>
+    </div>
+   </header>
+   <h1>
+    Taiwanese table
+   </h1>
+   <div class="stats" id="stats">
+   </div>
+   <p class="error" id="notice" role="status">
+   </p>
+   <section class="panel" id="lobby">
+    <h2>
+     Player seats
+    </h2>
+    <div class="lobby-seats" id="seats">
+    </div>
+    <form id="join">
+     <input aria-label="Your name" id="name" maxlength="24" placeholder="Your name" required=""/>
+     <button class="primary">
+      Take a seat
+     </button>
+    </form>
+    <p id="lobbyInfo">
+    </p>
+    <button hidden id="practice">Practice with computers</button>
+    <button class="primary" hidden="" id="deal">
+     Deal hand
+    </button>
+   </section>
+   <section hidden="" id="board">
+    <div class="table">
+     <div class="bar">
+      <h2>
+       Public table
+      </h2>
+      <span id="phase">
+      </span>
+     </div>
+     <p id="turn">
+     </p>
+     <div class="rivers" id="rivers">
+     </div>
+    </div>
+    <section class="panel" hidden id="robotRack">
+     <div class="bar"><h2>HuBot’s hand</h2><button class="primary" hidden id="startRobot">Start HuBot’s turn</button></div>
+     <p class="mini">Referee rack · physical game slots</p>
+     <div class="hand" id="robotHand"></div>
+     <button class="primary" hidden id="placeTile">Move this tile</button>
+     <p id="riverMemory"></p>
+     <p id="robotStatus" role="status"></p>
+     <div class="mini" id="observed"></div>
+     <div class="bar"><h3>HuBot vision</h3><select id="visionSource" aria-label="YOLO sensor">
+       <option value="rack_reader">RGBD rack crop</option><option value="hubot_pov">RGBD player view</option>
+       <option value="public_reader">Discard camera</option><option value="meld_reader">Meld camera</option>
+     </select></div>
+     <p class="mini" id="povStatus"></p>
+     <img id="povImage" hidden alt="Selected camera image with the trained YOLO model’s detections"/>
+     <p id="slotSight" class="mini"></p>
+     <details id="boxDetails" hidden><summary>Detector output</summary><pre id="boxRows"></pre></details>
+     <h3>Last HuBot decision</h3>
+     <p id="decision"></p><p id="ranking" class="mini"></p>
+     <p id="wallRead" class="mini"></p>
+    </section>
+    <section class="panel" id="myRack">
+     <div class="bar">
+      <h2>
+       Your hand
+      </h2>
+      <span id="drawn">
+      </span>
+     </div>
+     <div class="hand" id="hand">
+     </div>
+     <p id="prompt">
+     </p>
+     <div class="buttons actions" id="actions">
+     </div>
+    </section>
+    <section class="panel" hidden="" id="result">
+    </section>
+    <div class="columns">
+     <section class="panel">
+      <div class="bar">
+       <h2>
+        Simulation camera
+       </h2>
+       <select aria-label="Camera view" id="camera">
+        <option value="meld_reader" hidden>YOLO meld scan</option>
+        <option value="rack_reader" hidden>Rack image</option>
+        <option value="public_reader" hidden>YOLO claim scan</option>
+        <option value="table" selected>
+         Both arms and trajectories
+        </option>
+        <option value="left">
+         Left wrist
+        </option>
+        <option value="right">
+         Right wrist
+        </option>
+       </select>
+      </div>
+      <p id="cameraInfo">
+      </p>
+      <img alt="This hand in the simulated table camera" hidden="" id="cameraImage"/>
+     </section>
+     <section class="panel">
+      <h2>
+       Hand history
+      </h2>
+      <ol id="history" reversed="">
+      </ol>
+     </section>
+    </div>
+   </section>
+  </main>
+  <script>
+const el = id => document.getElementById(id);
+const store = 'hubot.player.' + location.pathname;
+let key = localStorage.getItem(store);
+if (!key) {
+  key = Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem(store, key);
+}
+let state = null,
+  picked = null,
+  busy = false,
+  lastScreen = '',
+  noticeTimer;
+function make(tag, text, cls) {
+  const n = document.createElement(tag);
+  if (text != null) n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+function notify(text) {
+  el('notice').textContent = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => el('notice').textContent = '', 6500);
+}
+function tile(f, click) {
+  const n = make(click ? 'button' : 'span', null, 'tile');
+  const img = document.createElement('img');
+  img.alt = '';
+  img.src = 'tiles/' + f + '.png';
+  n.append(img, make('span', f));
+  n.title = f;
+  if (click) {
+    n.setAttribute('aria-label', 'Select ' + f);
+    n.onclick = click;
+  }
+  return n;
+}
+async function request(path, body) {
+  const opts = {
+    cache: 'no-store',
+    headers: {
+      'X-Player': key, 'X-Camera': el('camera').value
+    }
+  };
+  if (body) {
+    opts.method = 'POST';
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const response = await fetch(path, opts);
+  if (!response.ok) {
+    const e = await response.json().catch(() => ({}));
+    throw Error(e.error || 'Connection error ' + response.status);
+  }
+  return response.json();
+}
+async function refresh() {
+  const next = await request('state');
+  if (state && next.revision < state.revision) return;
+  if (!state || next.revision !== state.revision) picked = null;
+  state = next;
+  const signature = JSON.stringify([state.revision, state.camera_frame, state.camera_error, state.robot_motion, state.scan_status, state.scan_busy, state.can_start_robot, state.can_place, state.robot_slots, state.discard_memory, state.scan_versions, state.wall_read, state.last_decision]);
+  if (signature !== lastScreen) {
+    lastScreen = signature;
+    paint();
+  }
+}
+async function send(path, body) {
+  if (busy) return;
+  busy = true;
+  try {
+    await request(path, body);
+  } catch (e) {
+    notify(e.message);
+  } finally {
+    busy = false;
+    await refresh().catch(e => notify(e.message));
+  }
+}
+function command(command, choice) {
+  return send('command', {
+    revision: state.revision,
+    command,
+    choice
+  });
+}
+function button(label, run, primary) {
+  const b = make('button', label, primary ? 'primary' : '');
+  b.onclick = run;
+  return b;
+}
+function player(p) {
+  return state.seats[p]?.name || 'Table';
+}
+function paint() {
+  const s = state,
+    atLobby = s.phase === 'LOBBY',
+    ended = s.phase === 'ENDED',
+    joined = s.me !== null;
+  el('identity').textContent = joined ? player(s.me) + ' · seat ' + s.me : 'Spectator';
+  el('leave').hidden = !joined;
+  el('lobby').hidden = !atLobby && !ended && !s.can_join;
+  el('join').hidden = !s.can_join;
+  el('seats').replaceChildren(...s.seats.map(p => make('span', p.wind + ' · ' + (p.id && !p.human ? 'Open seat' : p.name) + (p.id === 0 ? ' (robot)' : ''))));
+  const empty = s.seats.filter(p => p.id !== 0 && !p.human).length;
+  el('lobbyInfo').textContent = joined && s.can_deal ? empty ? 'Invite friends before dealing, or fill the ' + empty + ' open seat' + (empty > 1 ? 's' : '') + ' with computer players.' : 'All three players have joined. You can deal.' : joined ? 'Waiting for the host to deal.' : s.can_join ? 'Join HuBot at the table.' : 'The table is full.';
+  el('practice').hidden = !s.can_practice;
+  if ((atLobby || ended) && empty && joined) el('lobbyInfo').textContent = 'Invite '+empty+' more '+(empty===1?'person':'people')+' to play with HuBot.';
+  el('deal').hidden = !s.can_deal;
+  el('deal').textContent = s.finished ? 'Start new match' : atLobby ? 'Deal hand' : 'Deal next hand';
+  el('board').hidden = atLobby;
+  el('stats').textContent = atLobby ? 'Four seats · 16 tile hands' : s.round_wind + ' round  ·  Dealer ' + player(s.dealer) + '  ·  ' + s.wall + ' drawable tiles';
+  if (atLobby) return;
+  el('phase').textContent = {
+    DISCARD: 'Discard turn',
+    RESPONSE: 'Claim window',
+    ROB_KONG: 'Rob Kong window',
+    ENDED: 'Hand complete'
+  }[s.phase];
+  el('turn').textContent = s.robot_motion || (ended ? 'Scoring complete.' : s.phase === 'DISCARD' ? player(s.turn) + ' has the turn.' : s.target ? player(s.target.seat) + ' offered ' + s.target.tile + '. Waiting for claims.' : 'Waiting for claims.');
+  el('rivers').replaceChildren(...s.seats.map(p => {
+    const box = make('div', null, 'river' + (!ended && s.phase === 'DISCARD' && p.id === s.turn ? ' current' : ''));
+    box.append(make('h3', p.wind + ' · ' + p.name + (p.id === 0 ? ' (robot)' : '')), make('small', p.score + ' pts · ' + p.count + ' concealed' + (p.ting ? ' · Ting' : '')));
+    if (p.status) box.append(make('div', p.status, 'mini'));
+    const row = make('div', null, 'pile');
+    row.setAttribute('aria-label', p.name + ' discards');
+    row.append(...p.discards.map(f => tile(f)));
+    box.append(row);
+    const names = {CHI:'Chi · sequence', PON:'Pong · triplet', MING_KONG:'Exposed Kong', ADD_KONG:'Added Kong', AN_KONG:'Concealed Kong'};
+    box.append(make('div', p.melds.length ? 'Declared groups' : 'No declared groups', 'mini'));
+    for (const meld of p.melds) {
+      const group = make('div', null, 'pile');
+      group.append(make('small', names[meld.kind] || meld.kind), ...meld.tiles.map(f => f ? tile(f) : make('span', '▧', 'tile')));
+      box.append(group);
+    }
+    if (p.rack_triplets?.length) box.append(make('div', 'Three matching tiles in rack · ' + p.rack_triplets.join(', '), 'mini'));
+    if (p.flowers.length) box.append(make('div', 'Flowers · ' + p.flowers.join(' '), 'mini'));
+    return box;
+  }));
+  el('robotRack').hidden = !s.robot_hand;
+  if (s.robot_hand) {
+    el('robotHand').replaceChildren(...(s.robot_slots || s.robot_hand).map((f,i) => {
+      const n = f ? tile(f) : make('span', 'Empty', 'tile empty');
+      n.title = 'Rack slot '+(i+1);
+      n.append(make('small',String(i+1)));
+      return n;
+    }));
+    paintVision();
+    const d = s.last_decision;
+    el('decision').textContent = d ? [d.action, d.tile || d.offered].filter(Boolean).join(' ') + ' · ' + d.rule + ' (scan '+d.job+', '+d.observed_tiles+' rack tiles).' : 'Waiting for HuBot’s first decision.';
+    el('ranking').textContent = d?.ranking?.length ? 'Top discard options · ' + d.ranking.slice(0,3).map(r => r.tile+' ('+r.shanten+' shanten, '+r.unseen_improving+' unseen improving tiles)').join(' · ') + '. Lower shanten is closer to a winning hand.' : '';
+    el('wallRead').textContent = s.wall_read || '';
+    el('placeTile').hidden = !s.can_place;
+    el('placeTile').textContent = s.robot_motion?.includes('rescan') ? 'Rescan placement' : 'Move this tile';
+    const memory = s.discard_memory || [];
+    el('riverMemory').textContent = memory.length ? 'Camera discard history · ' + memory.map(o =>
+      o.tile ? player(o.seat)+' '+o.tile+(o.claimed?' (claimed)':'') : 'Unconfirmed').join(' · ') : '';
+    el('startRobot').hidden = !s.can_start_robot;
+    el('startRobot').textContent = s.can_start_robot && s.camera_error ? 'Rescan and play' : 'Start HuBot’s turn';
+    el('robotStatus').textContent = s.robot_motion || s.scan_status || (s.can_start_robot ? 'Ready to scan the rack and play.' : s.seats[0].status);
+    el('observed').textContent = s.scan_labels?.rack_reader ?
+      'Last YOLO rack scan · ' + s.scan_labels.rack_reader.map(f => f || '?').join(' ') +
+      (s.scan_labels.public_reader ? ' · Offered tile '+ (s.scan_labels.public_reader[0] || '?') : '') : '';
+  }
+  el('myRack').hidden = !joined;
+  el('drawn').textContent = s.drawn ? 'Drew ' + s.drawn : '';
+  paintHand();
+  el('result').hidden = !ended;
+  if (s.result) {
+    const r = s.result,
+      box = el('result');
+    box.replaceChildren(make('h2', r.kind === 'DRAW' ? 'Exhaustive draw' : player(r.winner) + ' wins'));
+    if (r.kind === 'HU') {
+      box.append(make('p', r.self_draw ? 'Self draw' : r.loser !== null ? 'Discard from ' + player(r.loser) : 'Flower win'));
+      const tiles = make('div', null, 'pile');
+      tiles.append(...r.hand.map(f => tile(f)));
+      box.append(tiles);
+      if (r.winning_tile) box.append(make('p', 'Winning tile · ' + r.winning_tile));
+      if (r.tai.length) box.append(make('p', r.tai.map(item => item.name + ' ' + item.tai + ' tai').join(' · ')));
+    }
+    box.append(make('p', s.seats.map((p, i) => p.name + ' ' + (r.payments[i] > 0 ? '+' : '') + r.payments[i]).join(' · ')));
+  }
+  const words = {
+    DRAW: 'drew',
+    DISCARD: 'discarded',
+    PON: 'claimed Pong',
+    CHI: 'claimed Chi',
+    KONG: 'declared Kong',
+    HU: 'declared Hu',
+    FLOWER: 'revealed a flower',
+    TING: 'declared Ting',
+    PASS: 'passed',
+    DEAL: 'dealt',
+    ROUND_DRAW: 'wall exhausted'
+  };
+  el('history').replaceChildren(...s.events.slice().reverse().map(e => make('li', (e.seat === null ? 'Table' : player(e.seat)) + ' ' + (words[e.kind] || e.kind) + (e.tile ? ' · ' + e.tile : ''))));
+  paintCamera();
+}
+function paintHand() {
+  const s = state,
+    choices = s.actions || [];
+  const legal = new Set(choices.filter(a => a.kind === 'DISCARD').map(a => a.tile));
+  el('hand').replaceChildren(...s.hand.map(f => {
+    const n = tile(f, legal.has(f) ? () => {
+      picked = f;
+      paintHand();
+    } : undefined);
+    if (f === picked) n.classList.add('picked');
+    return n;
+  }));
+  const controls = el('actions');
+  controls.replaceChildren();
+  el('prompt').textContent = s.robot_motion ? s.robot_motion : s.can_draw ? 'Draw your next tile.' : legal.size ? picked ? 'Selected ' + picked + '.' : 'Choose a tile from your hand.' : choices.length ? 'Choose your response.' : s.phase === 'ENDED' ? 'Hand complete.' : 'Waiting for the other players.';
+  if (s.can_draw) controls.append(button('Draw tile', () => command('draw'), true));
+  for (const a of choices) {
+    if (['DISCARD', 'TING'].includes(a.kind) && a.tile !== picked) continue;
+    controls.append(button(a.label, () => command('action', a.id), a.kind === 'DISCARD' || a.kind === 'HU'));
+  }
+}
+function paintVision() {
+  const versions = state.scan_versions || {};
+  const select = el('visionSource');
+  for (const opt of select.options) opt.disabled = !versions[opt.value];
+  if (!versions[select.value]) {
+    const available = [...select.options].find(opt => !opt.disabled);
+    if (available) select.value = available.value;
+  }
+  const name = select.value, job = versions[name], report = state.sensor_reports?.[name];
+  const image = el('povImage');
+  image.hidden = !job;
+  el('slotSight').textContent = '';
+  el('boxDetails').hidden = !report || !!report.preview;
+  if (!job) {
+    image.removeAttribute('src');
+    el('povStatus').textContent = 'Awaiting the first camera scan.';
+    return;
+  }
+  const url = 'camera/'+name+'?v='+job;
+  if (image.getAttribute('src') !== url) image.src = url;
+  el('povStatus').textContent = report?.preview ? 'Opening preview · YOLO checks the rack after the draw' :
+    select.selectedOptions[0].textContent+' · scan '+job+
+    (report ? ' · '+report.boxes.length+' YOLO detections'+(report.camera.endsWith('_alt')?' · alternate angle':'') : '');
+  if (!report) return;
+  const hidden = report.visibility.flatMap((status,i) =>
+    ['occluded','outside frame','unknown depth'].includes(status) ? [(i+1)+' ('+status+')'] : []);
+  if (name === 'rack_reader' || name === 'hubot_pov') {
+    el('slotSight').textContent = hidden.length ? 'Rack faces with no clear view · '+hidden.join(', ') :
+      'All 17 rack regions are unobstructed.';
+  }
+  const rows = report.boxes.map(b => b.tile+'   '+(b.confidence*100).toFixed(1)+'%   ['+b.xyxy.map(Math.round).join(', ')+']');
+  el('boxRows').textContent = ['Tile   Confidence   Box in pixels [left, top, right, bottom]', ...rows].join('\n');
+}
+el('visionSource').onchange = paintVision;
+function paintCamera() {
+  const s = state,
+    ready = s.cameras && s.camera_frame && s.camera_frame[0] === s.game_id;
+  for (const option of el('camera').options) {
+    if (option.value.endsWith('_reader')) option.hidden = !(s.scan_versions?.[option.value] || s.scan_labels?.[option.value]);
+  }
+  if (el('camera').selectedOptions[0]?.hidden) el('camera').value = 'table';
+  if (el('camera').value.endsWith('_reader')) {
+    el('cameraImage').hidden = false;
+    const url = 'camera/'+el('camera').value+'?v='+(s.scan_versions?.[el('camera').value] || s.revision);
+    if (el('cameraImage').getAttribute('src') !== url) el('cameraImage').src = url;
+    el('cameraInfo').textContent = s.sensor_reports?.[el('camera').value]?.preview ?
+      'Opening rack preview' : 'Last YOLO scan · detections and confidence';
+    return;
+  }
+  el('cameraImage').hidden = !ready;
+  if (!ready) el('cameraImage').removeAttribute('src');else {
+    const src = 'camera/' + el('camera').value + '?v=' + s.camera_frame.join('.');
+    if (el('cameraImage').getAttribute('src') !== src) el('cameraImage').src = src;
+  }
+  const trail = el('camera').value === 'table' ? 'Jaw tip paths · cyan left arm · orange right arm. ' : '';
+  el('cameraInfo').textContent = trail + (s.camera_error ? 'Camera update · ' + s.camera_error : s.robot_motion ? s.robot_motion : !s.cameras ? 'Camera disabled.' : !ready ? 'Rendering this hand…' : s.camera_frame[1] !== s.current_frame[1] ? 'Updating table positions…' : 'Current hand · public tiles');
+}
+el('join').onsubmit = e => {
+  e.preventDefault();
+  send('join', {
+    name: el('name').value
+  });
+};
+el('placeTile').onclick = () => command('place_tile');
+el('startRobot').onclick = () => command('start_robot');
+el('practice').onclick = () => command('practice');
+el('deal').onclick = () => command('deal');
+el('leave').onclick = () => {
+  if (confirm(state.practice ? 'Leave your seat to a computer?' : 'Leave your seat open for another player?')) command('leave');
+};
+el('invite').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    notify('Room link copied.');
+  } catch {
+    window.prompt('Share this room link with the other players.', location.href);
+  }
+};
+el('camera').onchange = paintCamera;
+async function poll() {
+  try {
+    await refresh();
+  } catch {
+    notify('Connection interrupted. Reconnecting…');
+  }
+  setTimeout(poll, state?.robot_motion ? 100 : 450);
+}
+poll();
+</script></body></html>

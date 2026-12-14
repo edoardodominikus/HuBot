@@ -155,7 +155,7 @@ class TaiwaneseTurn:
         radial = center[:2] - self.scene.data.body(self.arm.side + "_base").xpos[:2]
         radial /= np.linalg.norm(radial)
         # Close across the tile's 30 mm length; along the wall the stacks touch.
-        length_axis = self.scene.data.body(f"tile_{tile}").xmat.reshape(3, 3)[:, 1].copy()
+        length_axis = self.scene.data.body(f"tile_{tile}").xmat.reshape(3, 3)[:, g.get("close_axis", 1)].copy()
         length_axis[2] = 0
         length_axis *= g.get("close_sign", 1) / np.linalg.norm(length_axis)
         tilt = np.deg2rad(g["tilt_deg"])

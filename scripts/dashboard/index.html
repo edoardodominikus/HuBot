@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+ <meta charset="utf-8"/>
+ <meta content="width=device-width,initial-scale=1" name="viewport"/>
+ <title>
+  HuBot · Table monitor
+ </title>
+ <style>
+:root { color-scheme:dark; font:15px "Source Sans 3",system-ui,sans-serif; color:#eaf1e9; background:#0d1513}
+* { box-sizing:border-box}
+
+body { max-width:1520px; margin:auto; padding:20px clamp(14px,3vw,44px)}
+header,.row,.armhead { display:flex; align-items:center; justify-content:space-between; gap:12px}
+
+header { border-bottom:1px solid #35443f; padding-bottom:16px}
+.brand { font-size:22px; font-weight:760; letter-spacing:-1px}
+.brand b { color:#a4e4b6}
+
+h1 { font-size:clamp(27px,4vw,46px); font-weight:550; letter-spacing:-.045em; margin:23px 0 17px}
+h2 { font-weight:620; font-size:18px; margin:0 0 13px}
+h3 { font-size:14px; margin:0}
+
+main { display:grid; grid-template-columns:minmax(0,1.36fr) minmax(330px,1fr); gap:16px; align-items:start}
+section { background:#16211d; border:1px solid #304139; border-radius:12px; padding:18px; margin-bottom:16px}
+
+small,.muted,dt { color:#a4b6a9}
+#feed { width:100%; display:block; aspect-ratio:4/3; object-fit:contain; background:#0b100e; border-radius:6px}
+.camera-frame { position:relative }
+#zones { width:100%; height:100%; position:absolute; inset:0; pointer-events:none }
+#zone-control { display:inline-block; margin-top:8px; color:#ccd7cf; font-size:13px }
+#zone-control[hidden] { display:none }
+#hand-title, #discard-title { margin:15px 0 7px }
+#hand .tile { border-bottom-color:#66cf98 }
+#discards { display:grid; grid-template-columns:max-content 1fr; align-items:center; gap:7px 14px; margin-top:8px }
+#discards .tiles { margin:0 }
+#discards .tile { padding:3px 6px; font-size:14px }
+#discards .ours { border-bottom-color:#7ecaff }
+#discards .opponent { border-bottom-color:#ffc364 }
+#task { font-size:16px}
+.pill { border:1px solid #526558; border-radius:30px; padding:5px 12px; font-size:13px; color:#c6f5cb}
+.warn { color:#ffcc8c}
+.tiles { display:flex; flex-wrap:wrap; gap:4px; margin:13px 0}
+
+.tile { background:#efeddd; color:#23392f; border-bottom:3px solid #96b3a0; border-radius:4px; padding:7px 5px; min-width:30px; font:700 15px monospace; text-align:center}
+
+dl { display:grid; grid-template-columns:max-content 1fr; gap:7px 15px; margin:12px 0 0}
+dd { margin:0; overflow-wrap:anywhere}
+
+.arm { padding:12px 0; border-top:1px solid #34453d}
+.armhead { margin-bottom:8px}
+.mono,td { font:13px ui-monospace,monospace}
+
+table { width:100%; border-collapse:collapse}
+td,th { text-align:left; border-bottom:1px solid #35433b; padding:7px}
+th { font-size:12px; color:#acc1b3}
+.measured { color:#e0f3e3}
+.command { color:#a5b1cc}
+.pick td { font-weight:700; color:#c0eccb}
+#source { display:block; margin:0 0 9px}
+#permission { margin:0 0 10px; color:#d1dbcd}
+select,button,input { accent-color:#a4e4b6}
+select,button { border:1px solid #56675c; background:#1d2b24; color:#e5eee7; border-radius:5px; padding:6px}
+
+#history { width:55%}
+.log { max-height:340px; overflow:auto}
+details { padding:8px 0; border-bottom:1px solid #314237}
+summary { cursor:pointer}
+pre { white-space:pre-wrap; overflow-wrap:anywhere}
+#connection { color:#efca95}
+
+@media(max-width:790px) { main { display:block}
+section { padding:13px}
+.row { flex-wrap:wrap}
+}
+</style>
+ <header>
+  <div class="brand">
+   Hu
+   <b>
+    Bot
+   </b>
+  </div>
+  <small>
+   Robotics lab · MuJoCo simulation
+  </small>
+  <!--PLAYER_ROOM-->
+  <span class="pill" id="status">
+   Connecting
+  </span>
+ </header>
+ <h1>
+  Mahjong table monitor
+ </h1>
+ <p id="connection" role="status">
+ </p>
+ <main>
+  <div>
+   <section>
+    <div class="row">
+     <h2>
+      Table camera
+     </h2>
+     <select aria-label="Camera view" id="camera">
+     </select>
+    </div>
+    <small id="source">
+    </small>
+    <div class="camera-frame">
+     <img alt="Mahjong table camera" id="feed"/>
+     <canvas id="zones" width="960" height="720" aria-hidden="true"></canvas>
+    </div>
+    <label id="zone-control" hidden><input id="show-zones" type="checkbox" checked/> Show hand and discard areas</label>
+    <dl>
+     <dt>
+      Operation
+     </dt>
+     <dd id="task">
+     </dd>
+     <dt>
+      Step
+     </dt>
+     <dd id="step">
+     </dd>
+     <dt>
+      Perception
+     </dt>
+     <dd id="vision">
+     </dd>
+    </dl>
+   </section>
+   <section>
+    <div class="row">
+     <h2>
+      Event timeline
+     </h2>
+     <select aria-label="Event filter" id="filter">
+      <option value="">
+       All events
+      </option>
+     </select>
+     <select aria-label="Event source" id="actor">
+      <option value="">
+       All sources
+      </option>
+      <option>
+       left
+      </option>
+      <option>
+       right
+      </option>
+      <option>
+       camera
+      </option>
+      <option>
+       game
+      </option>
+     </select>
+     <select aria-label="Check result" id="result">
+      <option value="">
+       All results
+      </option>
+      <option>
+       passed
+      </option>
+      <option>
+       blocked
+      </option>
+     </select>
+    </div>
+    <div class="row" id="replay">
+     <label for="history">
+      Replay
+     </label>
+     <input id="history" min="0" type="range" value="0"/>
+     <button id="play" aria-label="Play or pause recorded checkpoints">Play</button>
+     <button id="live">
+      Latest
+     </button>
+    </div>
+    <div class="log" id="timeline">
+    </div>
+   </section>
+  </div>
+  <div>
+   <section>
+    <div class="row">
+     <h2>
+      Game state
+     </h2>
+     <span class="pill" id="seat">
+     </span>
+    </div>
+    <small id="phase">
+    </small>
+    <h3 id="hand-title">Our hand</h3>
+    <div class="tiles" id="hand">
+    </div>
+    <h3 id="discard-title">Public discards</h3>
+    <dl id="discards"></dl>
+    <dl id="public">
+    </dl>
+   </section>
+   <section>
+    <h2>
+     Arm coordination
+    </h2>
+    <p id="permission">
+    </p>
+    <div id="arms">
+    </div>
+   </section>
+   <section>
+    <h2>
+     Discard decision
+    </h2>
+    <div id="scores">
+    </div>
+   </section>
+  </div>
+ </main>
+ <script>
+const archive = /*EXPORT*/null;
+const el = id => document.getElementById(id);
+function node(tag, text, cls) {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  if (cls) n.className = cls;
+  return n;
+}
+const cameraNames = {
+  overhead: "YOLO feed",
+  operator: "Table overview",
+  left_wrist: "Left wrist",
+  right_wrist: "Right wrist"
+};
+const fmt = q => q.map(x => x.toFixed(2)).join('  ');
+let rows = [],
+  checkpoints = [],
+  selected = null;
+function timeline() {
+  const dest = el('timeline');
+  const opened = new Set([...dest.querySelectorAll('details[open]')].map(item => item.dataset.event));
+  const fragment = document.createDocumentFragment();
+  for (const row of rows.slice().reverse()) {
+    const result = row.output.passed ?? row.output.permitted;
+    const actor = row.output.arm || (row.output.camera ? 'camera' : row.type === 'tracker_event' ? 'game' : '');
+    if (selected !== null && row.n > selected || el('filter').value && row.type !== el('filter').value || el('actor').value && actor !== el('actor').value || el('result').value && (result === undefined || (result ? 'passed' : 'blocked') !== el('result').value)) continue;
+    const detail = node('details', '');
+    detail.dataset.event = String(row.n);
+    detail.open = opened.has(detail.dataset.event);
+    const label = row.output.event_type || row.output.task || row.output.camera || '';
+    detail.append(node('summary', row.t.toFixed(1) + ' s   ' + row.type.replaceAll('_', ' ') + '   ' + label), node('pre', JSON.stringify(row.output, null, 2)));
+    fragment.append(detail);
+  }
+  dest.replaceChildren(fragment);
+}
+let zoneMap = null;
+let displayedZones = [];
+function drawZones() {
+  const ctx = el('zones').getContext('2d');
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  el('zone-control').hidden = displayedZones.length === 0;
+  if (!el('show-zones').checked) return;
+  ctx.font = 'bold 16px system-ui';
+  for (const {kind, seat, pixels} of displayedZones) {
+    const ours = seat === displayedRobotSeat;
+    const label = kind === 'hand' ? 'Our hand' : ours ? 'Our discards' : 'P' + seat;
+    const color = kind === 'hand' ? '#66cf98' : ours ? '#7ecaff' : '#ffc364';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    pixels.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.stroke();
+    const x = Math.min(...pixels.map(point => point[0]));
+    const y = Math.max(...pixels.map(point => point[1]));
+    const width = ctx.measureText(label).width + 10;
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, 20);
+    ctx.fillStyle = '#0d1513';
+    ctx.fillText(label, x + 5, y + 15);
+  }
+}
+let displayedRobotSeat;
+el('show-zones').onchange = drawZones;
+function draw(s, image) {
+  el('status').textContent = (s.mode || 'simulated contact') + ' · ' + s.status;
+  el('status').classList.toggle('warn', s.status === 'blocked');
+  if (el('feed').getAttribute('src') !== image) el('feed').src = image;
+  el('source').textContent = (el('camera').value === 'overhead' ? s.camera : cameraNames[el('camera').value]) + ' · frame ' + s.frame + ' · simulation time ' + s.sim_s + ' s';
+  el('task').textContent = s.task;
+  el('step').textContent = s.stage;
+  el('vision').textContent = s.detections.length + ' detections · ' + s.latency_ms + ' ms render and inference · ' + (s.fps ?? '…') + ' fps';
+  const g = s.game;
+  displayedRobotSeat = g.robot_seat;
+  const view = el('camera').value;
+  const camera = view === 'operator' ? 'turn_view' : view === 'overhead' ? s.camera : view;
+  displayedZones = zoneMap?.[camera] || [];
+  drawZones();
+  el('seat').textContent = (g.current_seat === g.robot_seat ? 'Robot' : 'Player ' + g.current_seat) + ' · seat ' + g.current_seat;
+  el('hand-title').textContent = 'Our hand · ' + g.robot_hand.length + ' tiles';
+  el('phase').textContent = g.phase.replaceAll('_', ' ') + ' · confirmation ' + g.sequence;
+  el('hand').replaceChildren(...g.robot_hand.map(f => node('span', f, 'tile')));
+  const pub = el('public');
+  pub.replaceChildren();
+  const rivers = el('discards');
+  rivers.replaceChildren();
+  for (const [seat, pile] of g.discards.entries()) {
+    const ours = seat === g.robot_seat;
+    const group = node('dd', '', 'tiles');
+    if (!pile.length) group.append(node('small', 'No discards yet'));
+    for (const event of pile) group.append(node('span', event.tile_type, 'tile ' + (ours ? 'ours' : 'opponent')));
+    rivers.append(node('dt', ours ? 'Our discards' : 'Player ' + seat + ' discards'), group);
+  }
+  if (g.last_draw?.seat === g.robot_seat) pub.append(node('dt', 'Robot draw'), node('dd', g.last_draw.tile_type));
+  if (g.win) pub.append(node('dt', 'Win'), node('dd', 'Hu · seat ' + g.win.seat + ' · ' + (g.last_draw?.event_id === g.win.source_event_id ? 'self draw' : 'discard claim')));
+  pub.append(node('dt', 'Melds'), node('dd', g.melds.flat().map(m => m.meld_tiles.join(' ')).join(' · ') || 'None'));
+  const perm = s.permission;
+  const fresh = s.status === 'running' && selected === null && !archive && Date.now() / 1000 - s.wall_time < 2;
+  let gate = s.status === 'blocked' ? 'Stopped · ' + s.task : 'No motion task active';
+  if (s.active && perm) gate = (fresh ? 'Task permission' : 'Recorded permission') + ' · ' + perm.arm + ' · ' + (perm.permitted ? 'granted by ' + perm.authorized_by : perm.reasons.join(', '));
+  el('permission').textContent = gate + (s.buffer_verified ? ' · buffer verified' : '');
+  const arms = el('arms');
+  arms.replaceChildren();
+  for (const [side, a] of Object.entries(s.arms)) {
+    const box = node('div', '', 'arm');
+    const h = node('div', '', 'armhead');
+    h.append(node('h3', side === 'left' ? 'Left arm' : 'Right arm'), node('small', s.active === side ? 'Assigned to current task' : s.active ? 'Waiting for ' + s.active + ' arm' : 'Idle'));
+    box.append(h, node('small', 'Tip position · m'), node('div', fmt(a.tip), 'mono'), node('small', 'Measured joints · rad'), node('div', fmt(a.measured), 'mono measured'), node('small', 'Commanded joints · rad'), node('div', fmt(a.commanded), 'mono command'));
+    arms.append(box);
+  }
+  const panel = el('scores');
+  panel.replaceChildren();
+  if (!s.ranked.length) {
+    panel.append(node('small', 'Waiting for a confirmed draw'));
+    return;
+  }
+  if (s.selected) panel.append(node('p', 'Selected ' + s.selected.discard + ' from rack slot ' + s.selected.slot));
+  const tab = node('table', '');
+  const head = tab.insertRow();
+  ['Face', 'Shanten', 'Improving copies'].forEach(x => head.append(node('th', x)));
+  for (const r of s.ranked) {
+    const row = tab.insertRow();
+    if (r.tile === s.selected?.discard) row.className = 'pick';
+    [r.tile, r.shanten, r.unseen_improving].forEach(x => row.append(node('td', x)));
+  }
+  panel.append(tab);
+}
+async function get(path) {
+  const r = await fetch(path, {
+    cache: 'no-store'
+  });
+  if (!r.ok) throw Error(r.status + ' ' + path);
+  return r.json();
+}
+async function update() {
+  try {
+    rows = archive ? archive.events : await get('/api/events');
+    const filter = el('filter');
+    for (const type of new Set(rows.map(row => row.type))) {
+      if (![...filter.options].some(option => option.value === type)) filter.add(new Option(type.replaceAll('_', ' '), type));
+    }
+    checkpoints = archive ? Object.keys(archive.history).map(Number) : await get('/api/history');
+    el('replay').style.display = checkpoints.length ? '' : 'none';
+    el('history').max = Math.max(0, checkpoints.length - 1);
+    const id = selected;
+    const s = archive ? id === null ? archive.state : archive.history[id].state : await get(id === null ? '/api/state' : '/history/' + id + '.json');
+    if (zoneMap === null) {
+      if (archive) zoneMap = archive.zones || {};
+      else {
+        try { zoneMap = await get('/api/table-zones'); } catch { zoneMap = {}; }
+      }
+    }
+    if (id !== selected) return;
+    const camera = el('camera');
+    const views = id === null ? ['overhead', ...(s.views || [])] : ['overhead'];
+    if ([...camera.options].map(o => o.value).join(',') !== views.join(',')) {
+      const old = camera.value;
+      camera.replaceChildren(...views.map(view => new Option(cameraNames[view], view)));
+      camera.value = views.includes(old) ? old : 'overhead';
+    }
+    let image;
+    if (archive) image = id === null ? archive.views[camera.value] : archive.history[id].image;else image = id === null ? '/' + camera.value + '.jpg?f=' + s.frame : '/history/' + id + '.jpg';
+    draw(s, image);
+    if (id === null) el('history').value = el('history').max;
+    const age = Math.max(0, Date.now() / 1000 - s.wall_time);
+    el('connection').textContent = id !== null ? 'Replay · checkpoint ' + id : s.status === 'running' && !archive ? 'Camera updated ' + age.toFixed(1) + ' s ago' : 'Recorded session';
+    timeline();
+  } catch (error) {
+    el('connection').textContent = 'Waiting for simulation data · ' + error.message;
+  }
+}
+el('camera').onchange = update;
+for (const id of ['filter', 'actor', 'result']) el(id).onchange = timeline;
+let playback = null;
+function stopPlayback() {
+  clearInterval(playback);
+  playback = null;
+  el('play').textContent = 'Play';
+}
+el('play').onclick = () => {
+  if (playback !== null) return stopPlayback();
+  let index = checkpoints.indexOf(selected);
+  if (index < 0 || index === checkpoints.length - 1) index = -1;
+  function advance() {
+    index += 1;
+    if (index >= checkpoints.length) return stopPlayback();
+    selected = checkpoints[index];
+    el('history').value = index;
+    update();
+  }
+  el('play').textContent = 'Pause';
+  playback = setInterval(advance, 850);
+  advance();
+};
+el('history').oninput = () => {
+  stopPlayback();
+  selected = checkpoints[el('history').value];
+  update();
+};
+el('live').onclick = () => {
+  stopPlayback();
+  selected = null;
+  update();
+};
+async function poll() {
+  await update();
+  if (!archive) setTimeout(poll, 500);
+}
+poll();
+</script></html>
