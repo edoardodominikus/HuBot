@@ -1,20 +1,21 @@
 # Released models
 
-All three are YOLO11s detectors for the 42 tile faces. Class order and names are in `../classes.json`. Each file is about 19 MB.
+All four are YOLO11s detectors for the 42 tile faces. Class order and names are in `../classes.json`. Each file is about 19 MB.
 
 | File | Use it for | Trained from | Training data |
 | --- | --- | --- | --- |
-| `hubot_with_real2.pt` | **Default.** The overhead D435i view of the rig | `hubot_with_real.pt` | Copy-paste, simulator and 120 labelled real photos from two sessions, 23 of them empty-table negatives |
-| `hubot_with_real.pt` | Previous default. Fallback and comparisons | `hubot_with_sim.pt` | Copy-paste, simulator and 36 labelled real photos |
+| `hubot_with_real3.pt` | **Default.** The overhead D435i view of the rig, including the table with the printed grid paper | `hubot_with_real2.pt` | Copy-paste, simulator and 205 labelled real photos from three sessions, among them 12 photos of the grid paper with no tiles |
+| `hubot_with_real2.pt` | Previous default. Fallback and comparisons | `hubot_with_real.pt` | Copy-paste, simulator and 120 labelled real photos from two sessions, 23 of them empty-table negatives |
+| `hubot_with_real.pt` | Older fallback | `hubot_with_sim.pt` | Copy-paste, simulator and 36 labelled real photos |
 | `hubot_with_sim.pt` | Comparisons. Has not seen real photos | Mahjong-YOLO → `from_mahjong` | Copy-paste and simulator only |
 
 ```bash
-python realtime.py weights/hubot_with_real2.pt 0      # camera index 0
+python realtime.py weights/hubot_with_real3.pt 0      # camera index 0
 ```
 
 ```python
 from ultralytics import YOLO
-model = YOLO('weights/hubot_with_real2.pt')
+model = YOLO('weights/hubot_with_real3.pt')
 r = model(frame, imgsz=1280, conf=0.4, iou=0.7, agnostic_nms=True)[0]
 ```
 
@@ -22,22 +23,24 @@ Use imgsz 1280 if the frame rate allows it. It makes clearly fewer class errors 
 
 ## How they were made
 
-The lineage is `assets/models/mahjong-yolo11s/yolo11s_best.pt`, then `from_mahjong`, then `with_sim`, then `with_real`, then `with_real2`. At each step the previous `best.pt` is fine-tuned with `train.py`, with mirroring off.
+The lineage is `assets/models/mahjong-yolo11s/yolo11s_best.pt`, then `from_mahjong`, then `with_sim`, then `with_real`, then `with_real2`, then `with_real3`. At each step the previous `best.pt` is fine-tuned with `train.py`, with mirroring off.
 
-| | `hubot_with_sim.pt` | `hubot_with_real.pt` | `hubot_with_real2.pt` |
-| --- | --- | --- | --- |
-| Run name in `runs/` | `with_sim` | `with_real` | `with_real2` |
-| Epochs (best epoch) | 80 (65) | 60 (40) | 60, early stop at 57 (32) |
-| Image size, batch | 960, 16 | 960, 16 | 960, 16 |
-| Train images | 3,000 copy-paste + 3,000 simulator | the same, plus 36 real frames × 5 copies | the same, plus 120 real frames × 5 copies (6,600) |
-| Val images | 400 copy-paste + 300 simulator | the same, plus 6 real frames | the same, plus 20 real frames (720) |
-| Test images | – | – | 12 real frames |
+| | `hubot_with_sim.pt` | `hubot_with_real.pt` | `hubot_with_real2.pt` | `hubot_with_real3.pt` |
+| --- | --- | --- | --- | --- |
+| Run name in `runs/` | `with_sim` | `with_real` | `with_real2` | `with_real3-2` |
+| Epochs (best epoch) | 80 (65) | 60 (40) | 60, early stop at 57 (32) | 80, early stop at 76 (51) |
+| Image size, batch | 960, 16 | 960, 16 | 960, 16 | 960, 16 |
+| Train images | 3,000 copy-paste + 3,000 simulator | the same, plus 36 real frames × 5 copies | the same, plus 120 real frames × 5 copies (6,600) | the same, plus 205 real frames × 5 copies (7,025) |
+| Val images | 400 copy-paste + 300 simulator | the same, plus 6 real frames | the same, plus 20 real frames (720) | the same, plus 23 real frames (723) |
+| Test images | – | – | 12 real frames | 23 real frames (12 s002 + 11 s003) |
 
 **Session s001.** 42 photos of one game (`day_roomlight_s001_k01`–`k42`), 1280 × 720, from the overhead camera in daylight with room lights on, holding 2,241 boxes. Labels were drafted by `with_sim`, then checked tile by tile. A rule that each tile type has at most three physical copies on the table was used to catch errors.
 
 **Session s002.** 110 photos shot in the lab on 12/7 (`lab1207_s002_k001`–`k110`), 1280 × 720, with a wider overhead view in which the arms are visible. They hold 28 negatives (empty table, tile walls, face-down tiles), confusable tiles (`1z`/`2z`/`4z`/`6z`, `1m`–`3m`, `5s`/`6s`/`7s`/`9s`), all 8 flowers and every suit laid out in order. Labels were drafted by `with_real` and `with_sim` at two sizes, then each frame's known tile set was assigned to the boxes with a capacity per class, boxes off the table were dropped, and the result was checked by eye. 12 frames (k001, k010, k020, k028, k036, k046, k056, k066, k076, k086, k094, k106) are held out as the test set. The other 98 go through `tools/add_real.py`.
 
-`tools/add_real.py` copies each training frame five times and puts every seventh frame in val.
+**Session s003.** 100 photos shot on 12/14 (`lab1214_s003_k001`–`k100`), 1280 × 720, after the table moved to a new spot with warmer, dimmer light and a printed grid paper on it. `with_real2` put 15–50 boxes a frame on the paper's printed cells. The set holds 12 photos of the paper alone (k004–k015, negatives), every suit, honour and flower laid out, and the confusable `1m`–`3m`. This set has only three `8s` and three `3s`. k020 was dropped (a hand covers the tiles). Labels were made as follows: an empty-paper photo was warped onto each frame through the paper's homography (SIFT + RANSAC, three references, minimum difference), so a printed cell matches and a tile does not. The detector boxes that changed against the empty paper were assigned to each frame's known tile set, every box was re-read on an enlarged crop, and the disagreements were checked by eye against rotated reference tiles. The remaining errors were then fixed by hand with `tools/labeler.html`. k001–k003 are val (listed in `real/s003/val.txt`). k009, k022, k030, k040, k046, k055, k064, k070, k080, k090 and k097 are the test set, in `real_test/s003/`.
+
+`tools/add_real.py` copies each training frame five times and puts every seventh frame in val, or the frames listed in a set's `val.txt`. It also copies `real_test/<set>/` into `data/images/test` and redraws `review_<set>/` (see `tools/make_review.py`). `tools/labeler.html` is a browser labelling tool (Edge or Chrome, no install) that reads and writes `real/<set>/labels` directly.
 
 ## Results
 
@@ -48,6 +51,7 @@ The lineage is `assets/models/mahjong-yolo11s/yolo11s_best.pt`, then `from_mahjo
 | `with_sim` | 0.970 | 0.940 | 0.983 | 0.850 |
 | `with_real` | 0.975 | 0.952 | 0.987 | 0.866 |
 | `with_real2` | 0.979 | 0.956 | 0.988 | 0.875 |
+| `with_real3` | 0.982 | 0.961 | 0.990 | 0.880 |
 
 **Real frames that no model trained on.** conf 0.4, class-agnostic NMS at IoU 0.6, imgsz 960. A prediction matches a label at IoU 0.5 or more. Each cell is correct / wrong class / missed / extra boxes.
 
@@ -61,9 +65,18 @@ At conf 0.25 and imgsz 1280, `with_real2` has 1 wrong class and 2 extra boxes on
 
 The labels of all these frames were drafted by the older models, which should favour `with_real`. The frames also come from only two sessions. Read this as a sanity check, not as real-camera accuracy in a new room.
 
+**`with_real3` against `with_real2` on the held-out test frames.** conf 0.5, class-agnostic NMS at IoU 0.6. Each cell is correct / wrong class / missed / extra boxes.
+
+| Frames | Tiles | `with_real2` 960 | `with_real2` 1280 | `with_real3` 960 | `with_real3` 1280 |
+| --- | --- | --- | --- | --- | --- |
+| s003 test (11 frames, new table with grid paper) | 288 | 274 / 11 / 3 / 379 | 276 / 3 / 9 / 261 | 284 / 4 / 0 / 0 | 285 / 1 / 2 / 0 |
+| s002 test (12 frames) | 206 | 200 / 5 / 1 / 1 | 205 / 1 / 0 / 1 | 202 / 4 / 0 / 1 | 206 / 0 / 0 / 1 |
+
+Almost all of the extra boxes of `with_real2` on s003 sit on the grid paper's printed cells. `with_real3` puts none there, and does not get worse on s002. Only 11 s003 test frames exist, so check it live as well.
+
 ## Known weaknesses
 
-- **Upside-down `3m`** is still read as `2m` at imgsz 960. At 1280 this mostly goes away.
+- **`1m`–`3m`.** `with_real3` still reads a `2m` as `1m` or a `3m` as `2m` now and then, mostly at imgsz 960. Use 1280.
 - **Bamboo turned sideways.** `5s` and `9s` are sometimes read as `7s`, less often than with `with_real`.
 - **Honours and flowers.** `2z` is sometimes read as `3z` or `6z`, `1z` as `4z`, and `8f` as `6f`.
 - **The calibration marker.** The black-and-white marker board can be detected as `6s` (conf 0.5–0.7). Filter boxes outside the table, or train on frames of the marker with no tiles.
