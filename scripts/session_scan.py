@@ -10,7 +10,7 @@ import numpy as np
 from scripts.commission_table import ROOT, Survey, digest
 from scripts.physical_session import atomic, log, read_json
 
-WEIGHTS = ROOT / "projects/vision/weights/hubot_with_real2.pt"
+WEIGHTS = ROOT / "projects/vision/weights/hubot_with_real3.pt"
 
 
 def resolve_rack_overlap(records, centers):

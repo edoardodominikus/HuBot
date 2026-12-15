@@ -21,7 +21,7 @@ from scripts.session_scan import WEIGHTS, analyze, save_result
 
 SHAPE = (720, 1280, 3)
 HEADER = struct.Struct("!QI")
-CHECKPOINT = "4f30d9d01398b26e195aa49a26208d9ab65e668da5b6663978b334c3901a9277"
+CHECKPOINT = "5e9031b74055f8176ec764da77558f1fb0fc564f3a93ff0e8ce5a2d19e1627f0"
 
 
 class RecordedFrames:
