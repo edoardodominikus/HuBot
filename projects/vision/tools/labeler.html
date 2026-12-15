@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>HuBot 麻將標註工具</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 "Microsoft JhengHei", system-ui, sans-serif; background: #1e1e1e; color: #ddd; display: flex; height: 100vh; overflow: hidden; }
+  #side { width: 300px; padding: 10px; background: #252526; overflow-y: auto; flex-shrink: 0; }
+  #main { flex: 1; position: relative; overflow: hidden; background: #111; }
+  canvas { position: absolute; left: 0; top: 0; cursor: crosshair; }
+  button { background: #3a3d41; color: #ddd; border: 1px solid #555; border-radius: 4px; padding: 4px 8px; cursor: pointer; font: inherit; }
+  button:hover { background: #4a4d52; }
+  button.on { background: #0e639c; border-color: #1177bb; color: #fff; }
+  h3 { margin: 12px 0 6px; font-size: 13px; color: #9cdcfe; }
+  #classes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  #classes button { padding: 3px 0; font-size: 12px; }
+  #status { margin-top: 6px; color: #aaa; font-size: 12px; white-space: pre-line; }
+  #msg { position: absolute; left: 10px; top: 10px; background: rgba(0,0,0,.75); padding: 6px 10px; border-radius: 4px; pointer-events: none; }
+  #help { font-size: 12px; color: #bbb; }
+  #help b { color: #fff; }
+  .row { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  select { background: #3a3d41; color: #ddd; border: 1px solid #555; border-radius: 4px; padding: 3px; font: inherit; max-width: 100%; }
+  .saved { color: #8c8; } .dirty { color: #fc6; }
+</style>
+</head>
+<body>
+<div id="side">
+  <div class="row"><button id="open">開啟資料夾</button><span id="saveState"></span></div>
+  <div id="status">請按「開啟資料夾」，選擇 real\s003 或 real_test\s003（裡面要有 images 和 labels）。</div>
+  <h3>照片</h3>
+  <div class="row"><button id="prev">◀ 上一張</button><select id="pick"></select><button id="next">下一張 ▶</button></div>
+  <h3>類別（選取框時點一下＝改類別；沒選取時＝新框的類別）</h3>
+  <div id="classes"></div>
+  <h3>操作</h3>
+  <div id="help">
+    <b>拖曳空白處</b>：畫新框<br>
+    <b>點框</b>：選取（變黃色）<br>
+    <b>拖曳選取的框</b>：移動；<b>拖曳四角</b>：調整大小<br>
+    <b>Delete / Backspace</b>：刪除選取的框<br>
+    <b>輸入類別</b>（例如 2m、7z、3s）再按 Enter：改選取框的類別<br>
+    <b>滾輪</b>：放大縮小；<b>右鍵拖曳</b>：移動畫面；<b>F</b>：回到整張<br>
+    <b>A / ←</b>、<b>D / →</b>：上一張、下一張（會自動存檔）<br>
+    <b>Ctrl+S</b>：存檔；<b>Ctrl+Z</b>：復原<br>
+    <b>H</b>：暫時隱藏所有框（看清楚牌）
+  </div>
+  <h3>這張的框</h3>
+  <div id="counts" style="font-size:12px"></div>
+</div>
+<div id="main"><canvas id="cv"></canvas><div id="msg"></div></div>
+<script>
+const CLASSES = [];
+for (const s of 'mps') for (let i = 1; i <= 9; i++) CLASSES.push(i + s);
+for (let i = 1; i <= 7; i++) CLASSES.push(i + 'z');
+for (let i = 1; i <= 8; i++) CLASSES.push(i + 'f');
+const ZH = {'1z':'東','2z':'南','3z':'西','4z':'北','5z':'白','6z':'發','7z':'中'};
+const COLORS = { m: '#ff6b6b', p: '#4dabf7', s: '#51cf66', z: '#e599f7', f: '#ffd43b' };
+
+let dir = null, imgDir = null, labDir = null, files = [], idx = -1;
+let img = null, boxes = [], sel = -1, dirty = false, undo = [];
+let curClass = '1m', hide = false, typed = '';
+let scale = 1, ox = 0, oy = 0;          // view: screen = img * scale + offset
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d'), main = document.getElementById('main');
+const $ = id => document.getElementById(id);
+
+function msg(t) { $('msg').textContent = t; }
+function setDirty(d) { dirty = d; $('saveState').innerHTML = d ? ' <span class="dirty">● 未存檔</span>' : ' <span class="saved">✓ 已存檔</span>'; }
+
+// class buttons
+for (const c of CLASSES) {
+  const b = document.createElement('button');
+  b.textContent = ZH[c] ? c + ZH[c] : c; b.dataset.c = c;
+  b.style.borderLeft = '3px solid ' + COLORS[c[1]];
+  b.onclick = () => chooseClass(c);
+  $('classes').appendChild(b);
+}
+function chooseClass(c) {
+  if (sel >= 0) { pushUndo(); boxes[sel].c = c; setDirty(true); }
+  curClass = c; refreshClassButtons(); draw();
+}
+function refreshClassButtons() {
+  const active = sel >= 0 ? boxes[sel].c : curClass;
+  for (const b of $('classes').children) b.classList.toggle('on', b.dataset.c === active);
+}
+
+$('open').onclick = async () => {
+  try {
+    dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+    imgDir = await dir.getDirectoryHandle('images');
+    labDir = await dir.getDirectoryHandle('labels');
+  } catch (e) { $('status').textContent = '開啟失敗：' + e.message + '\n（要選的是裡面有 images 和 labels 兩個資料夾的那一層）'; return; }
+  files = [];
+  for await (const [name, h] of imgDir.entries()) if (h.kind === 'file' && /\.(jpe?g|png)$/i.test(name)) files.push(name);
+  files.sort();
+  $('pick').innerHTML = files.map((f, i) => `<option value="${i}">${f.replace(/\.[^.]+$/, '')}</option>`).join('');
+  $('status').textContent = `資料夾：${dir.name}，共 ${files.length} 張`;
+  if (files.length) load(0);
+};
+
+async function load(i) {
+  if (i < 0 || i >= files.length) return;
+  if (dirty) await save();
+  idx = i; $('pick').value = i;
+  const f = await (await imgDir.getFileHandle(files[i])).getFile();
+  img = await createImageBitmap(f);
+  boxes = []; sel = -1; undo = [];
+  try {
+    const t = await (await (await labDir.getFileHandle(stem(files[i]) + '.txt')).getFile()).text();
+    for (const line of t.split('\n')) {
+      const p = line.trim().split(/\s+/); if (p.length < 5) continue;
+      const [c, x, y, w, h] = [parseInt(p[0]), ...p.slice(1, 5).map(Number)];
+      boxes.push({ c: CLASSES[c], x1: (x - w / 2) * img.width, y1: (y - h / 2) * img.height, x2: (x + w / 2) * img.width, y2: (y + h / 2) * img.height });
+    }
+  } catch (e) { /* no label file yet */ }
+  setDirty(false); fit(); refreshClassButtons();
+  msg(`${files[i]}　（${i + 1} / ${files.length}）`);
+}
+function stem(n) { return n.replace(/\.[^.]+$/, ''); }
+
+async function save() {
+  if (idx < 0) return;
+  const lines = boxes.map(b => {
+    const x1 = Math.max(0, Math.min(b.x1, b.x2)), x2 = Math.min(img.width, Math.max(b.x1, b.x2));
+    const y1 = Math.max(0, Math.min(b.y1, b.y2)), y2 = Math.min(img.height, Math.max(b.y1, b.y2));
+    return `${CLASSES.indexOf(b.c)} ${((x1 + x2) / 2 / img.width).toFixed(6)} ${((y1 + y2) / 2 / img.height).toFixed(6)} ${((x2 - x1) / img.width).toFixed(6)} ${((y2 - y1) / img.height).toFixed(6)}`;
+  });
+  const h = await labDir.getFileHandle(stem(files[idx]) + '.txt', { create: true });
+  const w = await h.createWritable(); await w.write(lines.join('\n') + (lines.length ? '\n' : '')); await w.close();
+  setDirty(false);
+}
+
+function fit() {
+  cv.width = main.clientWidth; cv.height = main.clientHeight;
+  if (!img) return;
+  scale = Math.min(cv.width / img.width, cv.height / img.height);
+  ox = (cv.width - img.width * scale) / 2; oy = (cv.height - img.height * scale) / 2; draw();
+}
+window.onresize = fit;
+const toImg = (sx, sy) => [(sx - ox) / scale, (sy - oy) / scale];
+
+function draw() {
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (!img) return;
+  ctx.imageSmoothingEnabled = scale < 2;
+  ctx.drawImage(img, ox, oy, img.width * scale, img.height * scale);
+  const counts = {};
+  boxes.forEach(b => counts[b.c] = (counts[b.c] || 0) + 1);
+  if (!hide) boxes.forEach((b, i) => {
+    const x = ox + Math.min(b.x1, b.x2) * scale, y = oy + Math.min(b.y1, b.y2) * scale;
+    const w = Math.abs(b.x2 - b.x1) * scale, h = Math.abs(b.y2 - b.y1) * scale;
+    ctx.lineWidth = i === sel ? 2.5 : 1.5;
+    ctx.strokeStyle = i === sel ? '#ffeb3b' : COLORS[b.c[1]];
+    ctx.strokeRect(x, y, w, h);
+    const label = b.c + (ZH[b.c] ? ZH[b.c] : '');
+    ctx.font = `${Math.max(11, Math.min(16, 6 + scale * 4))}px sans-serif`;
+    const tw = ctx.measureText(label).width + 4;
+    ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(x, y - 15, tw, 15);
+    ctx.fillStyle = i === sel ? '#ffeb3b' : '#fff'; ctx.fillText(label, x + 2, y - 3);
+    if (i === sel) { ctx.fillStyle = '#ffeb3b'; for (const [cx, cy] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) ctx.fillRect(cx - 4, cy - 4, 8, 8); }
+  });
+  if (drag && drag.mode === 'new') {
+    ctx.strokeStyle = '#ffeb3b'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox + drag.x0 * scale, oy + drag.y0 * scale, (drag.x - drag.x0) * scale, (drag.y - drag.y0) * scale); ctx.setLineDash([]);
+  }
+  $('counts').innerHTML = `共 ${boxes.length} 個框<br>` + CLASSES.filter(c => counts[c]).map(c => `${c}${ZH[c] || ''}×${counts[c]}`).join('　');
+  if (typed) { ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.fillRect(cv.width - 140, 10, 130, 30); ctx.fillStyle = '#ffeb3b'; ctx.font = '18px sans-serif'; ctx.fillText('類別：' + typed, cv.width - 132, 32); }
+}
+
+function pushUndo() { undo.push(JSON.stringify(boxes)); if (undo.length > 100) undo.shift(); }
+
+let drag = null;
+function hitCorner(b, x, y) {
+  const r = 7 / scale, xs = [b.x1, b.x2], ys = [b.y1, b.y2];
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) if (Math.abs(x - xs[i]) < r && Math.abs(y - ys[j]) < r) return [i, j];
+  return null;
+}
+function inside(b, x, y) { return x >= Math.min(b.x1, b.x2) && x <= Math.max(b.x1, b.x2) && y >= Math.min(b.y1, b.y2) && y <= Math.max(b.y1, b.y2); }
+cv.oncontextmenu = e => e.preventDefault();
+cv.onmousedown = e => {
+  if (!img) return;
+  const [x, y] = toImg(e.offsetX, e.offsetY);
+  if (e.button === 2 || e.button === 1) { drag = { mode: 'pan', sx: e.offsetX, sy: e.offsetY, ox, oy }; return; }
+  if (sel >= 0) {
+    const c = hitCorner(boxes[sel], x, y);
+    if (c) { pushUndo(); drag = { mode: 'resize', c }; return; }
+    if (inside(boxes[sel], x, y)) { pushUndo(); drag = { mode: 'move', x, y }; return; }
+  }
+  // smallest box under the cursor wins (tiles overlap in rows)
+  let best = -1, area = Infinity;
+  boxes.forEach((b, i) => { if (inside(b, x, y)) { const a = Math.abs((b.x2 - b.x1) * (b.y2 - b.y1)); if (a < area) { area = a; best = i; } } });
+  if (best >= 0 && !hide) { sel = best; refreshClassButtons(); drag = { mode: 'pending', x, y, i: best }; draw(); return; }
+  sel = -1; refreshClassButtons();
+  drag = { mode: 'new', x0: x, y0: y, x, y }; draw();
+};
+cv.onmousemove = e => {
+  if (!drag) return;
+  const [x, y] = toImg(e.offsetX, e.offsetY);
+  if (drag.mode === 'pan') { ox = drag.ox + e.offsetX - drag.sx; oy = drag.oy + e.offsetY - drag.sy; }
+  else if (drag.mode === 'new') { drag.x = x; drag.y = y; }
+  else if (drag.mode === 'pending') { if (Math.hypot(x - drag.x, y - drag.y) * scale > 3) { pushUndo(); drag = { mode: 'move', x: drag.x, y: drag.y }; } }
+  else if (drag.mode === 'move') { const b = boxes[sel], dx = x - drag.x, dy = y - drag.y; b.x1 += dx; b.x2 += dx; b.y1 += dy; b.y2 += dy; drag.x = x; drag.y = y; setDirty(true); }
+  else if (drag.mode === 'resize') { const b = boxes[sel]; if (drag.c[0] === 0) b.x1 = x; else b.x2 = x; if (drag.c[1] === 0) b.y1 = y; else b.y2 = y; setDirty(true); }
+  draw();
+};
+window.onmouseup = () => {
+  if (!drag) return;
+  if (drag.mode === 'new' && Math.abs(drag.x - drag.x0) * scale > 4 && Math.abs(drag.y - drag.y0) * scale > 4) {
+    pushUndo(); boxes.push({ c: curClass, x1: drag.x0, y1: drag.y0, x2: drag.x, y2: drag.y }); sel = boxes.length - 1; setDirty(true);
+    refreshClassButtons();
+  }
+  if (sel >= 0) { const b = boxes[sel]; [b.x1, b.x2] = [Math.min(b.x1, b.x2), Math.max(b.x1, b.x2)]; [b.y1, b.y2] = [Math.min(b.y1, b.y2), Math.max(b.y1, b.y2)]; }
+  drag = null; draw();
+};
+cv.onwheel = e => {
+  e.preventDefault(); if (!img) return;
+  const f = e.deltaY < 0 ? 1.2 : 1 / 1.2, [x, y] = toImg(e.offsetX, e.offsetY);
+  scale = Math.max(0.2, Math.min(12, scale * f)); ox = e.offsetX - x * scale; oy = e.offsetY - y * scale; draw();
+};
+window.onkeydown = async e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); await save(); msg('已存檔：' + files[idx]); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); if (undo.length) { boxes = JSON.parse(undo.pop()); sel = -1; setDirty(true); draw(); } return; }
+  if (e.ctrlKey) return;
+  const k = e.key;
+  if (typed) {
+    if (k === 'Enter') { const c = typed.toLowerCase(); typed = ''; if (CLASSES.includes(c)) chooseClass(c); else msg('沒有這個類別：' + c); draw(); return; }
+    if (k === 'Escape') { typed = ''; draw(); return; }
+    if (k === 'Backspace') { typed = typed.slice(0, -1); draw(); e.preventDefault(); return; }
+    if (/^[0-9mpszf]$/i.test(k)) { typed += k.toLowerCase(); draw(); return; }
+  }
+  if (/^[1-9]$/.test(k)) { typed = k; draw(); return; }
+  if ((k === 'Delete' || k === 'Backspace') && sel >= 0) { pushUndo(); boxes.splice(sel, 1); sel = -1; setDirty(true); refreshClassButtons(); draw(); e.preventDefault(); return; }
+  if (k === 'ArrowRight' || k === 'd' || k === 'D') { load(idx + 1); return; }
+  if (k === 'ArrowLeft' || k === 'a' || k === 'A') { load(idx - 1); return; }
+  if (k === 'f' || k === 'F') { fit(); return; }
+  if (k === 'h' || k === 'H') { hide = !hide; draw(); return; }
+  if (k === 'Escape') { sel = -1; refreshClassButtons(); draw(); }
+};
+$('prev').onclick = () => load(idx - 1);
+$('next').onclick = () => load(idx + 1);
+$('pick').onchange = e => load(parseInt(e.target.value));
+window.onbeforeunload = e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+if (!window.showDirectoryPicker) $('status').textContent = '這個瀏覽器不支援直接讀寫資料夾，請改用 Edge 或 Chrome 開啟。';
+fit();
+</script>
+</body>
+</html>

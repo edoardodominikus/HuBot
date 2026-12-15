@@ -6,3 +6,5 @@ hubot.yaml
 *.pt
 !weights/*.pt
 *.pth
+review_*/
+real_test/
