@@ -224,7 +224,7 @@ def score(a):
             print(f"WARNING {d}: {missing} planned scenes were not captured", flush=True)
     if not data:
         raise SystemExit("no captured scenes")
-    models = ["hubot_with_real", "hubot_with_sim"]
+    models = ["hubot_with_real", "hubot_with_sim", "hubot_with_real3_1280"]
     a.out.mkdir(parents=True, exist_ok=True)
     report, per_tile, step = dict(primary=PRIMARY, scenes=len(data), results={}), {}, 0
     for m in models:

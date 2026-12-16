@@ -22,7 +22,7 @@ from xlerobot_mahjong.practice_strategy import (
 )
 
 DEFAULT_WEIGHTS = (
-    Path(__file__).resolve().parents[1] / "projects/vision/weights/hubot_with_real.pt"
+    Path(__file__).resolve().parents[1] / "projects/vision/weights/hubot_with_real3_1280.pt"
 )
 
 OPENING_HAND = (
@@ -207,7 +207,7 @@ def observe_video(tracker, video, zone_path, weights, device):
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Invalid zone file {zone_path}: {exc}") from exc
     detector = YoloPerception(
-        weights, device=device, confidence=0.6, image_size=960, agnostic_nms=True
+        weights, device=device, confidence=0.6, image_size=1280, agnostic_nms=True
     )
     capture = cv2.VideoCapture(str(video))
     try:

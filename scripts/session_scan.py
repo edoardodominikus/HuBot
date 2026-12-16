@@ -10,7 +10,8 @@ import numpy as np
 from scripts.commission_table import ROOT, Survey, digest
 from scripts.physical_session import atomic, log, read_json
 
-WEIGHTS = ROOT / "projects/vision/weights/hubot_with_real3.pt"
+WEIGHTS = ROOT / "projects/vision/weights/hubot_with_real3_1280.pt"
+CHECKPOINT = "c0fe13cf9b670ee9c5479c7e9339e56f7c1b0b6ee466fd219b982195307c8013"   # SHA-256 of WEIGHTS
 
 
 def resolve_rack_overlap(records, centers):
@@ -125,7 +126,7 @@ def run(path, count, follow):
     from xlerobot_mahjong.yolo import YoloPerception
 
     checkpoint = digest(WEIGHTS)
-    if checkpoint != "4f30d9d01398b26e195aa49a26208d9ab65e668da5b6663978b334c3901a9277":
+    if checkpoint != CHECKPOINT:
         raise ValueError("Unexpected checkpoint")
     files = sorted((path / "frames").glob("*/bundle.json"))[:count]
     total = count if follow else len(files)

@@ -2,7 +2,7 @@
 # Run the HuBot detector on saved image files (offline, inference only, no cameras, nothing moves).
 #   tspgpu -L hubot-yolo-frames bash jobs/yolo_frames.sh OUT_DIR IMAGE [IMAGE ...]
 # Writes OUT_DIR/detections.json and an annotated copy of each image. Model, conf and size via env:
-#   YOLO_WEIGHTS (default projects/vision/weights/hubot_with_real2.pt), YOLO_CONF (0.25), YOLO_IMGSZ (1280)
+#   YOLO_WEIGHTS (default projects/vision/weights/hubot_with_real3_1280.pt), YOLO_CONF (0.25), YOLO_IMGSZ (1280)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export YOLO_CONFIG_DIR="${YOLO_CONFIG_DIR:-.cache/ultralytics}"
@@ -19,7 +19,7 @@ from ultralytics import YOLO
 
 out, images = Path(sys.argv[1]), sys.argv[2:]
 out.mkdir(parents=True, exist_ok=True)
-weights = os.environ.get("YOLO_WEIGHTS", "projects/vision/weights/hubot_with_real2.pt")
+weights = os.environ.get("YOLO_WEIGHTS", "projects/vision/weights/hubot_with_real3_1280.pt")
 conf, imgsz = float(os.environ.get("YOLO_CONF", 0.25)), int(os.environ.get("YOLO_IMGSZ", 1280))
 model = YOLO(weights)
 gpu = torch.device("cuda:0")   # keeps the queue's CUDA_VISIBLE_DEVICES (see scripts/yolo_live.py)

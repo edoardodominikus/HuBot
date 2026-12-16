@@ -17,11 +17,10 @@ import numpy as np
 from scripts.commission_table import Survey, digest
 from scripts.connected_wall import stacks
 from scripts.physical_session import read_json
-from scripts.session_scan import WEIGHTS, analyze, save_result
+from scripts.session_scan import CHECKPOINT, WEIGHTS, analyze, save_result
 
 SHAPE = (720, 1280, 3)
 HEADER = struct.Struct("!QI")
-CHECKPOINT = "5e9031b74055f8176ec764da77558f1fb0fc564f3a93ff0e8ce5a2d19e1627f0"
 
 
 class RecordedFrames:

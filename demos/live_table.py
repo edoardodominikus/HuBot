@@ -661,10 +661,10 @@ def main():
     args = parser.parse_args()
     args.run.mkdir(parents=True, exist_ok=False)
     detector = YoloPerception(
-        ROOT / "projects/vision/weights/hubot_with_real2.pt",
+        ROOT / "projects/vision/weights/hubot_with_real3_1280.pt",
         "0",
         0.4,
-        960,
+        1280,
         agnostic_nms=True,
     )
     table = LiveTable(args.run, detector, staged=args.staged)

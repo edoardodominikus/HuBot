@@ -208,7 +208,7 @@ def run_claim(name, out, *, weights=None, device="cpu"):
         detector = OverheadFaceReader(focal / distance, scene.config)
     else:
         detector = YoloPerception(
-            weights, device=device, confidence=0.6, image_size=960, agnostic_nms=True
+            weights, device=device, confidence=0.6, image_size=1280, agnostic_nms=True
         )
 
     tracker = GameStateTracker.replay(

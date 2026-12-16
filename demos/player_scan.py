@@ -30,9 +30,9 @@ def main(directory):
     views = json.loads((directory / "slots.json").read_text())
     detector = YoloPerception(
         Path(__file__).resolve().parents[1]
-        / "projects/vision/weights/hubot_with_real2.pt",
+        / "projects/vision/weights/hubot_with_real3_1280.pt",
         confidence=0.4,
-        image_size=960,
+        image_size=1280,
         agnostic_nms=True,
     )
     observed = {}

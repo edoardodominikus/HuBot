@@ -136,7 +136,7 @@ def draw(rgb, truth, ignored, preds, conf):
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--weights", nargs="+", default=["hubot_with_real.pt", "hubot_with_sim.pt"])
+    parser.add_argument("--weights", nargs="+", default=["hubot_with_real3_1280.pt", "hubot_with_real.pt", "hubot_with_sim.pt"])
     parser.add_argument("--table-seeds", type=int, nargs="+", default=[144, 1, 2, 3, 4])
     parser.add_argument("--no-grid", action="store_true")
     parser.add_argument("--iou", type=float, default=0.7)

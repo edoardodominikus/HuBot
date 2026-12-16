@@ -41,7 +41,7 @@ def annotate(frame, result, conf):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cameras", default="overhead,left,right")
-    ap.add_argument("--weights", nargs="+", default=["hubot_with_real2.pt", "hubot_with_real.pt"])
+    ap.add_argument("--weights", nargs="+", default=["hubot_with_real3_1280.pt", "hubot_with_real3.pt"])
     ap.add_argument("--conf", type=float, default=0.4)
     ap.add_argument("--iou", type=float, default=0.7)
     ap.add_argument("--imgsz", type=int, default=1280, choices=[960, 1280])
