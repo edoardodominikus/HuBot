@@ -53,7 +53,7 @@ src = ap.add_mutually_exclusive_group(required=True)
 src.add_argument('--camera', type=int)
 src.add_argument('--video')
 src.add_argument('--images', help='folder of frames, sorted by name, each one already settled')
-ap.add_argument('--model', default=os.path.join(HERE, 'weights', 'hubot_with_real3.pt'))
+ap.add_argument('--model', default=os.path.join(HERE, 'weights', 'hubot_with_real3_1280.pt'))
 ap.add_argument('--pose', default=os.path.join(REPO, 'configs', 'd435i_marker_pose.json'))
 ap.add_argument('--tile-top-mm', type=float, default=15.0, help='height of a flat tile face above the table')
 ap.add_argument('--discard-max-mm', type=float, default=200, help='discard area: tiles closer to the centre than this, '

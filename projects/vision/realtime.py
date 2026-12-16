@@ -1,6 +1,6 @@
 """Real-time check with a webcam / RGB camera.
 
-    python realtime.py weights/hubot_with_real3.pt [camera_index] [conf] [imgsz]
+    python realtime.py weights/hubot_with_real3_1280.pt [camera_index] [conf] [imgsz]
 
 Keys:  + / -  confidence threshold      ] / [  NMS IoU (higher keeps touching tiles apart)
        i      switch input size 960 <-> 1280            a  class-agnostic NMS on/off
