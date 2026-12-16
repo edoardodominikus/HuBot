@@ -35,7 +35,7 @@ There are 42 classes, using the Mahjong-YOLO naming. `classes.json` maps each na
 | `tools/make_review.py` | Draws the current labels of a set onto its photos and makes one mosaic per class, in `review_<set>/` |
 | `realtime.py` | Live camera test with keys to change the confidence threshold, NMS IoU, class-agnostic NMS and input size |
 | `discard_watch.py` | Prototype. Reads the overhead camera, waits for the table to settle, and reports `discard` / `taken` / `meld` (chi, pong, kong, including a pong upgraded to a kong) / `back` events with the seat and the tile. The seat comes from the table quarter (using the marker frame), or from per-seat discard and meld zones given with `--zones` (the zone format of `claim_observation.py`, in pixels or table mm). Optional turn-order check that follows claims. Tested on three scripted MuJoCo games (29/29 events each, stills and video with arm occlusion) and, with zones, on the `mahjong_claims_round.mp4` demo of the `game-state-claims` branch (all 10 table events, plus a few extra events from the robot's own tile handling) |
-| `weights/` | Released models `hubot_with_real3.pt` (default), `hubot_with_real2.pt`, `hubot_with_real.pt` and `hubot_with_sim.pt`, with a model card |
+| `weights/` | Released models `hubot_with_real3_1280.pt` (default), `hubot_with_real3.pt`, `hubot_with_real2.pt`, `hubot_with_real.pt` and `hubot_with_sim.pt`, with a model card |
 | `HANDOFF.md` | State of the work, rules, and next steps |
 
 `data/`, `runs/` and `real/` are not committed. Weights are only committed in `weights/` (see `.gitignore`).
@@ -50,7 +50,7 @@ MUJOCO_GL=egl ../../.venv/bin/python tools/make_sim.py --preview 12      # check
 MUJOCO_GL=egl ../../.venv/bin/python tools/make_sim.py --train 3000 --val 300
 python train.py --name from_mahjong                                      # about 10 GB of GPU memory at batch 16, imgsz 960
 python tools/add_real.py                                                 # optional: labelled real photos in real/<set>/
-python realtime.py weights/hubot_with_real3.pt 0 0.6 1280                 # camera index, confidence, input size
+python realtime.py weights/hubot_with_real3_1280.pt 0 0.6 1280            # camera index, confidence, input size
 ```
 
 The generators and `add_real.py` only delete their own prefix (`synth_`, `sim_` or `real_`), so either dataset can be regenerated without touching the other. To continue from an earlier model, pass `--base runs/<name>/weights/best.pt`.
@@ -66,6 +66,7 @@ These are results on generated validation images. They are optimistic and do not
 | `with_real` | the same, plus 36 labelled real frames × 5 and 6 in val, starting from `with_sim` | 0.987 | 0.866 |
 | `with_real2` | the same, plus 84 lab frames (s002) × 5 and 14 in val, starting from `with_real` | 0.988 | 0.875 |
 | `with_real3` | the same, plus 85 frames at the new table with grid paper (s003) × 5 and 3 in val, starting from `with_real2` | 0.990 | 0.880 |
+| `with_real3_1280` | the same data, trained at imgsz 1280 (batch 8) instead of 960, starting from `with_real3` | 0.994 | 0.895 |
 
 The rows use different validation sets, so they cannot be compared directly. On the six held-out real frames (356 tiles), `with_real` misses 1 tile against 17 for `with_sim`, with about 9 wrong classes for both. Sideways `5s`/`6s`/`9s` read as `7s`, and `6z`/`1z` read as `4z`. In live tests fluorescent lights are sometimes detected as tiles. `with_real2` adds the s002 lab session with negatives and confusable tiles, and roughly halves the wrong classes and extra boxes on real frames. `with_real3` adds s003, taken at a new table with a printed grid paper. `with_real2` put hundreds of boxes on the grid paper's printed cells, and `with_real3` puts none there. The 23 held-out test frames (s002 and s003) are in `data/images/test` and `data/labels/test`, which `train.py` evaluates on automatically. See `weights/README.md` and `HANDOFF.md`.
 
