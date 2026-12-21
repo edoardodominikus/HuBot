@@ -26,7 +26,7 @@ Mount positions, clamp size and camera pose are documented with their measuremen
 | `configs/` | Scene presets (`lack_*.yaml`), cameras, tasks, and the fitted real-arm joint map. |
 | `assets/` | SO-101 MuJoCo model (Apache 2.0, unmodified), tile textures and photos, optional YOLO tile detector (MIT). |
 | `scripts/` | Setup plus real-rig tools: camera views, D435i table pose, wrist camera calibration, tile detection, hover planning, `grasp_tile.py`. |
-| `jobs/` | Shell entry points for demos, tests and benchmarks. |
+| `jobs/` | Shell entry points for demos, tests and benchmarks. Batch jobs read their case lists from `jobs/cases/`. |
 | `tests/` | Simulation test suite (pytest). |
 | `hardware/` | Real-arm control: LeRobot environment, calibration, browser jog panel, arm server, safety checks. Has its own [README](hardware/README.md). |
 | `docs/` | Design notes and results. [docs/simulation.md](docs/simulation.md) is the detailed simulation reference. |
@@ -84,8 +84,8 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 | --- | --- |
 | Left arm calibration | Done. `hardware/configs/calibration/so101_left.json`. It belongs to that physical arm: recalibrate if motors are replaced. |
 | Left arm motion tests | All five joints, the gripper, a whole-arm hold and a grasp dry run passed on 2026-11-19. The validated settings are in `hardware/configs/motion.left-validated.json`. |
-| Right arm | Calibrated on 2026-11-25 (`hardware/configs/calibration/so101_right.json`, joint map `configs/real_joint_map_right.yaml`). Single-joint tests, multi-joint, streaming and grasp settings were reviewed by the operator. Reference copy: `hardware/configs/right/motion.right-validated.json` (approvals off). Every hardware script takes `--arm right`. Open item: its reviewed wrist_flex top (raw 2716) is too low for fingers-down hu pushes, which need about 2983 in simulation. |
-| Two arms together on hardware | Not implemented. Two-arm coordination (`demos/two_arm_round.py`) exists only in simulation. `scripts/teleop.py` (leader-follower) and `scripts/vr_teleop.py` are written but not yet run on both arms. |
+| Right arm | Recalibrated on 2026-12-14 (`hardware/configs/calibration/so101_right.json`, joint map `configs/real_joint_map_right_calibrated.yaml`). Reference limits: `hardware/configs/right/motion.right-validated.json` (approvals off). Every hardware script takes `--arm right`. |
+| Two arms together on hardware | Experimental. The live dashboard runs both arms with a path reservation system (`scripts/arm_coordinator.py`). `scripts/teleop.py` and `scripts/vr_teleop.py` are separate tools. |
 | D435i | Preview and table pose scripts in `scripts/d435i_*.py`. Needs Intel `pyrealsense2`. |
 | Real tile grasp | `scripts/grasp_tile.py`, wrist-camera guided, single arm. Experimental. |
 | Real tile standing | Experimental. The reference left arm model rejects the example grab pose before enabling torque. The offline tests report two expected failures for this pose. |
@@ -99,6 +99,45 @@ Machine-specific files (`hardware/configs/hardware.json`, `hardware/configs/moti
 - Releasing torque drops the arm. Support it first.
 - Unplug the 12 V supply when you leave. Never leave an arm with torque on unattended.
 - Only one program can use the serial port or a camera at a time.
+
+## Live table dashboard
+
+`scripts/play_table.py --camera-debug` serves a local web page for the real table. It shows the cameras and a 3D twin, follows the game, and can move both arms. Read the [safety rules](#safety-rules) first.
+
+Look only, no motion:
+
+```bash
+.venv/bin/python scripts/play_table.py --camera-debug
+```
+
+The full demo adds motion, turn following and recording. `POSE` is the folder of your own table survey, `REGISTRATION` the D435i factory registration and `ARM_CHECK` the folder of a read only arm check. All three come from your own rig and are not committed.
+
+```bash
+.venv/bin/python -u scripts/play_table.py --camera-debug --camera-fps 10 --live-yolo \
+  --web-motion --two-arm-coordinator --start-at-default --twin-feedback \
+  --pickup-check $POSE/marker_pose.json $REGISTRATION --arm-snapshot $POSE/survey.json $ARM_CHECK \
+  --advisor --slide-layout --auto-turns --empty-grid $POSE/rgb.png \
+  --record-session outputs/live/$(date +%Y%m%d_%H%M%S) --pose $POSE/marker_pose.json --seconds 14400
+```
+
+**With `--start-at-default`, both arms move as soon as the page opens.** Stop with Ctrl+C and wait for the arms to fold. Do not kill the process.
+
+| Part | Files |
+| --- | --- |
+| Page and server | `scripts/play_table.py`, `scripts/player_debug.py`, `scripts/dashboard/cameras.html` |
+| Following the game | `scripts/turn_flow.py`, `scripts/turn_watch.py`, `scripts/table_advisor.py`, `src/xlerobot_mahjong/turn_cycle.py` |
+| HuBot's turn | `scripts/next_action.py`, `scripts/web_turn.py`, `scripts/hand_move.py`, `scripts/hand_insert.py` |
+| Hu reveal | `scripts/hu_push.py`, `scripts/hu_fast.py`, `scripts/web_dual_hu.py`, `scripts/dual_hu_plan.py` |
+| Motion from the page | `scripts/web_motion.py`, `scripts/grasp_tile.py`, `scripts/arm_coordinator.py`, `scripts/motion_profiles.py` |
+| Perception | `scripts/live_yolo.py`, `scripts/overhead_perception.py`, `scripts/depth_fusion.py`, `scripts/stack_height.py` |
+| 3D twin | `scripts/table_twin.py`, `scripts/twin_geometry.py`, [docs/hubot-twin.md](docs/hubot-twin.md) |
+| Simulated table | `scripts/connected_sim.py`, `demos/connected_hu.py`, `demos/dual_turn.py`, `demos/web_dual_hu_sim.py` |
+
+MoGe-2 and SAM 3 are optional. Put them in `models/`, or set `MAHJONG_MODELS` to their folder. The page works without them.
+
+### Tests that need your own rig
+
+Many hardware tests read `hardware/configs/motion.json`, `configs/stand_setup.json` or a table survey under `outputs/`. They fail with a missing file error on a fresh clone. That is expected until you create those files.
 
 ## Mahjong simulation
 
