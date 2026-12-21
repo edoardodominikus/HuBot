@@ -1,9 +1,7 @@
 """Layout targets from the ArUco pose and printed coordinates. No cameras or motors."""
 
-import queue
-from types import SimpleNamespace
-
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest

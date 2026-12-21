@@ -2,7 +2,17 @@
 import argparse
 import json
 from datetime import datetime, timezone
-from common import ROOT, add_arm_argument, fault_names, hardware, open_bus, read_status, select_arm
+
+from common import (
+    ROOT,
+    add_arm_argument,
+    fault_names,
+    hardware,
+    open_bus,
+    read_status,
+    select_arm,
+)
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)

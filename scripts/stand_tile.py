@@ -35,7 +35,13 @@ import smooth_path  # noqa: E402
 from camera_feeds import overhead_feed, wrist_feed  # noqa: E402
 from detect_tile import TableView, detect_on_marker  # noqa: E402
 from episode_recorder import TASK, EpisodeRecorder  # noqa: E402
-from real_arm_model import ARM, RealArmModel, detect_tile_edges_wrist, detect_tile_on_marker_wrist, fit_tile_wrist  # noqa: E402
+from real_arm_model import (  # noqa: E402
+    ARM,
+    RealArmModel,
+    detect_tile_edges_wrist,
+    detect_tile_on_marker_wrist,
+    fit_tile_wrist,
+)
 from tile_back_fit import fit_back_wrist  # noqa: E402
 
 GRAB_DIST = 0.265         # tile centre distance from the arm base when grabbed, m (sim: 0.26-0.27 work, 0.25 fails)

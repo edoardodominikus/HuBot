@@ -14,7 +14,12 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from d435i_preview import read_frame  # noqa: E402
-from wrist_intrinsics import SIZE, best_board, board_candidates, find_wrist_camera, wrist_stream  # noqa: E402
+from wrist_intrinsics import (  # noqa: E402
+    SIZE,
+    board_candidates,
+    find_wrist_camera,
+    wrist_stream,
+)
 
 CANDIDATES = board_candidates((8, 11), 15.0, 11.0, "DICT_4X4_50")
 

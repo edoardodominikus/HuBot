@@ -172,6 +172,7 @@ def read_calibration(arm):
 
 def plan(check, snapshot, observation, arm, grip, drop):
     import yaml
+
     from scripts.real_arm_model import RealArmModel
 
     model = RealArmModel(arm=arm)

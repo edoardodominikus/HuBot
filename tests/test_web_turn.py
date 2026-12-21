@@ -401,6 +401,7 @@ def left():
 def test_the_flip_happens_only_on_the_turns_spot(left):
     model, other = left
     import json
+
     from scripts import grasp_tile as gt
     hover = json.loads((gt.WS / gt.POSES_BY_ARM["left"]).read_text())["hover_test"]["raw"]
     around = web_flip.Around(heights(), web_flip.Gripper(model, web_flip.args_for().open_raw), other)
@@ -515,6 +516,7 @@ def test_a_hand_clearance_refusal_after_the_line_up_also_goes_back_by_itself(tmp
 
 def json_ranges(arm):
     import json
+
     from scripts import grasp_tile as gt
     return json.loads((gt.WS / gt.MOTION_BY_ARM[arm]).read_text())["validated_ranges_raw"]
 
@@ -632,6 +634,7 @@ def test_a_new_camera_survey_keeps_the_river_but_locks_the_move(tmp_path, monkey
 @pytest.mark.parametrize("yaw", [-9.0, 0.0, 9.0])
 def test_the_strip_fit_measures_a_drawn_discard(yaw):
     import cv2
+
     from scripts.tile_back_fit import fit_face_up
     at, a = np.array([-24.0, 88.0]), np.radians(yaw)
     box = np.array([[x, y, z] for x in (-15, 15) for y in (-11, 11) for z in (0, 5, 14)], float)

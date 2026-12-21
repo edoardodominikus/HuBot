@@ -21,9 +21,9 @@ These are CAMERA POSE metrics: the camera cannot see where the jaw tips are rela
 not gripper accuracy. That needs an independent test (tiles placed on printed cells, measured overhead).
 """
 
-import os
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -36,7 +36,8 @@ from scipy.spatial.transform import Rotation
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 
-from real_arm_model import ARM, CPR, RealArmModel  # noqa: E402
+from real_arm_model import ARM, RealArmModel  # noqa: E402
+
 from scripts import layout_register as lr  # noqa: E402
 from scripts.calib_sweep import look_at  # noqa: E402
 
@@ -441,6 +442,7 @@ def install(candidate_yaml, report_json):
     not touched (rollback = delete the calibrated file). Run only after reviewing the validation numbers."""
     import hashlib
     import time
+
     from real_arm_model import ARM_FILES
     cand = yaml.safe_load(Path(candidate_yaml).read_text())
     arm = cand["arm"]

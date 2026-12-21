@@ -207,8 +207,8 @@ def run_episode(e, out, fixes, code):
     import resource
 
     used = use_fixes(fixes, out, code)
-    from scripts import connected_sim as cs
     from demos.connected_slice import click_target, post_deal
+    from scripts import connected_sim as cs
 
     specs, n = build_wall(cs, post_deal, e)
     err = truth_error(e)
@@ -348,6 +348,7 @@ def replay(runs, out):
     """Every wrist decision frame of recorded real runs: line up the print, then fit the 30 x 22 mm tile back on the
     14 mm and on the 28 mm plane at every wall slot in view. Shows whether one frame can tell one tile from two."""
     import cv2
+
     import scripts.grasp_tile as gt
     from scripts import layout_register as lr
     from scripts.layout_target import WALL
@@ -390,6 +391,7 @@ def replay(runs, out):
 def layers(runs):
     """layout_register.stack_layers AS ON DISK (real GREEN_LONG_MM) on every wrist frame of recorded real runs."""
     import cv2
+
     import scripts.grasp_tile as gt
     from scripts import layout_register as lr
     from scripts.replay_wrist import paired_frames
@@ -410,6 +412,7 @@ def probe(runs):
     """Print line up hypotheses of every logged wrist frame of simulated or real runs: the best one and the best one in
     each 4 mm cell around it."""
     import cv2
+
     import scripts.grasp_tile as gt
     from scripts import layout_register as lr
     from scripts.replay_wrist import paired_frames

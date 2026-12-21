@@ -434,7 +434,8 @@ def test_a_server_log_it_can_not_learn_from_never_stops_the_run(arms, tmp_path):
 def test_the_fast_lowering_plans_a_lone_tile_like_the_sweep(monkeypatch):
     """2026-12-20: H07 with both neighbours down was planned centred and stayed standing (hu_push.SWEEP_ROOM). The fast
     path plans the last push again in the planning process: it asks for the sweep's room first, then the open one."""
-    from scripts import hu_fast as hf, hu_push as hp
+    from scripts import hu_fast as hf
+    from scripts import hu_push as hp
     asked = []
 
     def plan(model, xy, seed, jaw, rolls=None, avoid=None, room=None, lying=None):

@@ -34,7 +34,6 @@ from scripts import default_pose, hu_push, layout_target, web_flip, web_turn
 from scripts import grasp_tile as gt
 from scripts.pickup_check import PickupCheck
 from scripts.real_arm_model import RealArmModel
-from scripts.web_motion import OPEN_RAW
 
 # a frame outside a live session folder: the camera pose adopted now (configs/stand_setup.json)
 POSE = json.loads(Path("configs/stand_setup.json").read_text())["table_calibration"]
@@ -169,7 +168,8 @@ def rest_of_turn(record, m, check, rgb, depth, models, hover):
     flip spot) and moving the discard on from DH01 to the river. Each is the job the dashboard builds (push_job,
     carry_job, move_job) on this picture, asked for the plan it makes before torque goes on. No motor server."""
     import tempfile
-    from scripts import hand_insert, hand_pick, physical_session
+
+    from scripts import hand_insert, physical_session
     from scripts.transfer_zone import DISCARD_CELLS
     os.environ["MAHJONG_RUNS_DIR"] = tempfile.mkdtemp(prefix="preflight_runs_")    # the jobs make run folders
     images = {"rgb": rgb, "depth": depth}

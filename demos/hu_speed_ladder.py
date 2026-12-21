@@ -16,13 +16,18 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
-import numpy as np                                   # noqa: E402
-from pathlib import Path                             # noqa: E402
-from types import SimpleNamespace                    # noqa: E402
+from pathlib import Path  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
 
-from scripts import connected_sim as cs, hu_push as hp, hu_sweep as hs, default_pose as dp, grasp_tile as gt  # noqa: E402
-from scripts.hu_sweep_log import LAG_S             # noqa: E402
-from demos.connected_hu import post_deal             # noqa: E402
+import numpy as np  # noqa: E402
+
+from demos.connected_hu import post_deal  # noqa: E402
+from scripts import connected_sim as cs  # noqa: E402
+from scripts import default_pose as dp
+from scripts import grasp_tile as gt
+from scripts import hu_push as hp
+from scripts import hu_sweep as hs
+from scripts.hu_sweep_log import LAG_S  # noqa: E402
 
 SAT = 0.63          # joint top speed / Goal_Speed cap, from the November air tests (117/180 and 158/250)
 DT = hs.STREAM_DT

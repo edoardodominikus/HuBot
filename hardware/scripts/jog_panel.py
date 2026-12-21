@@ -20,7 +20,14 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from common import calibration_path, ROOT, add_arm_argument, fault_names, hardware, select_arm
+from common import (
+    ROOT,
+    add_arm_argument,
+    calibration_path,
+    fault_names,
+    hardware,
+    select_arm,
+)
 
 COUNTS_PER_DEG = 4096 / 360
 SETTINGS = ("Torque_Limit", "Acceleration", "Goal_Speed")
@@ -543,6 +550,7 @@ def load_calibration(cfg):
 def preflight(hw, bus, calibration):
     """Read-only checks. Returns start positions. Raises on anything unexpected."""
     from dataclasses import asdict
+
     from lerobot.motors import MotorCalibration
     actual = bus.read_calibration()
     for n, c in calibration.items():

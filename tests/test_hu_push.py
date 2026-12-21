@@ -810,6 +810,7 @@ ROW_DATA = __import__("pathlib").Path(__file__).parent / "data" / "hu_row_202612
 def real_row_job(slot_frames):
     """bare_job on the left arm model, fed the real wrist pictures of the 20:09 dry run."""
     import cv2
+
     from scripts.real_arm_model import RealArmModel
     meta = json.loads((ROW_DATA / "frames.json").read_text())
     j = bare_job()
@@ -985,7 +986,7 @@ def test_an_auto_run_answers_continue_only_with_torque_on_and_a_stop_still_ends_
 def _remembering(tmp_path, monkeypatch, rows, weak=None, error=None, calibration="k"):
     """register_slot of one slot with no correction yet, and hu_prior.json holding rows (slot, shift) of this arm."""
     import time as _time
-    import scripts.grasp_tile as gt
+
     (tmp_path / hp.HU_PRIOR_FILE).write_text(json.dumps({"left": [
         dict(calibration="k", slot=s, shift_mm=list(sh), margin_mm=0.2, time=_time.time() - 60 * i, run="r")
         for i, (s, sh) in enumerate(reversed(rows))][::-1]}))

@@ -13,7 +13,6 @@ never skips a stack the camera is not sure about. Nothing here opens a port, a c
 `m` is the running web_motion.WebMotion. Too slow for status(): only called by a request of its own."""
 
 import json
-import os
 import time
 from collections import Counter
 from pathlib import Path
@@ -492,7 +491,7 @@ def choose(m, hint=None, used=()):
         free = [k for k in web_turn.KEEP_CELLS if k not in taken and not lies_there(
             m, seen, web_turn.lying_xy, web_turn.cell_xy(k), float(2 * CELL_HALF[1]))]
         raise Blocked(f"Please take the {there} off {cell} by hand and put it face up "
-                      + (f"on {free[0]}" if free else "off the table") + f". HuBot's next tile is flipped right there"
+                      + (f"on {free[0]}" if free else "off the table") + ". HuBot's next tile is flipped right there"
                       + (". If the game asks where it went, answer in Follow the game" if used else ""))
     if there:
         full = all(k in web_turn.load(m).get("river", []) for k in web_turn.RIVER)

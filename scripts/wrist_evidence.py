@@ -3,11 +3,12 @@
 import argparse
 import bisect
 import json
-from pathlib import Path
 from collections import Counter
+from pathlib import Path
 
 import cv2
 import numpy as np
+
 from scripts.commission_table import ROOT, digest
 
 

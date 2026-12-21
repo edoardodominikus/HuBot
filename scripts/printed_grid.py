@@ -10,8 +10,8 @@ import cv2
 import numpy as np
 
 from scripts.commission_table import digest
-from scripts.pickup_check import PickupCheck
 from scripts.local_table import estimate_table
+from scripts.pickup_check import PickupCheck
 
 
 def classify(reference, gray, cloud, center):

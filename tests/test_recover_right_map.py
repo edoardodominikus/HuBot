@@ -1,8 +1,8 @@
 import pytest
 
-from scripts.recover_right_map import transfer
-from scripts.execution_supervisor import JOINTS
 from scripts.commission_monitor import bounds
+from scripts.execution_supervisor import JOINTS
+from scripts.recover_right_map import transfer
 
 
 def fixture():

@@ -17,9 +17,9 @@ For every camera pose it scores:
     MUJOCO_GL=egl MUJOCO_EGL_DEVICE_ID=1 PYTHONPATH=src:. python -m demos.camera_placement
 """
 
-import os
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 

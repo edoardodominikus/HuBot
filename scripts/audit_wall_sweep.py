@@ -7,11 +7,13 @@ start pose. No friction, payload retention, peer arm or contact proof.
 import argparse
 import json
 from pathlib import Path
+
 import mujoco as mj
 import numpy as np
-from scripts.real_arm_model import RealArmModel, ROOT, CPR
-from scripts.web_grasp import solve
+
 from demos.lack_replay_layout import PLAYER_BUFFER
+from scripts.real_arm_model import CPR, ROOT, RealArmModel
+from scripts.web_grasp import solve
 
 
 def scene(model, inset, thin, first_x=-53, *, intact=False):

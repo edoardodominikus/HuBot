@@ -11,9 +11,11 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts import connected_sim as cs
-from scripts.calib_plan_check import OUT, run_in_sim, sweep_model
 import scripts.calib_fit as cf
+from scripts import (
+    connected_sim as cs,  # noqa: F401  (keeps the no-hardware guard loaded)
+)
+from scripts.calib_plan_check import OUT, run_in_sim, sweep_model
 
 ERROR = dict(base_mm=[6.0, -5.0, -4.0], zero_counts=[12, -20, 15, -10, 0], mount_deg=[1.0, -1.5, 0.5], mount_mm=[2.0, -3.0, 4.0])
 
@@ -32,9 +34,8 @@ def main():
         print("progress 1/2", flush=True)
         res, job = run_in_sim(a.arm, plan, "fit_test", ERROR, OUT / a.arm / "simtest")
         print("sweep:", {k: res[k] for k in ("stopped", "frames", "robot_s")}, "run", res["run"], flush=True)
-    truth = None
+
     from demos.connected_slice import post_deal  # noqa: F401
-    from real_arm_model import RealArmModel
     m0 = sweep_model(a.arm)
     t = sweep_model(a.arm)                               # the injected truth, rebuilt
     t.base = m0.base + np.asarray(ERROR["base_mm"]) / 1000

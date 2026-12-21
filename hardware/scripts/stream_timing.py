@@ -13,7 +13,15 @@ import json
 import time
 from datetime import datetime, timezone
 
-from common import ROOT, add_arm_argument, arm_side, fault_names, open_bus, read_status, select_arm
+from common import (
+    ROOT,
+    add_arm_argument,
+    arm_side,
+    fault_names,
+    open_bus,
+    read_status,
+    select_arm,
+)
 
 NAMES = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll", "gripper"]
 

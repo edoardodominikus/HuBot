@@ -42,17 +42,19 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from scripts import default_hold
-from scripts import default_pose
-from scripts import hu_sweep
-from scripts import dry_reviews
+from scripts import (
+    default_hold,
+    default_pose,
+    dry_reviews,
+    hu_offline_plan,
+    hu_push,
+    hu_sweep,
+    layout_target,
+    motion_guide,
+    overhead_perception,
+    web_flip,
+)
 from scripts import grasp_tile as gt
-from scripts import hu_offline_plan
-from scripts import hu_push
-from scripts import layout_target
-from scripts import motion_guide
-from scripts import overhead_perception
-from scripts import web_flip
 
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "outputs/integration/web_motion/state.json"
@@ -1863,6 +1865,7 @@ class WebMotion:
         import base64
 
         import cv2
+
         from scripts.physical_session import synchronized
         check = self.server.pickup_check
         pair = synchronized(self.server.feeds, ("rgb", "depth"), {})

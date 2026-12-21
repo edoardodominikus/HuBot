@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 from scripts import hu_push
-from scripts.real_arm_model import CPR, RealArmModel
+from scripts.real_arm_model import RealArmModel
 
 THICK_MM, WIDE_MM, TALL_MM = 14.0, 22.0, 30.0
 PITCH_MM = 22.3             # measured on the real hand row (scripts/hand_row.py, run 20261216-200948)

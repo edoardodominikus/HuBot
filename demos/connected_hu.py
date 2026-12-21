@@ -67,6 +67,7 @@ def park_arm(sim, arm, to):
     """Turn the arm's folded base away (to='park') or back ('rest') with hu_push.ParkArm, the real code."""
     cs.set_active(sim)
     from types import SimpleNamespace
+
     from scripts import hu_push
 
     job = hu_push.ParkArm(SimpleNamespace(dry_run=False, grasp=False, arm=arm, auto=True, to=to,

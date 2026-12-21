@@ -1,6 +1,5 @@
 """scripts/stack_height.py and its use by layout_target / web_motion (2026-12-16 W04 'upper' incident)."""
 
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -260,7 +259,7 @@ def test_speed_part_a_is_on_for_the_dashboard_grasp_only():
     from scripts import web_motion as wm
     assert gt.Grasp.fast_for("right", gt.Grasp) and gt.Grasp.fast_for("right", wm.WebGrasp)
     assert gt.Grasp.fast_for("left", wm.WebGrasp)          # 2026-12-16 evening: left too (sag measured, not worse)
-    import scripts.stand_tile as st
     import scripts.hu_push as hp
+    import scripts.stand_tile as st
     assert not gt.Grasp.fast_for("right", st.Stand) and not gt.Grasp.fast_for("right", hp.HuPush)
     assert not gt.Grasp.fast_for("right", wm.WebHuPush)

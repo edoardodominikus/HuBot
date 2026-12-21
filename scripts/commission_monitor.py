@@ -1,17 +1,17 @@
 """Local passive setup display. No motor commands, no authority to approve a pose."""
 
 import argparse
-from collections import deque
 import hashlib
 import json
-from pathlib import Path
 import time
+from collections import deque
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 from scripts.check_arm_start import WS
-from scripts.execution_supervisor import Supervisor, JOINTS
+from scripts.execution_supervisor import JOINTS, Supervisor
 from scripts.joint_feedback import JointFeedback
 
 

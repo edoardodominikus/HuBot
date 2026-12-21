@@ -21,9 +21,24 @@ import time
 from dataclasses import asdict
 from datetime import datetime, timezone
 
-from common import config_path, load_profile, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm, write_reg
-from manual_joint_control import (MIN_MOVE_SECONDS, SETTLE_CORRECTION_MAX_RAW, SETTLE_CORRECTIONS_MAX,
-                                  STILL_SAMPLES, STILL_SPREAD_RAW)
+from common import (
+    ROOT,
+    add_arm_argument,
+    config_path,
+    hardware,
+    load_profile,
+    open_bus,
+    read_status,
+    select_arm,
+    write_reg,
+)
+from manual_joint_control import (
+    MIN_MOVE_SECONDS,
+    SETTLE_CORRECTION_MAX_RAW,
+    SETTLE_CORRECTIONS_MAX,
+    STILL_SAMPLES,
+    STILL_SPREAD_RAW,
+)
 
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 TICK = 0.1
@@ -420,7 +435,6 @@ def main():
                 if not lo <= wp[j] <= hi:
                     raise SystemExit(f"Pose {name}: {j} {wp[j]} outside reviewed range [{lo}, {hi}]")
             route.append(wp)
-    target = route[-1] if route else None
     cfg = hardware()
     if not cfg.get("servo_voltage_variant_confirmed"):
         raise RuntimeError("Servo electrical variant not confirmed. No motor connection opened.")

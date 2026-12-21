@@ -25,8 +25,14 @@ from demos.connected_slice import post_deal
 from demos.dual_turn import LEVEL, CoordArm, LockedFeed, ParallelSim, probe_init
 from scripts import arm_coordinator as ac
 from scripts import connected_sim as cs
-from scripts.dual_hu_plan import GAP_SLOTS, LeftGate, GatedPush, next_left as next_left_of, parallel_plan, \
-    right_may_start  # noqa: F401 (GAP_SLOTS kept importable here)
+from scripts.dual_hu_plan import (  # noqa: F401  (GAP_SLOTS kept importable here)
+    GAP_SLOTS,
+    GatedPush,
+    LeftGate,
+    parallel_plan,
+    right_may_start,
+)
+from scripts.dual_hu_plan import next_left as next_left_of
 
 
 def answer(job):
@@ -196,7 +202,6 @@ def run(mode, seed, video, out):
         def parked_avoid(arm):
             other = "right" if arm == "left" else "left"
             return hu_push.OtherArm(sim.belief[arm], sim.belief[other], hu_push.park_raw(sim.belief[other]))
-        no = hu_push.slot_no
         jobs = {}
 
         import scripts.grasp_tile as gt

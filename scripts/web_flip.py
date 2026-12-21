@@ -20,9 +20,8 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 
-from scripts import default_hold
+from scripts import default_hold, layout_target
 from scripts import grasp_tile as gt
-from scripts import layout_target
 
 ARM_NAME = "left"                 # only the left jaws carry the balls
 CELL_MM = 4

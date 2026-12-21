@@ -26,10 +26,19 @@ import mujoco
 import numpy as np
 import yaml
 
-from demos.left_arm_round import (CAPS, ROOT, WIN_TILE, LeftRound, RealArmModel, add_round_options,
-                                  apply_round_options, jaw_frame, round_tag)
 from demos.lack_taiwanese_turn import TurnFailed
 from demos.lack_wall_turn import OperationMonitor
+from demos.left_arm_round import (
+    CAPS,
+    ROOT,
+    WIN_TILE,
+    LeftRound,
+    RealArmModel,
+    add_round_options,
+    apply_round_options,
+    jaw_frame,
+    round_tag,
+)
 
 RIGHT_BASE = yaml.safe_load((ROOT / "configs/real_joint_map_right.yaml").read_text())["base_position_m"]
 SEGMENT_S = (0.55, 0.35, 0.5, 0.3)      # over the tile, down behind its top, push it over, up

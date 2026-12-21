@@ -1,18 +1,30 @@
 """Offline end-to-end flow test for grasp_tile.py (no hardware, no window)."""
-import atexit, json, os, shutil, sys, tempfile, time, types, unittest
+import atexit
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import types
+import unittest
+
 # Test runs write snapshots and logs; keep them out of outputs/grasp_runs (real arm runs only) and delete them after.
 _RUNS = tempfile.mkdtemp(prefix="mahjong_test_runs_")
 os.environ["MAHJONG_RUNS_DIR"] = _RUNS
 atexit.register(shutil.rmtree, _RUNS, ignore_errors=True)
 from pathlib import Path
 from unittest import mock
-import cv2, numpy as np
+
+import cv2
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_HARDWARE = ROOT / "hardware"
 sys.path.insert(0, str(ROOT / "scripts"))
 import grasp_tile as gt
 from detect_tile import TableView
-from real_arm_model import RealArmModel, ARM
+from real_arm_model import ARM, RealArmModel
 
 REST = {"shoulder_pan": 2190, "shoulder_lift": 1044, "elbow_flex": 2830, "wrist_flex": 2375, "wrist_roll": 2980}
 TILE_W = (-93.4, -6.2)  # where the wrist camera put the tile in the model's world
@@ -168,7 +180,8 @@ class GraspFlowTests(unittest.TestCase):
     def test_stop_holds_until_the_operator_presses_r(self):
         """2026-11-25 run 204152: the SPACE that stopped a move was still queued and ended the 'arm is holding,
         press r or h' prompt at once, releasing torque 0.06 s later with the arm stretched out over the table."""
-        import queue, threading
+        import queue
+        import threading
         job = gt.Grasp.__new__(gt.Grasp)
         job.keys = queue.Queue()
         job.a = types.SimpleNamespace(auto=True)

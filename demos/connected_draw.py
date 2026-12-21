@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from demos.connected_flip import layout_flip_class, flip_args
+from demos.connected_flip import flip_args, layout_flip_class
 from demos.connected_slice import click_target, post_deal, run_pick
 from scripts import connected_sim as cs
 
@@ -58,9 +58,10 @@ def main():
     # 2. left arm: B -> T flip
     ok2 = False
     if ok1:
+        from types import SimpleNamespace
+
         from demos.connected_flip import click_free  # noqa: F401  (same click path)
         from scripts.layout_target import locate
-        from types import SimpleNamespace
         cls = layout_flip_class()
         from detect_tile import TableView
         pin = sim.overhead_survey.project([[*dest, 14.0]]).reshape(2)

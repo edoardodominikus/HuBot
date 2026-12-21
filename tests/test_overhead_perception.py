@@ -9,8 +9,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from scripts import layout_target, overhead_perception as op, stack_height
-from scripts.live_perception import outlines, pack_depth, unpack_depth, wall_crops
+from scripts import layout_target, stack_height
+from scripts import overhead_perception as op
+from scripts.live_perception import outlines, pack_depth, unpack_depth
 from scripts.live_yolo import SHAPE, LiveView, exchange
 
 
@@ -73,6 +74,7 @@ class Camera:
 @pytest.mark.parametrize("shape", [0, 1, 3])
 def test_tile_fit_finds_the_tile_whatever_sides_are_visible(layers, shape):
     import cv2
+
     from scripts import tile_fit
     reg, z = Camera(), 14.0 * layers
     pts = reg.project(tile_fit.shapes(30, -183, .08, z, reg.eye)[shape])

@@ -13,8 +13,6 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
-
 from scripts import check_rest_pose
 from scripts import grasp_tile as gt
 from scripts.real_arm_model import ARM

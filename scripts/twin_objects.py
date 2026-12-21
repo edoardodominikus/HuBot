@@ -10,7 +10,6 @@ from scripts.discard_layout import DISCARD_SEATS
 from scripts.overhead_perception import second_opinion
 from scripts.twin_geometry import raw_cloud
 
-
 FAR_SLOTS = [f"W{i:02}" for i in range(13, 29)]
 FAR_MIN_POINTS = 15  # 2026-12-16: median 25 to 55 native points inside each far slot in the recordings
 

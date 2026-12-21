@@ -1,6 +1,5 @@
 """The website's "Take a tile" tab: locks, the two click mark, and the flat take on a fake motor server."""
 
-import json
 import time
 from types import SimpleNamespace
 

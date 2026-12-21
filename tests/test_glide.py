@@ -7,7 +7,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-import test_grasp_flow as tg          # noqa: E402  (its FakeClient checks every trajectory like the server)
+import test_grasp_flow as tg  # noqa: E402  (its FakeClient checks every trajectory like the server)
 
 gt, ARM = tg.gt, tg.ARM
 LEFT = {"approved": True, "rates_hz": [30, 50], "max_speed_raw_per_s": 100, "max_accel_raw_per_s2": 100,
@@ -126,6 +126,7 @@ def test_line_refuses_an_ik_branch_swap():
 def test_tonights_flip_wrist_reads_refuse_instead_of_guessing_the_angle():
     """Run 20261216-202150-flip: five 'table' reads, one of them the next tile 40 mm away, angles -24 to 45 deg."""
     import types
+
     import stand_tile as st
     reads = [dict(x_mm=15.0, y_mm=122.6, yaw_deg=-24.0), dict(x_mm=20.9, y_mm=118.3, yaw_deg=-8.1),
              dict(x_mm=20.1, y_mm=123.1, yaw_deg=45.0), dict(x_mm=23.6, y_mm=160.2, yaw_deg=5.0),
@@ -187,7 +188,7 @@ def test_a_contact_during_a_descent_stops_it_like_the_stepped_descent():
 def test_the_descent_saves_time_against_the_steps():
     """Same pick and place: seconds of the slow descents, stop and go steps (average 2/3 of the speed, a stop each)
     against one trajectory each."""
-    import smooth_path   # noqa: F401  (on the path through grasp_tile)
+    import smooth_path  # noqa: F401  (on the path through grasp_tile)
     job, c, model = tg.run_job(False, place_mm=DEST, streaming=dict(LEFT))
     slow = sum((len(kw["points"]) - 1 - kw["slow_from"]) * kw["dt"] for kw in c.slow_trajs)
     with mock.patch.object(gt.Grasp, "descend_glide", lambda self, z, fast_to=None: (_ for _ in ()).throw(gt.GlideOff("test"))):

@@ -1,7 +1,6 @@
 """scripts/coordinated_client.py and the dashboard's --two-arm-coordinator wiring (2026-12-17). No hardware: the motor
 client underneath is a fake that records what would have been sent."""
 import json
-import threading
 import time
 from types import SimpleNamespace
 

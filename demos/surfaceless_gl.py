@@ -1,8 +1,10 @@
 """Software (Mesa llvmpipe) surfaceless EGL context for MuJoCo, used when the GPUs are reserved."""
 import os
+
 os.environ["PYOPENGL_PLATFORM"] = "egl"
 os.environ.setdefault("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
 import ctypes
+
 from OpenGL import EGL
 
 EGL_PLATFORM_SURFACELESS_MESA = 0x31DD

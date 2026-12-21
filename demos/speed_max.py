@@ -56,8 +56,8 @@ def run_case(case, level, seed, row_dx, row_dy, out):
     t0 = time.time()
     res, tile, ok = {}, None, False
     if case in PICKS:
-        from demos.connected_slice import click_target, run_pick
         from demos.connected_flip import click_free
+        from demos.connected_slice import click_target, run_pick
         arm, src, dest = PICKS[case]
         if isinstance(src, tuple):
             row, name = click_target(sim, *src), src[0] + src[1][0]
@@ -97,7 +97,10 @@ def run_case(case, level, seed, row_dx, row_dy, out):
 
 def hu_sweep(sim, lv):
     """The website's push sweep plan (hu_sweep), sent as the website would send it, in parts."""
-    from scripts import hu_push as hp, hu_sweep as hs, grasp_tile as gt, default_pose as dp
+    from scripts import default_pose as dp
+    from scripts import grasp_tile as gt
+    from scripts import hu_push as hp
+    from scripts import hu_sweep as hs
     hand = [f"H{i:02}" for i in range(1, 18)]
     m = sim.belief["left"]
     xy = lambda k: np.asarray(hp.slot_xy(k), float)     # noqa: E731

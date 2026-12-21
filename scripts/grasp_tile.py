@@ -29,8 +29,8 @@ import os
 import queue
 import re
 import subprocess
-import textwrap
 import sys
+import textwrap
 import threading
 import time
 from datetime import datetime
@@ -41,14 +41,20 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from pin_target import match_target, pickup_candidate
+import smooth_path  # noqa: E402
 from camera_feeds import overhead_feed, wrist_feed  # noqa: E402
 from camera_view import PANEL, overlay_overhead, overlay_wrist, text  # noqa: E402
-from detect_tile import TableView, detect, draw  # noqa: E402
-from real_arm_model import ARM, CPR, WS, RealArmModel, detect_tile_wrist, fit_tile_wrist  # noqa: E402
-import smooth_path  # noqa: E402
+from detect_tile import TableView, detect  # noqa: E402
+from pin_target import match_target, pickup_candidate
+from real_arm_model import (  # noqa: E402
+    ARM,
+    CPR,
+    WS,
+    RealArmModel,
+    detect_tile_wrist,
+    fit_tile_wrist,
+)
 from tile_back_fit import fit_back_wrist  # noqa: E402
-
 
 # Settle recovery (2026-12-17, run 20261217-202158: the right arm's pan stopped 5 counts short above W01 against its
 # approved settle tolerance of 4, and the whole pick stopped although the wrist camera alignment came next).

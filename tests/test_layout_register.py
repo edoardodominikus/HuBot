@@ -91,7 +91,11 @@ def test_size_fit_keeps_the_tile_when_the_jaws_hide_more_of_it():
     """Run 01:24: detect_tile_wrist found nothing (jaw mask plus the 25 mm dark-object rule removed 53% of the
     tile). The known-size fit finds it, and moves under 2 mm when 25 more pixels above the jaws are hidden,
     as when the arm is centred over the tile."""
-    from scripts.real_arm_model import FINGER_MASK_BY_ARM, detect_tile_wrist, fit_tile_wrist
+    from scripts.real_arm_model import (
+        FINGER_MASK_BY_ARM,
+        detect_tile_wrist,
+        fit_tile_wrist,
+    )
     model, frame, q, tiles = _setup("20261215-012455-dry")
     assert detect_tile_wrist(model, frame, q, z=0.014, tile_size_mm=(30.0, 22.0))[0] == []
     assert len(tiles) == 1 and abs(tiles[0]["yaw_deg"]) > 80

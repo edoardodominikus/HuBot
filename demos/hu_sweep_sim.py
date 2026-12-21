@@ -1,10 +1,19 @@
 """One left arm sweep in the simulator (no cameras, no GPU). python demos/hu_sweep_sim.py NAME base_dx base_dy pitch known_pitch sag jitter seed trim"""
-import sys, json, os, time
+import json
+import os
+import sys
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, ROOT); os.chdir(ROOT)
-import numpy as np
 from pathlib import Path
-from scripts import connected_sim as cs, hu_push as hp, hu_sweep as hs, grasp_tile as gt
+
+import numpy as np
+
 from demos.connected_hu import post_deal, separate_hand
+from scripts import connected_sim as cs
+from scripts import grasp_tile as gt
+from scripts import hu_push as hp
+from scripts import hu_sweep as hs
+
 name, dx, dy, pitch, kpitch, sag, jit, seed, trim = sys.argv[1], *map(float, sys.argv[2:9]), float(sys.argv[9])
 hand = list(hp.ALL_HAND_SLOTS); tiles = post_deal(int(seed), hand=tuple(hand)); y1 = float(hp.slot_xy("H01")[1]); rng = np.random.default_rng(int(seed))
 for t in tiles:

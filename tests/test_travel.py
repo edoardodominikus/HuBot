@@ -10,12 +10,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-import test_default_hold as tdh      # noqa: E402  (web fixture and fake server)
-from test_default_hold import web    # noqa: E402,F401
-from scripts import grasp_tile as gt          # noqa: E402
-from scripts import hu_push as hp             # noqa: E402
-from scripts import hu_sweep as hs            # noqa: E402
-from scripts.real_arm_model import RealArmModel   # noqa: E402
+import test_default_hold as tdh  # noqa: E402  (web fixture and fake server)
+from test_default_hold import web  # noqa: E402,F401
+
+from scripts import grasp_tile as gt  # noqa: E402
+from scripts import hu_push as hp  # noqa: E402
+from scripts import hu_sweep as hs  # noqa: E402
+from scripts.real_arm_model import RealArmModel  # noqa: E402
 
 LIVE = dict(approved=True, rates_hz=[30, 50], max_speed_raw_per_s=150, max_accel_raw_per_s2=300, max_points=3000,
             max_duration_s=60, track_base_raw=60, track_per_speed_s=0.4,

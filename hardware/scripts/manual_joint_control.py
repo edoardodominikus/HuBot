@@ -7,7 +7,19 @@ import signal
 import sys
 import time
 from dataclasses import asdict
-from common import arm_side, load_profile, calibration_path as common_calibration_path, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm
+
+from common import (
+    ROOT,
+    add_arm_argument,
+    arm_side,
+    hardware,
+    load_profile,
+    open_bus,
+    read_status,
+    select_arm,
+)
+from common import calibration_path as common_calibration_path
+
 
 def validated_profile(profile, joint, gripper=False):
     if profile.get("approved") is not True or not profile.get("specification_source") or not profile.get("reviewed_by"):

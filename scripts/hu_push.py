@@ -81,8 +81,8 @@ ROW_AGREE_MM = 3.0        # printed layout and tile edges disagreeing more than 
 
 
 def slot_xy(slot):
-    from scripts.layout_target import table_xy
     from scripts.connected_wall import marks
+    from scripts.layout_target import table_xy
     for k, from_left, from_hubot, *_ in marks():
         if k == slot:
             return table_xy(from_left, from_hubot)
@@ -1183,7 +1183,7 @@ class HuPush(gt.Grasp):
         from scripts import hand_row
         prev = None if self.shift is None else list(self.shift)
         try:
-            xy_m = self.register_slot(k)
+            self.register_slot(k)
             failed = None
         except gt.Halt as exc:
             if prev is None or self.frame is None:

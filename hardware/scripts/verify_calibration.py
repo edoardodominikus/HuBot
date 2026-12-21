@@ -2,7 +2,9 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from common import arm_side, calibration_path, ROOT, hardware, open_bus, read_status
+
+from common import ROOT, arm_side, calibration_path, hardware, open_bus, read_status
+
 
 def main():
     cfg = hardware()

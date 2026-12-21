@@ -85,6 +85,7 @@ def run_in_sim(arm, plan, variant, err, out, video=False, start_at=0):
 def visibility(job, arm):
     """Printed layout points seen per calibration frame (layout_register), with the error-free model."""
     import cv2
+
     from scripts import layout_register as lr
     model = job.model
     rows = []

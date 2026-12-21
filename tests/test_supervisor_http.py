@@ -1,10 +1,12 @@
 import io
 import json
 from types import SimpleNamespace
-from test_execution_supervisor import rig, start, plan
-from scripts.play_table import CameraDebugHandler
-from scripts.joint_feedback import check_positions
+
 import pytest
+from test_execution_supervisor import plan, rig, start  # noqa: F401  (pytest fixture)
+
+from scripts.joint_feedback import check_positions
+from scripts.play_table import CameraDebugHandler
 
 
 def http(s, data=None, origin="http://127.0.0.1:5011"):

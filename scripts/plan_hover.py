@@ -9,9 +9,9 @@ so101_workspace/configs/poses.json. It never moves the arm.
     python scripts/plan_hover.py --name hover_tile --height 80
 """
 
-import os
 import argparse
 import json
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from detect_tile import TableView, detect, draw, grab  # noqa: E402
 from fit_wrist_joint_map import JAW_TIP, ArmCamera  # noqa: E402
 from real_arm_model import motion_settings  # noqa: E402
+
 from xlerobot_mahjong.real_joints import JOINTS, RealJointMap  # noqa: E402
 
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))

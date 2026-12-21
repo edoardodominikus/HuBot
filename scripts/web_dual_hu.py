@@ -31,7 +31,6 @@ from datetime import datetime
 
 from scripts import dual_hu_plan as dhp
 from scripts import grasp_tile as gt
-from scripts import hu_push
 
 POLL_S = 0.1
 

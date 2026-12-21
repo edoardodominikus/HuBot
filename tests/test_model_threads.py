@@ -3,7 +3,6 @@ import threading
 import unittest
 
 import numpy as np
-
 from test_grasp_flow import reference_arm_model
 
 POS = {"shoulder_pan": 2668, "shoulder_lift": 2205, "elbow_flex": 1992, "wrist_flex": 2866, "wrist_roll": 3493}

@@ -27,8 +27,9 @@ from scipy.spatial.transform import Rotation
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 
-import scripts.calib_fit as cf  # noqa: E402
 from real_arm_model import ARM, ARM_FILES, RealArmModel  # noqa: E402
+
+import scripts.calib_fit as cf  # noqa: E402
 from scripts import layout_register as lr  # noqa: E402
 from scripts.calib_sweep import look_at  # noqa: E402
 

@@ -25,7 +25,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import flip_tile as ft  # noqa: E402
 import stand_tile as st  # noqa: E402
-from real_arm_model import ARM, CPR, GRIPPER_RAW_ZERO, JAW_TIP, RealArmModel  # noqa: E402
+from real_arm_model import (  # noqa: E402
+    CPR,
+    GRIPPER_RAW_ZERO,
+    JAW_TIP,
+    RealArmModel,
+)
 
 from demos.lack_setup import camera_toward  # noqa: E402
 from demos.lack_taiwanese import taiwanese_fixture  # noqa: E402
@@ -102,7 +107,6 @@ def run(squeeze, video_path=None, perturb=(0.0, 0.0, 0.0), out=None, side="left"
         else:
             plan = ft.plan_flip(model, centre, [np.cos(a), np.sin(a)], (0.030, 0.022, 0.014), z_shift=z_shift,
                                 end_deg=end_deg, grip_in=grip_in)
-        frames = []
         writer = None
         if video_path:
             writer = cv2.VideoWriter(str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), 30, SIZE)

@@ -2,7 +2,9 @@
 import argparse
 import json
 import time
+
 from common import add_arm_argument, open_bus, read_status, select_arm
+
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)

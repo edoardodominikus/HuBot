@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from scripts import next_action as na
 from scripts import hu_push, web_turn
+from scripts import next_action as na
 from scripts.transfer_zone import DISCARD_CELLS
 from tests.test_web_turn import STAND, Table, over, say, setup, wait_need
 
@@ -212,8 +212,8 @@ class Live:
         self.until(lambda: self.flow.game()[1])
 
     def feed(self):
-        from scripts.physical_session import atomic
         from scripts.commission_table import digest as digest_of
+        from scripts.physical_session import atomic
         while not self.stopped:
             key = str(time.monotonic_ns())
             on = {}
@@ -543,6 +543,7 @@ def test_the_right_arm_is_not_sent_while_its_model_is_off(tmp_path, monkeypatch)
 
 def test_model_off_reads_the_runs_of_this_calibration_only(tmp_path, monkeypatch):
     import json
+
     from scripts import grasp_tile as gt
     monkeypatch.setenv("MAHJONG_RUNS_DIR", str(tmp_path))
     ident = dict(arm="right", base_mm=[1.0, 2.0, 3.0], joint_map="j", lens="l", survey="s", motion="a", key="k1")

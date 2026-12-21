@@ -63,6 +63,7 @@ def archived_calibration(monkeypatch, tmp_path, arm, audit):
     """Replay the motor registers from capture time, independent of live hardware."""
     import hashlib
     import json
+
     from scripts import real_arm_model as ram
 
     # The captures predate the right servo recalibration and both automatic fits.
@@ -130,6 +131,7 @@ def test_real_model_screen(monkeypatch, tmp_path):
 def test_shifted_wall_keeps_clearance_flags(monkeypatch, tmp_path):
     import json
     from pathlib import Path
+
     from scripts.pickup_check import PickupCheck
 
     base = Path("outputs/integration")

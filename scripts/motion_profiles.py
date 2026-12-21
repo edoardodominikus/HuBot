@@ -168,7 +168,7 @@ def _server_checks():
     path = str(WS / "scripts")
     if path not in sys.path:
         sys.path.insert(0, path)
-    import arm_server       # noqa: E402  (imports only; main() is not run)
+    import arm_server  # noqa: E402  (imports only; main() is not run)
     import move_pose
     import stream_motion
     assert move_pose.SMOOTHSTEP_PEAK == SMOOTHSTEP_PEAK and move_pose.TICK == TICK_S

@@ -3,11 +3,13 @@
 import argparse
 import json
 from pathlib import Path
+
 import numpy as np
+
 from scripts.audit_wall_sweep import scene, sweep
+from scripts.discard_layout import positions
 from scripts.real_arm_model import RealArmModel
 from scripts.web_grasp import solve
-from scripts.discard_layout import positions
 
 
 def screen(survey, audit, point):

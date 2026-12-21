@@ -34,10 +34,10 @@ for p in (ROOT, ROOT / "src"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+from scripts import layout_variant  # noqa: E402
 from scripts.commission_table import Survey  # noqa: E402
 from scripts.connected_wall import TABLE_SHEET, marks  # noqa: E402
 from scripts.discard_layout import positions  # noqa: E402
-from scripts import layout_variant  # noqa: E402
 from scripts.real_arm_model import ARM, CPR, MJ_TO_CV, WS, RealArmModel  # noqa: E402
 from xlerobot_mahjong.robot_appearance import apply_robot_appearance  # noqa: E402
 from xlerobot_mahjong.scene import face_texture, rounded_box_points  # noqa: E402

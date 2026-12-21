@@ -16,8 +16,14 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from demos.left_arm_round import ROOT, WIN_TILE, add_round_options, apply_round_options, round_tag
 from demos.lack_taiwanese_turn import TurnFailed
+from demos.left_arm_round import (
+    ROOT,
+    WIN_TILE,
+    add_round_options,
+    apply_round_options,
+    round_tag,
+)
 from demos.two_arm_round import TwoArmRound
 
 

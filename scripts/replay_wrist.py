@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT)]
 
 from real_arm_model import RealArmModel, fit_tile_wrist  # noqa: E402
+
 from scripts import grasp_tile as gt  # noqa: E402
 from scripts import layout_register as lr  # noqa: E402
 
@@ -45,18 +46,18 @@ def paired_frames(run, ev):
             events.append((e, pos))
     files = sorted(((p.stat().st_mtime, int(p.stem.split("_")[2]), p) for p in run.glob("align_z*_*_wrist.png")),
                    key=lambda f: f[0])
-    used, limit, match = set(), float("inf"), {}
+    used, limit, matched = set(), float("inf"), {}
     for k in range(len(events) - 1, -1, -1):
         e, _ = events[k]
         cand = [f for f in files if f[1] == e["align"] and f[0] < limit and f[2] not in used]
         if cand:
             f = max(cand, key=lambda f: f[0])
-            used.add(f[2]); limit = f[0]; match[k] = f[2]
+            used.add(f[2]); limit = f[0]; matched[k] = f[2]
     out = []
     for k, (e, q) in enumerate(events):
         z = int(round(e["tip_mm"][2]))
-        if k in match:
-            out.append((match[k], q, f"align {e['align']} (tip z {z} mm)", False))
+        if k in matched:
+            out.append((matched[k], q, f"align {e['align']} (tip z {z} mm)", False))
         else:
             out.append((Path(f"align {e['align']}"), q, f"align {e['align']} (tip z {z} mm) OVERWRITTEN", False))
     return out

@@ -409,8 +409,9 @@ def test_slider_save_goes_through_the_same_checks(ws, wstore):
     assert p["changes"] == both and p["estimate"]["total_s"] < p["now"]["total_s"]
     assert not wstore.data["profiles"]                                      # a preview saves nothing
     wm = SimpleNamespace(lock=threading.Lock(), job=None, reading=False)
-    from scripts import web_motion
     import unittest.mock as um
+
+    from scripts import web_motion
     with um.patch.object(web_motion, "other_arm_processes", lambda: []):
         r = mp.command(wstore, dict(action="groups_apply", arm="left", factors=dict(accel=3), words="yes"), wm)
     assert r["activated"]["changes"] == both and json.loads(path.read_text())["acceleration_raw"] == 3

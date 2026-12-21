@@ -19,7 +19,13 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from capture_yolo_dataset import ROOT, STALE_S, STAND_SETUP, blank, open_feeds  # noqa: E402
+from capture_yolo_dataset import (  # noqa: E402
+    ROOT,
+    STALE_S,
+    STAND_SETUP,
+    blank,
+    open_feeds,
+)
 
 WEIGHTS = ROOT / "projects/vision/weights"
 

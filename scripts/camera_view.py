@@ -12,9 +12,9 @@ It never moves the arm; --joints uses the read-only joint stream, which refuses
 to run while torque is on (e.g. while grasp_tile.py or move_pose.py runs).
 """
 
-import os
 import argparse
 import json
+import os
 import subprocess
 import sys
 import threading

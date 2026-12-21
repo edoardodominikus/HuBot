@@ -22,7 +22,15 @@ import numpy as np
 from scipy.signal import butter, fftconvolve, sosfilt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clean_call_audio import OUT, RATE, VOICE_SONE, decode, loudness_sone, match_loudness, write_audio  # noqa: E402
+from clean_call_audio import (  # noqa: E402
+    OUT,
+    RATE,
+    VOICE_SONE,
+    decode,
+    loudness_sone,
+    match_loudness,
+    write_audio,
+)
 
 RNG = np.random.default_rng(20261217)       # fixed, so every run writes the same files
 TEMPO = 104

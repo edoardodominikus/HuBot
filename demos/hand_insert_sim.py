@@ -30,7 +30,13 @@ for p in (str(ROOT), str(ROOT / "src")):
         sys.path.insert(0, p)
 from scripts import hand_carry as hc  # noqa: E402
 from scripts import hand_pick as hp  # noqa: E402
-from scripts.real_arm_model import ARM, CPR, GRIPPER_RAW_ZERO, JAW_TIP, RealArmModel  # noqa: E402
+from scripts.real_arm_model import (  # noqa: E402
+    ARM,
+    CPR,
+    GRIPPER_RAW_ZERO,
+    JAW_TIP,
+    RealArmModel,
+)
 from xlerobot_mahjong.robot import add_jaw_pins  # noqa: E402
 
 BALL_FROM_TIP, BALL_OUT = 0.0015, 0.004        # flip_tile.BALL_FROM_TIP, BALL_PROTRUDE
@@ -146,7 +152,6 @@ def run(case, video=None):
     open_g = grip_q(take.open_raw)
     fix = np.asarray(model.tip(q_take))[:2] * 1000
     f, mv = model.jaw_tips(q_take, take.open_raw)
-    u = (mv - f)[:2] / np.linalg.norm((mv - f)[:2])                    # from the fixed jaw to the moving one
     q = model.q(take.raw_above)
     d.qpos[jadr] = np.r_[q, open_g]
     d.ctrl[act] = np.r_[q, open_g]
@@ -333,6 +338,7 @@ def run_real(case, c, model, cell, n0, video=None):
     """scripts/hand_insert.HandCarry itself, on the simulated arm. Only the two cameras are replaced: what the wrist
     camera measures is where the tiles are, plus noise and an arm model error of `bias` mm."""
     from types import SimpleNamespace
+
     from scripts import grasp_tile as gt
     from scripts import hand_insert as hi
     from scripts import hand_row, hu_push

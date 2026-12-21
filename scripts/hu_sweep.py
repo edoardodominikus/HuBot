@@ -16,8 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
-from scripts import hu_push as hp
 from scripts import grasp_tile as gt
+from scripts import hu_push as hp
 
 ARM = gt.ARM
 STREAM_DT = 0.02
@@ -331,7 +331,7 @@ class AirSweep(gt.Grasp):
             raise gt.Halt("trajectories are not approved for this arm (streaming in motion.json)")
         v, a = s["max_speed_raw_per_s"], s["max_accel_raw_per_s2"]
         start = {j: int(hello["pos"][j]) for j in ARM}
-        self.q = q_rest = self.model.q(start)
+        self.q = self.model.q(start)
         hover = self.poses["hover_test"]["raw"]
         self.say("Planning the air sweep, torque is still off")
         try:
@@ -393,7 +393,7 @@ class AirSweep(gt.Grasp):
 
     def go_home(self, why=""):
         """Home from where the arm really is (a stop leaves it anywhere on the way), checked from there."""
-        r = self.check(self.client.call("positions"), "read positions")     # sets self.q
+        self.check(self.client.call("positions"), "read positions")     # sets self.q
         q_ht = self.model.q(self.poses["hover_test"]["raw"])
         self.check_path(self.q, q_ht)
         if self.avoid is None:
@@ -454,6 +454,7 @@ def _plan_job(folder):
     """Planner process of AirSweep.plan_outside: arm models only, no motors."""
     import json
     from pathlib import Path
+
     from scripts.real_arm_model import RealArmModel
     job = json.loads((Path(folder) / "plan_job.json").read_text())
     air = AirSweep.__new__(AirSweep)           # only its checks are used

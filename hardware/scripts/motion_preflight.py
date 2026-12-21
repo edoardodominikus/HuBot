@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timezone
 
-from common import ROOT, hardware, open_bus, read_status, fault_names
+from common import ROOT, fault_names, hardware, open_bus, read_status
 
 
 def main():

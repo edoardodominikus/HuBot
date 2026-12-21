@@ -21,7 +21,6 @@ import json
 from pathlib import Path
 
 import cv2
-import mujoco
 import numpy as np
 import yaml
 from scipy.spatial.transform import Rotation
@@ -29,7 +28,11 @@ from scipy.spatial.transform import Rotation
 from demos.lack_setup import camera_toward
 from demos.lack_taiwanese import face_up
 from demos.lack_taiwanese_turn import VIDEO_SIZE, TaiwaneseTurn, TurnFailed
-from demos.lack_wall_turn import OperationMonitor, place_held, stand_wall_tile, tip_discard
+from demos.lack_wall_turn import (
+    place_held,
+    stand_wall_tile,
+    tip_discard,
+)
 from xlerobot_mahjong.scene import ROOT
 
 INSET = (400, 300)

@@ -18,14 +18,15 @@ from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
 
+from engine.hu import is_complete
+from engine.tiles import to_counts
+
 from scripts import turn_flow
+from scripts.commission_table import digest
 from scripts.discard_layout import DISCARD_SEATS
 from scripts.physical_session import atomic
 from scripts.session_scan import CHECKPOINT
 from scripts.table_advisor import marks_for, wall_position
-from engine.hu import is_complete
-from engine.tiles import to_counts
-from scripts.commission_table import digest
 from xlerobot_mahjong.commissioning import replay
 from xlerobot_mahjong.engine_player import ENGINE_FACES
 from xlerobot_mahjong.turn_cycle import TurnCycle
@@ -116,7 +117,7 @@ def play(seed, noise="real", operator_s=1.5, keep=None, blind=("DR09",), overflo
     a.flow = flow
     now = [1_000_000_000_000]
     old_clock, turn_flow.clock = turn_flow.clock, lambda: now[0]
-    clicks, asked, waits, log = Counter(), None, [], []
+    clicks, asked, log = Counter(), None, []
     stall = 0
     seen_at = {}
 
@@ -182,7 +183,6 @@ def play(seed, noise="real", operator_s=1.5, keep=None, blind=("DR09",), overflo
         if flow.stats["recorded"] > before:
             log.append((now[0], flow.saved[-1]["text"]))
 
-    last_kind = [None, 0]
 
     def operator():
         """Answers the question on the page truthfully, operator_s after it appears. One call per scan."""

@@ -16,11 +16,11 @@ equals a shoulder_pan zero shift plus a base shift, both fitted. The arm must fa
 roughly +X (into the table), as both arms do on the shared edge.
 """
 
-import os
 import argparse
 import hashlib
 import itertools
 import json
+import os
 from pathlib import Path
 
 import cv2

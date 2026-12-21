@@ -421,6 +421,7 @@ def test_right_arm_place_lands_the_tile_centre_on_the_destination():
 
 def test_destination_must_be_empty_in_depth(monkeypatch):
     import numpy as np
+
     from scripts import physical_session
 
     tall = {"mm": 0.0}
@@ -454,6 +455,7 @@ def test_destination_must_be_empty_in_depth(monkeypatch):
 
 def test_dashboard_queues_live_yolo_through_the_shared_wrapper(tmp_path, monkeypatch):
     from pathlib import Path
+
     from scripts import player_debug as pd
 
     log = tmp_path / "calls.txt"

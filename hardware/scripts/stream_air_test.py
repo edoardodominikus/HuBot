@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common import add_arm_argument, config_path, select_arm  # noqa: E402
+
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
 PAN_DELTA = -300
 LIFT_DELTA = {"shoulder_lift": -300, "elbow_flex": -300, "wrist_flex": -300}

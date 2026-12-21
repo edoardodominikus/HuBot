@@ -336,7 +336,7 @@ def main():
                     m = srv.q.get_nowait()
                 except queue.Empty:
                     m = None
-                if m is None and not srv.p.poll() is None:
+                if m is None and srv.p.poll() is not None:
                     raise RuntimeError("left motor server exited")
                 if m is not None and m.get("id") == sid:
                     ended = m

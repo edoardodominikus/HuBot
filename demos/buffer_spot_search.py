@@ -12,7 +12,6 @@ Output: outputs/connected_sim/buffer_search/{candidates.json, map.png}.
 
 import json
 import sys
-from pathlib import Path
 
 import cv2
 import numpy as np

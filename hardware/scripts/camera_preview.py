@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--device", required=True, help="Explicit /dev/v4l/by-path/... capture device")

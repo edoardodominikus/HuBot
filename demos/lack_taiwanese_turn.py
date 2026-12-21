@@ -33,7 +33,6 @@ from demos.lack_wall_turn import (
     reveal_in_hand,
     stand_wall_tile,
     tip_discard,
-    top_down,
 )
 from xlerobot_mahjong.robot import ArmController
 from xlerobot_mahjong.scene import ROOT, Scene

@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-import test_grasp_flow as tg          # noqa: E402
+import test_grasp_flow as tg  # noqa: E402
 
 gt = tg.gt
 from real_arm_model import RealArmModel  # noqa: E402

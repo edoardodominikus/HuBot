@@ -1,18 +1,29 @@
 """Offline flow test for stand_tile.py (no hardware, no window)."""
-import atexit, json, os, shutil, sys, tempfile, time, types, unittest
+import atexit
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import types
+import unittest
 from pathlib import Path
 from queue import Empty
 from unittest import mock
-import cv2, numpy as np
+
+import cv2
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 _CACHE_DIR = tempfile.mkdtemp(prefix="mahjong_plane_cache_")
 os.environ["MAHJONG_PLANE_CACHE"] = str(Path(_CACHE_DIR) / "plane_offset_cache.json")
 atexit.register(shutil.rmtree, _CACHE_DIR, True)
 sys.path.insert(0, str(ROOT / "scripts")); sys.path.insert(0, str(ROOT / "tests"))
-import stand_tile as st
 import grasp_tile as gt
+import stand_tile as st
 from detect_tile import TableView
-from real_arm_model import RealArmModel, ARM, detect_tile_wrist
+from real_arm_model import ARM, detect_tile_wrist
 from test_grasp_flow import FakeClient, FakeFeed, reference_arm_model
 
 m0 = reference_arm_model()
@@ -330,7 +341,7 @@ class StandFlowTests(unittest.TestCase):
         self.assertIn("missed", " ".join(e.get("status", "") for e in job.events).lower())
 
     def test_marker_detector_finds_tile_and_ignores_empty_marker(self):
-        from detect_tile import detect_on_marker, _marker_pattern
+        from detect_tile import _marker_pattern, detect_on_marker
         view = TableView(ROOT / "tests/fixtures/marker_pose_stand_trial_20261120.json")
         frame = cv2.imread(str(ROOT / "tests/data/overhead_tile_on_marker_20261123.png"))
         t = detect_on_marker(frame, view)

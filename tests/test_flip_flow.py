@@ -1,9 +1,16 @@
 """flip_tile.py with fake motors and cameras: pick the tile up where it lies (m), set it down at the flip spot,
 then flip it. No hardware."""
-import os, sys, tempfile, types, unittest
+import os
+import sys
+import tempfile
+import types
+import unittest
 from pathlib import Path
 from unittest import mock
-import cv2, numpy as np
+
+import cv2
+import numpy as np
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts")); sys.path.insert(0, str(ROOT / "tests"))
 os.environ.setdefault("MAHJONG_RUNS_DIR", tempfile.mkdtemp(prefix="mahjong_flip_runs_"))
@@ -11,7 +18,7 @@ import flip_tile as ft
 import grasp_tile as gt
 import stand_tile as st
 from detect_tile import TableView
-from real_arm_model import ARM, RealArmModel
+from real_arm_model import ARM
 from test_grasp_flow import FakeClient, FakeFeed, reference_arm_model
 
 MARKER_TILE = {"x_mm": -57.0, "y_mm": 63.0, "yaw_deg": 0.0, "size_mm": [30.0, 22.0], "z_top_mm": 14.0, "fill": 0.56,
@@ -235,6 +242,7 @@ if __name__ == "__main__":
 
 
 from test_stand_flow import STREAMING  # noqa: E402
+
 LOOP = dict(loop=3, loop_radius=15.0, loop_yaw=6.0, seed=1, no_record=False, cool_at=50, resume_at=45)
 
 

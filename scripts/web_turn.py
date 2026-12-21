@@ -25,19 +25,24 @@ import secrets
 import threading
 import time
 from collections import Counter, defaultdict
+from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 
-from scripts import default_hold, hand_advice, hand_pick, hu_push, layout_target
+from scripts import (
+    default_hold,
+    hand_advice,
+    hand_pick,
+    hu_push,
+    layout_target,
+    web_flip,
+)
 from scripts import grasp_tile as gt
-from scripts import web_flip
 from scripts.transfer_zone import CELL_HALF, DISCARD_CELLS
 from xlerobot_mahjong.game_state import EventType, GameEvent, GameStateTracker
 from xlerobot_mahjong.practice_strategy import FACES
-from dataclasses import asdict
-
 from xlerobot_mahjong.turn_cycle import Result, Step, TurnCycle
 
 ARM = "left"
@@ -896,7 +901,7 @@ class Turn(threading.Thread):
         if put_in:          # the flip spot must be free for the hand tile
             v, = self.votes([(standing_xy, stand, STAND_NEAR_MM)], lambda v: v.n >= CHECK_MIN, 6.0)
             if v.seen > 3:
-                return Result(False, f"the camera still sees a tile standing on the flip spot", dict(run=self.last_run))
+                return Result(False, "the camera still sees a tile standing on the flip spot", dict(run=self.last_run))
             return Result(True, "", dict(run=self.last_run))
         v, = self.votes([(standing_xy, stand, STAND_NEAR_MM)], lambda v: v.seen >= READ_MIN, READ_S)
         face, share, _ = v.best()

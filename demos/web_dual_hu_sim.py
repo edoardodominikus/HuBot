@@ -48,8 +48,7 @@ class SimFactory:
 
 def run(seed, video, out, dry=False, right_parked=False, stop_at=None, untimed=False, fast=False,
         blind=None, sag=False, row=(0.0, 0.0), x_err=0.0, real_lag=None, only=None):
-    from scripts import hu_push
-    from scripts import web_dual_hu
+    from scripts import hu_push, web_dual_hu
     hand = list(hu_push.HAND_SLOTS)
     tiles = post_deal(seed, hand=tuple(hand))
     for t in tiles:                    # the real row of 12-17: shifted along the table, squeezed toward its middle

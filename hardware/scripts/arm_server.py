@@ -37,10 +37,20 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from common import arm_side, load_profile, ROOT, add_arm_argument, hardware, open_bus, read_status, select_arm, write_reg
+from common import (
+    ROOT,
+    add_arm_argument,
+    arm_side,
+    hardware,
+    load_profile,
+    open_bus,
+    read_status,
+    select_arm,
+    write_reg,
+)
 from move_pose import ARM, TICK, Arm, Contact, Stop, check_profile
-from stream_motion import Motion, SyncIO, check_streaming
 from servo_gains import apply_gains, check_gains, restore_gains
+from stream_motion import Motion, SyncIO, check_streaming
 
 OUT = sys.stdout
 sys.stdout = sys.stderr  # progress prints from Arm go to stderr; stdout is the JSON channel

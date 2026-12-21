@@ -22,6 +22,7 @@ def test_a_stuck_reader_gives_up(tmp_path, monkeypatch):
     import time
 
     import pytest
+
     from scripts import check_rest_pose as cr
     (tmp_path / "scripts").mkdir()
     run = tmp_path / "scripts/run.sh"

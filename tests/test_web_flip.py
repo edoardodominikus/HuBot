@@ -1,6 +1,5 @@
 """The website's left arm flip with a fake motor client and fake wrist readings. No hardware, no cameras."""
 import json
-import queue
 import sys
 import tempfile
 import threading
@@ -11,7 +10,7 @@ from unittest import mock
 import numpy as np
 import pytest
 
-from scripts import default_pose, hu_push
+from scripts import default_pose
 from scripts import grasp_tile as gt
 from scripts import web_flip as wf
 from scripts import web_motion as wm
@@ -279,6 +278,7 @@ DEFAULT = dict(shoulder_pan=1467, shoulder_lift=2189, elbow_flex=1741, wrist_fle
 
 def held(grip=2330, streaming=None, tmp=None):
     from types import SimpleNamespace
+
     from scripts import default_hold
     c = FakeClient(lambda ev: None, model=MODEL, grip_on_tile=grip, streaming=streaming)
     c.pos = dict(DEFAULT, gripper=2077)

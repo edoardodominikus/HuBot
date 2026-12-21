@@ -85,6 +85,7 @@ def _hyps(*rows):
 def test_place_check_near_tie_is_settled_only_by_the_error_seen_at_the_pick(monkeypatch):
     """Real run 20261216-140751: best (0, +2), rival (+2, +8) scoring the same, pick error (-2, +3)."""
     from types import SimpleNamespace
+
     from scripts import layout_register as lr
     monkeypatch.setattr(lr, "register", _hyps((2.00, 0.0, 2.0), (2.02, 2.0, 8.0)))
     cal, uncal = SimpleNamespace(calibration_file="cal.yaml"), SimpleNamespace(calibration_file=None)
@@ -102,9 +103,11 @@ RUN = "/mnt/hdd/mahjongbot/grasp_runs/20261216-141520-grasp"     # operator aske
 def _real_job(slot, top_mm, answers=()):
     import json
     from pathlib import Path
+
     import cv2
-    from scripts.layout_target import WALL
     from real_arm_model import RealArmModel
+
+    from scripts.layout_target import WALL
     run = Path(RUN)
     model = RealArmModel(arm="right")
     if not (run / "events.json").exists() or not model.calibration_file:
@@ -145,7 +148,9 @@ def test_bottom_tile_under_a_stack_is_refused_and_a_true_upper_tile_is_accepted(
 
 def test_a_calibrated_arm_is_not_one_slot_off_unless_the_print_clearly_says_so(monkeypatch):
     from types import SimpleNamespace
+
     import numpy as np
+
     from scripts import layout_register as lr
     tile = [dict(x_mm=13.0, y_mm=-185.0, yaw_deg=90.0)]
     args = (None, None, tile, np.array([13.0, -185.0]), 90.0, dict(across_mm=8.0, along_mm=15.0))

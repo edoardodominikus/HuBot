@@ -18,7 +18,6 @@ Only live streams can be fast; trajectories (the stand-up) always use the ordina
 """
 import json
 import math
-import time
 from datetime import datetime, timezone
 from pathlib import Path
 

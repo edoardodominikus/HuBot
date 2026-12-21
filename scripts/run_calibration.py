@@ -38,8 +38,9 @@ def main():
     busy = [b for b in busy if "run_calibration" not in b and "pgrep" not in b]
     if busy:
         sys.exit("refusing: another camera or arm process is running (close the dashboard first):\n  " + "\n  ".join(busy))
-    from real_arm_model import RealArmModel
     from camera_feeds import overhead_feed, wrist_feed
+    from real_arm_model import RealArmModel
+
     import scripts.calib_sweep as csw
     model = RealArmModel(arm=a.arm)
     survey = json.loads((ROOT / "outputs/integration/survey.json").read_text())

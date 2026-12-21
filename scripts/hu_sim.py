@@ -42,7 +42,15 @@ import mujoco  # noqa: E402
 import numpy as np  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from real_arm_model import ARM, CPR, GRIPPER_RAW_ZERO, JAW_TIP, ROOT, WS, RealArmModel  # noqa: E402
+from real_arm_model import (  # noqa: E402
+    ARM,
+    CPR,
+    GRIPPER_RAW_ZERO,
+    JAW_TIP,
+    ROOT,
+    WS,
+    RealArmModel,
+)
 from vr_teleop import SPEED_SHARE, bodies, solve_dls  # noqa: E402
 
 TILE = (0.030, 0.022, 0.014)          # length (standing height), width (along the row), thickness (toward us)

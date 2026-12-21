@@ -28,7 +28,7 @@ import time
 import cv2
 import numpy as np
 
-from scripts.connected_wall import marks, stacks
+from scripts.connected_wall import marks
 from scripts.discard_layout import positions
 
 TILE, GREEN_FROM = 14.0, 8.0        # tile height, the green back starts here (tile lies face down)
@@ -189,7 +189,6 @@ def _cell_edges():
         x, y = c
         q = [(x - d / 2, y - w / 2, 0), (x + d / 2, y - w / 2, 0), (x + d / 2, y + w / 2, 0), (x - d / 2, y + w / 2, 0)]
         out += [(q[i], q[(i + 1) % 4]) for i in range(4)]
-    h = 48.0
     return np.array(out, float)
 
 

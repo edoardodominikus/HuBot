@@ -1,6 +1,5 @@
 """Jog panel logic against simulated servos. No device nodes are opened."""
 import argparse
-import json
 import sys
 import time
 import unittest

@@ -72,8 +72,9 @@ def server_validate(points, v, a):
     """The motor server's own trajectory check, without a port."""
     import json
     sys.path.insert(0, str(hs.gt.WS / "scripts"))
-    import stream_motion as sm
     from types import SimpleNamespace
+
+    import stream_motion as sm
     prof = json.loads((hs.gt.WS / "configs/motion.json").read_text())
     m = sm.Motion.__new__(sm.Motion)
     m.cfg = dict(prof["streaming"], max_speed_raw_per_s=v, max_accel_raw_per_s2=a)
@@ -103,6 +104,7 @@ def test_the_air_sweep_is_high_joined_up_and_passes_the_motor_servers_check(plan
 
 def test_the_report_tells_a_good_run_from_one_that_lags(planned, tmp_path):
     import json
+
     from scripts.hu_sweep_log import follow
     air, (_, parts, _) = planned[200, 600]
     s = json.loads((hs.gt.WS / "configs/motion.json").read_text())["streaming"]
@@ -127,6 +129,7 @@ def test_the_website_starts_one_air_sweep_for_the_left_arm_and_unlocks_nothing(t
     import json
     import time
     from types import SimpleNamespace
+
     from scripts import web_motion as wm
     monkeypatch.setattr(wm, "STATE", tmp_path / "state.json")
     monkeypatch.setattr(wm, "other_arm_processes", lambda: [])
@@ -179,6 +182,7 @@ def test_an_arm_that_sank_while_planning_is_not_moved(planned, monkeypatch):
     """Real run 2026-12-16 23:25: lift 2189 and elbow 1741 when planned, 1645 and 2822 at torque on."""
     import json
     from types import SimpleNamespace
+
     import pytest
     air, (first, parts, _) = planned[200, 600]
     job = hs.AirSweep.__new__(hs.AirSweep)
@@ -237,6 +241,7 @@ def test_a_sagging_lift_does_not_stop_the_sweep_between_two_parts(planned, monke
 def test_the_measured_sag_is_taken_off_and_the_arm_ends_on_the_plan(planned, tmp_path, monkeypatch):
     """Air sweep logs made with a trailing, sagging arm: the sag is found again, and taking it off fixes the strokes."""
     import json
+
     from scripts import hu_sweep_log as log
     air, _ = planned[100, 100]
     sag = {k: np.array([-1, 8, 15 + i / 3, 4, 3.0]) for i, k in enumerate(hs.ORDER)}

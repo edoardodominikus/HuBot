@@ -116,7 +116,9 @@ class Bench:
 
     def __init__(self, runs=None, folder=STORE_DIR):
         if runs is None:
-            from scripts import grasp_tile as gt    # late import: it is heavy and needs the arm model
+            from scripts import (
+                grasp_tile as gt,  # late import: it is heavy and needs the arm model
+            )
             runs = gt.runs_dir()
         self.runs, self.file = Path(runs), Path(folder) / "bench_cache.json"
         self.lock = threading.Lock()

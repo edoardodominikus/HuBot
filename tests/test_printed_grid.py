@@ -103,7 +103,7 @@ def test_physical_dr08_requires_game_confirmation():
         evidence = next(c for c in scan["paper_checks"] if c["slot"] == "DR08")
         assert evidence["kind"] == "raised"
         assert abs(evidence["corrected_height_mm"] - 14) <= 4
-    from scripts.table_advisor import stable, public_ownership
+    from scripts.table_advisor import public_ownership, stable
 
     hand, items = stable(scans, "slide")
     assert len(hand) == 16

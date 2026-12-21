@@ -6,7 +6,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
-import test_grasp_flow as tg          # noqa: E402
+import test_grasp_flow as tg  # noqa: E402
 
 gt, ARM = tg.gt, tg.ARM
 LEFT = {"approved": True, "rates_hz": [30, 50], "max_speed_raw_per_s": 100, "max_accel_raw_per_s2": 100,
