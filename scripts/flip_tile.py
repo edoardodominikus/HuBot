@@ -72,6 +72,12 @@ from real_arm_model import ARM, CPR, GRIPPER_RAW_ZERO, RealArmModel  # noqa: E40
 FLIP_SPOT = np.array([-0.082, 0.210])
 YAW_TOL_DEG = 12          # tile long side within this of +X
 SPOT_TOL = 0.012          # tile centre within this of the outline before planning, m
+# 2026-12-18 16:05 (real run 20261218-160457-flip): picked up from B at -32 deg with the jaws at their width limit (no
+# squeeze), the tile turned about 15 deg inside them during the 22 deg wrist turn and lay at -14 deg after the set down.
+# The overhead camera judged it straight enough, so a new run did not relocate it, only the wrist camera saw the -14.
+# --auto runs now pick it up once more where it lies and set it down straight (the same relocate as m), then line up again.
+STRAIGHTEN_TRIES = 1
+STRAIGHTEN_MAX_DEG = 40.0
 GRIP_IN = 0.006           # pinch this far in from the robot-side end, m. Was 10 mm (sim pinch.grip_in_m); 2026-11-30 real
                           # 30 deg test: the operator saw it pinch too near the middle and the tile turned too little.
                           # Sim works at 4-10 mm; 6 mm keeps the ball off the rounded end with ~2 mm alignment error
@@ -106,7 +112,9 @@ BALL_FROM_TIP = 0.0015    # ball centre above the model's tip point (real_arm_mo
                           # actual end): balls moved to 4.5 mm from the fingertip end, 2026-11-30 evening. At 7.5 mm
                           # the sim flip failed once the arm stopped 1.5 mm high (real descents stop 1.5-3 mm high),
                           # at 4.5 mm it held up to 3.5 mm (demos/flip_tile_sim.py --ball-from-end)
-FETCH_TIP_Z = 0.005       # relocate grip: model tip 5 mm up -> balls about 6.5 mm up the 14 mm tile's side (8-9.5 mm
+FETCH_TIP_Z = 0.006       # 2026-12-16: 5 -> 6 mm. With the left arm calibration of that day the housing's lowest point
+                          # is 3 mm below the model tip, so 5 mm left exactly the 2 mm limit and the lift was refused. Before:
+                          # relocate grip: model tip 5 mm up -> balls about 6.5 mm up the 14 mm tile's side (8-9.5 mm
                           # when the arm stops short; with the balls at 7.5 mm from the end it was 9.5 mm). The real
                           # grab stops 1.5-3 mm short (2026-11-30 runs), so the default 7 mm could put them at the top
                           # edge; below 5 mm the gripper housing comes within 2 mm of the table.
@@ -244,6 +252,9 @@ class Flip(st.Stand):
         self.grip_in = getattr(args, "grip_in", GRIP_IN * 1000) / 1000
         self.mode = getattr(args, "mode", "arc")
         self.auto = bool(getattr(args, "auto", False))
+        self.straighten_left = STRAIGHTEN_TRIES
+        # 2026-12-18: relocate by dragging the tile 4 mm above the table (a 6 cm lift once rolled it face up)
+        self.drag = not getattr(args, "no_drag", False)
         self.episode_task = FLIP_TASK      # --record (single run): the episode's instruction text
         self.snap_prefix = ""              # --loop: snapshots and clips per cycle (c001_aligned_wrist.png, ...)
         self.stop_reason = None
@@ -276,7 +287,9 @@ class Flip(st.Stand):
         grasp_tile and here use the server's reported gripper minimum, so raising it here covers them all."""
         super().wait_for_clear_start(q_hover)
         lo, hi = self.client.hello["ranges"]["gripper"]
-        self.client.hello["ranges"]["gripper"] = [max(lo, BALL_CLOSE_RAW), hi]
+        # a copy: a held connection keeps its own limits for later runs
+        self.client.hello = dict(self.client.hello, ranges=dict(self.client.hello["ranges"],
+                                                                gripper=[max(lo, BALL_CLOSE_RAW), hi]))
         self.log({"gripper_close_limit": {"server_min": lo, "used_min": max(lo, BALL_CLOSE_RAW)}})
 
     def plan_ok(self, xy, yaw_deg):
@@ -379,7 +392,7 @@ class Flip(st.Stand):
                   "face toward the robot. How far did it swing? Press c to lower it onto its end and let go.")
         down = [st.leg(q, clear=st.NEAR_CLEAR, cap=ARC_SPEED, margin=st.MARGIN) for q in plan["arc"][k + 1:]]
         down[-1]["settle"] = True
-        self.flow(down, "lower onto its end")
+        self.flow(down, "lower onto its end", recover=False)      # the tile meets the table: a miss stops
         self.snapshot("set_down_held")
         self.gate("Tile on its end, still pinched. Press c to open and rise.")
         self.grip_raw = self.gripper(st.OPEN_RAW, "open gripper")["pos"]
@@ -421,7 +434,7 @@ class Flip(st.Stand):
             # Pick it up where it lies, set it down flat at the flip spot (long side along +X), then flip.
             plan = self.make_plan(xy, self.place_axis, seed=q_ht)   # refuse before any motion
             self.wait_for_clear_start(q_ht)
-            if not self.fetch(q_ht, xy):
+            if not self.fetch(q_ht, xy, then=plan["hover"]):
                 return None, None
             plan = self.make_plan(xy, self.place_axis, seed=self.q)
             self.log({"plan_after_relocate": plan["details"]})
@@ -442,14 +455,19 @@ class Flip(st.Stand):
         return plan, self.client.hello["ranges"]["gripper"][0]
 
     def to_hover(self, plan, lo):
+        here, there = self.model.raw(self.q, margin=0), self.model.raw(plan["hover"], margin=0)
+        if max(abs(here[j] - there[j]) for j in here) <= 10 and (self.grip_raw or 0) <= lo + 30:
+            return       # already there with the jaws closed (the relocate ended above the tile)
         if self.auto and self.direct_ok(self.q, plan["hover"]):
             self.log({"route": "move above the tile", "via": None, "auto": "one motion"})
-            self.flow([st.leg(plan["hover"], settle=True)], "move above the tile", gripper=lo)
+            self.flow([st.leg(plan["hover"], settle=True)], "move above the tile", gripper=lo, near_ok=True)
         else:
-            self.travel(plan["hover"], "move above the tile", gripper=lo)
+            self.travel(plan["hover"], "move above the tile", gripper=lo, near_ok=True)
 
     def torque_up(self, q_ht):
-        if self.torque_on:   # --loop: the relocate between cycles runs with torque already on
+        # --loop: the relocate between cycles runs with torque already on. An arm taken over from its hold also has
+        # torque on, but no rest pose yet, and must be marked as used.
+        if self.torque_on and hasattr(self, "rest"):
             return
         super().torque_up(q_ht)
 
@@ -464,7 +482,26 @@ class Flip(st.Stand):
         t = self.align(plan["details"]["hover_z_mm"] / 1000, gt.ALIGN_MAX_MM, iters=4,
                        tile_size_mm=(self.L * 1000, self.W * 1000))
         xy = np.array([t["x_mm"], t["y_mm"]]) / 1000
-        u = self.tile_axis(t["yaw_deg"])
+        try:
+            u = self.tile_axis(t["yaw_deg"])
+        except gt.Halt:
+            a = np.radians(t["yaw_deg"])
+            turn = float(np.degrees(np.arccos(min(1.0, abs(np.cos(a))))))
+            if not (self.auto and not self.loop_n and self.straighten_left > 0 and turn <= STRAIGHTEN_MAX_DEG):
+                raise
+            self.straighten_left -= 1
+            self.log({"straighten": {"tile_wrist_mm": [t["x_mm"], t["y_mm"], t["yaw_deg"]], "turn_deg": round(turn, 1),
+                                     "tries_left": self.straighten_left}})
+            self.say(f"The tile lies turned {t['yaw_deg']:.0f} deg (limit {YAW_TOL_DEG}): picking it up once more to set it "
+                     "down straight")
+            q_ht = self.model.q(self.poses["hover_test"]["raw"])
+            self.fetch_from = (xy, float(t["yaw_deg"]))
+            plan = self.make_plan(xy, self.place_axis, seed=self.q)       # refuse before any motion
+            if not self.fetch(q_ht, xy, then=plan["hover"]):
+                return None
+            plan = self.make_plan(xy, self.place_axis, seed=self.q)
+            self.log({"plan_after_straighten": plan["details"]})
+            return self.flip_here(plan, lo)
         plan = self.make_plan(xy, u, seed=self.q)
         self.log({"plan_wrist": plan["details"], "tile_wrist_mm": [t["x_mm"], t["y_mm"], t["yaw_deg"]]})
         self.snapshot("aligned")
@@ -511,7 +548,7 @@ class Flip(st.Stand):
                   f"{self.tile_grip_floor('width')}).")
         floor = max(lo, self.tile_grip_floor("width"))
         g = self.gripper(floor, "find contact", torque_limit=cap)
-        at_floor = not g["stalled"] and g["pos"] <= floor + 5
+        at_floor = not g["stalled"] and g["pos"] <= floor + st.LIMIT_REACH_RAW
         if at_floor:
             self.say(f"Gripper stopped at its width limit ({g['pos']}, limit {floor}) without stalling: "
                      "the balls hold the tile at the reference width, or missed it. Check the wrist view.")
@@ -534,7 +571,9 @@ class Flip(st.Stand):
         self.log({"pinch": {"contact": g["pos"], "goal": goal, "pos": h["pos"], "cap": cap, "width_limit": floor,
                             "stopped_at_limit": at_floor,
                             "contact_rad": (g["pos"] - GRIPPER_RAW_ZERO) / CPR}})
-        self.gate(f"Pinching (contact {g['pos']}, holding at {h['pos']}). Press c to "
+        self.gate(f"Pinching (contact {g['pos']}, holding at {h['pos']}). "
+                  + ("The jaw reading cannot tell a held tile from empty jaws here. Look: is the tile between the balls? "
+                     if at_floor else "") + "Press c to "
                   + (f"lift straight up {plan['details']['lift_mm']:.0f} mm and pause." if self.mode == "hang" else
                      f"lift the near end {self.end_deg} deg on the arc ({len(plan['arc']) - 1} slow steps)."))
         rec = st.ClipRecorder(self.out, self.snap_prefix + "flip", (self.overhead, self.wrist), self.log)
@@ -544,14 +583,14 @@ class Flip(st.Stand):
                 return dict(plan=plan, u=u)
             legs = [st.leg(q, clear=st.NEAR_CLEAR, cap=ARC_SPEED, margin=st.MARGIN) for q in plan["arc"][1:]]
             legs[-1]["settle"] = True
-            self.flow(legs, "flip arc")
+            self.flow(legs, "flip arc", recover=False)        # the tile's far edge is on the table
             if self.end_deg < END_DEG:
                 self.snapshot(f"held_{self.end_deg}deg")
                 self.gate(f"Staged test: the tile should be lifted {self.end_deg} deg with its far edge still on the "
                           "table and the balls still on its sides. Press c to lower it back down the arc and let go.")
                 back = [st.leg(q, clear=st.NEAR_CLEAR, cap=ARC_SPEED, margin=st.MARGIN) for q in plan["arc"][-2::-1]]
                 back[-1]["settle"] = True
-                self.flow(back, "lower back down the arc")
+                self.flow(back, "lower back down the arc", recover=False)
                 self.grip_raw = self.gripper(st.OPEN_RAW, "open gripper")["pos"]
                 self.go(plan["above"], "rise off the tile", clear=st.NEAR_CLEAR, speed=st.NEAR_SPEED)
             else:
@@ -644,7 +683,7 @@ class Flip(st.Stand):
         self.grip_raw = self.gripper(goal, "light pinch", torque_limit=cap)["pos"]
         legs = [st.leg(q, clear=st.NEAR_CLEAR, cap=ARC_SPEED, margin=st.MARGIN) for q in lay["carry"] + lay["arc"][1:]]
         legs[-1]["settle"] = True
-        self.flow(legs, "lay it down face down")
+        self.flow(legs, "lay it down face down", recover=False)
         self.snapshot("laid_held")
         self.grip_raw = self.gripper(st.OPEN_RAW, "open gripper")["pos"]
         self.go(lay["rise"], "rise off the laid tile", clear=st.NEAR_CLEAR, speed=st.NEAR_SPEED)
@@ -769,13 +808,13 @@ HANG_DWELL_S = 0.8        # --auto: pause at the top so the swinging tile settle
 
 
 def plan_hang(model, centre_xy, axis_xy, tile=(0.030, 0.022, 0.014), seed=None, grip_in=GRIP_IN, lift=HANG_LIFT,
-              z_shift=0.0, place_gap=HANG_PLACE_GAP):
+              z_shift=0.0, place_gap=HANG_PLACE_GAP, sides=(1, -1)):
     """Hang mode (operator's idea, 2026-11-30): pinch the robot-side end on the balls exactly as the flip does, lift
     straight up so the far end swings down on the ball hinge (face toward the robot), then lower straight down until
     the hanging tile's far end is place_gap above the table and let go. Fingers stay vertical the whole time.
     Returns the plan_flip keys; arc = pinch, lift waypoints, lower waypoints (the last is the set-down pose)."""
     L, W, T = tile
-    base = plan_flip(model, centre_xy, axis_xy, tile, seed=seed, grip_in=grip_in, end_deg=0, z_shift=z_shift)
+    base = plan_flip(model, centre_xy, axis_xy, tile, seed=seed, grip_in=grip_in, end_deg=0, z_shift=z_shift, sides=sides)
     c, q = base["close_dir"], base["pinch"]
     p0 = model.tip(q)
     # Hanging, the far end is (L - grip_in) below the ball centre, which is BALL_FROM_TIP above the tip point.

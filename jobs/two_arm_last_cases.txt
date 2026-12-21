@@ -1,0 +1,4 @@
+# 2026-12-17 after the wait rule got the hold limit and temperature reads
+demos.web_dual_hu_sim run --seed 0 --untimed
+demos.web_dual_hu_sim run --seed 0 --untimed --stop-at 250
+demos.dual_hu parallel --seed 0

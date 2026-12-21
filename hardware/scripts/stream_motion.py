@@ -148,6 +148,7 @@ class Core:
         self.ticks, self.misses_in_row, self.misses = 0, 0, 0
         self.late, self.work = [], []
         self.max_lag = {j: 0 for j in ARM}
+        self.clamped = {}               # {joint: counts} held back at the end of its reviewed range
         self.temps = {}
         self.rows = []
         self.t0 = self.next_t = motion.clock()
@@ -188,9 +189,17 @@ class Core:
             self.x[j], self.v[j] = limit_step(self.x[j], self.v[j], float(target[j]), ff, v_max, a_max, dt)
         goals = {j: int(round(self.x[j])) for j in ARM}
         for j in ARM:
+            # 2026-12-17 (operator: "we should just clamp it"): every target was checked against the range, but the
+            # limiter can pass one by up to its stopping distance when it started off the path (after a settle
+            # correction: right shoulder_lift 829 for a rest at 833, range from 832, stopped a hu on the way home).
+            # The goal written is held at the range end. Further out than that is a fault and stops as before.
             lo, hi = arm.ranges[j]
-            if not lo <= goals[j] <= hi:
+            past = max(lo - goals[j], goals[j] - hi, 0)
+            if past > v_max ** 2 / (2 * a_max) + 1:
                 raise Stop(f"{j} goal {goals[j]} outside reviewed range [{lo}, {hi}]")
+            if past:
+                self.clamped[j] = max(self.clamped.get(j, 0), past)
+                goals[j] = min(max(goals[j], lo), hi)
         out = dict(goals)
         if g_target is not None and self.gx is not None:
             lo, hi = m.grip.range
@@ -244,6 +253,8 @@ class Core:
                            "work_p99": round(1000 * work[min(len(work) - 1, int(0.99 * len(work)))], 2),
                            "late_max": round(1000 * late[-1], 2), "misses": self.misses},
                "temps": self.temps}
+        if self.clamped:
+            out["clamped"] = self.clamped
         out["log"] = self.m.write_log(label, self.dt, self.rows, out, log_dir)
         return out
 
@@ -527,7 +538,7 @@ class Motion:
             core.summary(f"stopped: {exc}", msg.get("label"), msg.get("log_dir"))
             raise
         # Hold exactly where the limiter stopped.
-        hold = {j: int(round(core.x[j])) for j in ARM}
+        hold = {j: min(max(int(round(core.x[j])), self.arm.ranges[j][0]), self.arm.ranges[j][1]) for j in ARM}
         self.arm.command(hold)
         pos = self.arm.positions()
         pos[GRIPPER] = self.grip.position()

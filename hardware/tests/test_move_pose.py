@@ -89,6 +89,22 @@ class MovePoseTests(unittest.TestCase):
     def tearDown(self):
         self.out.stop()
 
+    def test_joint_resting_just_past_its_range_starts_just_inside(self):
+        # 2026-12-14: the right arm's folded shoulder_lift read 831 with the calibrated (and reviewed) end at 832.
+        lo = PROFILE["validated_ranges_raw"]["shoulder_lift"][0]
+        bus = SimBus(dict(REST, shoulder_lift=lo - mp.START_TOLERANCE_RAW))
+        arm = make(bus)
+        with patched(bus):
+            start = arm.enable()
+        self.assertEqual(start["shoulder_lift"], lo)                        # the in-range start pose
+        self.assertEqual(bus.reg["shoulder_lift"]["Goal_Position"], lo)     # held just inside, away from the stop
+        self.assertEqual(start["elbow_flex"], REST["elbow_flex"])           # others hold where they are
+        bus = SimBus(dict(REST, shoulder_lift=lo - mp.START_TOLERANCE_RAW - 1))
+        arm = make(bus)
+        with patched(bus), self.assertRaisesRegex(RuntimeError, "No torque applied"):
+            arm.enable()
+        self.assertFalse(any(reg == "Goal_Position" for reg, _, _ in bus.writes))
+
     def test_unapproved_multi_joint_is_refused(self):
         p = dict(PROFILE, multi_joint=dict(PROFILE["multi_joint"], approved=False))
         with self.assertRaisesRegex(RuntimeError, "not approved"):

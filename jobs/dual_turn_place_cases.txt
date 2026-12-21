@@ -1,0 +1,7 @@
+# 2026-12-17 dual turn: the left's set down angle at T (job 536: as held, the jaw met H16; job 538: a 51 deg buffer angle failed)
+sequential --seed 0 --tag _y90 --left-place-yaw 90
+parallel --seed 0 --tag _y90 --left-place-yaw 90
+sequential --seed 0 --tag _y0 --left-place-yaw 0
+parallel --seed 0 --tag _y0 --left-place-yaw 0
+stop --seed 0 --tag _y90 --left-place-yaw 90
+demos.dual_hu parallel --seed 0 --video

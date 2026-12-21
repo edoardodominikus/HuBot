@@ -1,0 +1,7 @@
+# 2026-12-17 night: back to each arm from its own end toward the middle (SAME_WAY off), wrist roll start clamped
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --blind 2 --real-lag 1 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --blind 2 --real-lag 1.3 --row 2 0.7
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --blind 2 --real-lag 0.7 --row -3 0.7 --x-err 3
+demos.web_dual_hu_sim run --seed 3 --untimed --fast --real-lag 1 --row 2 0.5 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 4 --untimed --fast --real-lag 1.3 --row -2 0.6
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --blind 1 --real-lag 1 --stop-at 44

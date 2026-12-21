@@ -1,56 +1,58 @@
 method: wrist camera views of table ArUco marker
-source_poses: hardware/diagnostics/wrist_marker_poses-right.jsonl
+source_poses: outputs/integration/arm_check_1797241534051710825/wrist_right.jsonl
 calibration: hardware/configs/calibration/so101_right.json
+calibration_sha256: e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805
 wrist_intrinsics: configs/wrist_camera_right.json
 base_position_m:
-- -0.25432
-- -0.17542
-- 0.00072
+- -0.25589
+- -0.18792
+- -0.00462
 base_fitted: true
 wrist_camera_mount:
   turn_about_optical_axis_deg: 0
   rotation_correction_rotvec:
-  - 0.1472
-  - -0.00629
-  - -0.03914
+  - 0.14272
+  - -0.00851
+  - -0.01503
   translation_correction_m:
-  - 0.00209
-  - 0.00909
-  - -0.05522
+  - -0.00017
+  - 0.00663
+  - -0.0534
+installed: "2026-12-15 by the operator's choice (\"yes just use the 40-view fit\"). From the 40 right wrist marker views of 2026-12-14 17:57 to 18:01 CST (current calibration). Views cover shoulder_pan 1275 to 1804 only; over the right wall (pan about 2071) the W02 tile still measures about 16 mm off across the row. Previous file configs/real_joint_map_right.yaml.bak-20261215-003801"
 fit:
   captures: 32
   held_out: 8
-  corner_rms_px: 10.577
-  held_out_corner_rms_px: 8.309
-  held_out_camera_position_rms_mm: 17.6
+  corner_rms_px: 11.657
+  held_out_corner_rms_px: 12.133
+  held_out_camera_position_rms_mm: 12.41
 joints:
   shoulder_pan:
     sign: 1
-    raw_at_zero: 2018.3
-    range_min: 719
-    range_max: 2681
+    raw_at_zero: 2023.5
+    range_min: 936
+    range_max: 3148
   shoulder_lift:
     sign: 1
-    raw_at_zero: 2128.4
-    range_min: 921
-    range_max: 2346
+    raw_at_zero: 2027.5
+    range_min: 832
+    range_max: 3017
   elbow_flex:
     sign: 1
-    raw_at_zero: 2002.8
-    range_min: 1222
-    range_max: 3042
+    raw_at_zero: 2136.4
+    range_min: 1098
+    range_max: 3146
   wrist_flex:
     sign: 1
-    raw_at_zero: 1944.2
-    range_min: 792
-    range_max: 2766
+    raw_at_zero: 1996.4
+    range_min: 1731
+    range_max: 3142
   wrist_roll:
     sign: 1
-    raw_at_zero: 3118.4
+    raw_at_zero: 3080.7
     range_min: 0
     range_max: 4095
   gripper:
     sign: 1
-    raw_at_zero: 2057
-    range_min: 2046
-    range_max: 2817
+    raw_at_zero: 1857
+    range_min: 1918
+    range_max: 3291

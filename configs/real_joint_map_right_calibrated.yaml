@@ -1,0 +1,68 @@
+method: automatic calibration sweep (scripts/calib_sweep.py, calib_fit.py)
+source_poses: outputs/integration/arm_check_1797241534051710825/wrist_right.jsonl
+calibration: hardware/configs/calibration/so101_right.json
+calibration_sha256: e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805
+wrist_intrinsics: configs/wrist_camera_right.json
+base_position_m:
+- -0.25222
+- -0.18516
+- 0.00945
+base_fitted: true
+wrist_camera_mount:
+  turn_about_optical_axis_deg: 0
+  rotation_correction_rotvec:
+  - 0.15847
+  - -0.01031
+  - -0.01352
+  translation_correction_m:
+  - 0.00262
+  - 0.0084
+  - -0.05075
+installed: 2026-12-15 by the operator's choice ("yes just use the 40-view fit"). From
+  the 40 right wrist marker views of 2026-12-14 17:57 to 18:01 CST (current calibration).
+  Views cover shoulder_pan 1275 to 1804 only; over the right wall (pan about 2071)
+  the W02 tile still measures about 16 mm off across the row. Previous file configs/real_joint_map_right.yaml.bak-20261215-003801
+fit:
+  model: M3 balanced (marker corners + one vote per low frame, slide sheet)
+  validation_mm:
+    marker_cv_median: 1.8
+    low_heldout_median: 2.8
+    low_heldout_max: 5.1
+    wall_median: 2.2
+    wall_max: 4.2
+  report: outputs/calibration/right/fit_20261216_balanced/candidate.yaml
+  installed: '2026-12-16 12:59:20'
+joints:
+  shoulder_pan:
+    sign: 1
+    raw_at_zero: 2026.22
+    range_min: 936
+    range_max: 3148
+  shoulder_lift:
+    sign: 1
+    raw_at_zero: 1993.84
+    range_min: 832
+    range_max: 3017
+  elbow_flex:
+    sign: 1
+    raw_at_zero: 2121.79
+    range_min: 1098
+    range_max: 3146
+  wrist_flex:
+    sign: 1
+    raw_at_zero: 2002.18
+    range_min: 1731
+    range_max: 3142
+  wrist_roll:
+    sign: 1
+    raw_at_zero: 3080.7
+    range_min: 0
+    range_max: 4095
+  gripper:
+    sign: 1
+    raw_at_zero: 1857
+    range_min: 1918
+    range_max: 3291
+servo_calibration: hardware/configs/calibration/so101_right.json
+servo_calibration_sha256: e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805
+calibrated_from: configs/real_joint_map_right.yaml

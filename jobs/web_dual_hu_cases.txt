@@ -1,0 +1,7 @@
+# 2026-12-17 the website's combined "Hu with both arms" run (scripts/web_dual_hu.py) in the simulator
+demos.web_dual_hu_sim run --seed 0 --untimed --video
+demos.web_dual_hu_sim run --seed 0
+demos.web_dual_hu_sim run --seed 0 --right-parked
+demos.web_dual_hu_sim run --seed 0 --dry
+demos.web_dual_hu_sim run --seed 0 --stop-at 250
+demos.dual_hu parallel --seed 0

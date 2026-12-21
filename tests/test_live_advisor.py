@@ -72,6 +72,10 @@ def test_live_confirmation_public_history_and_green_wall(tmp_path):
                 dealer=seat,
                 drawable=64,
                 action=action,
+                discard=(data.get("claim_window") or {}).get("discard"),
+                responses={"0": "PASS", "2": "PASS", "3": "PASS"}
+                if data.get("claim_window")
+                else None,
             ),
         )
 

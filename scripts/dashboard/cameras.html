@@ -11,15 +11,116 @@ header{margin-bottom:18px}h1{margin:6px 0 12px;font-size:clamp(24px,4vw,38px)}
 b{color:#b7efb9;letter-spacing:.08em;font-size:13px}p{margin:6px 0;color:#cfdfd6;line-height:1.5}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px}
 h2{font-size:18px;margin:0 0 12px}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0a1410;border-radius:8px}
-img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;overflow-wrap:anywhere;font-size:14px}
+img[hidden]{display:none}
+/* no broken picture icon: a spinner on a moving background until the first picture has arrived */
+img:not(.loaded){content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 180'%3E%3Cg fill='none' stroke-width='5'%3E%3Ccircle cx='160' cy='90' r='16' stroke='%23416251'/%3E%3Cpath d='M160 74a16 16 0 0 1 16 16' stroke='%23b7efb9' stroke-linecap='round'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 160 90' to='360 160 90' dur='1s' repeatCount='indefinite'/%3E%3C/path%3E%3C/g%3E%3C/svg%3E");aspect-ratio:16/9!important;background:linear-gradient(100deg,#0f1d17 35%,#1d3429 50%,#0f1d17 65%) 0 0/300% 100%;animation:mload 1.6s linear infinite}
+@keyframes mload{from{background-position:150% 0}to{background-position:-150% 0}}@media(prefers-reduced-motion:reduce){img:not(.loaded){animation:none}}
+output{display:block;margin-top:10px;color:#b7efb9;overflow-wrap:anywhere;font-size:14px}
 .warn{color:#ffd277}button{font:inherit;float:right;background:#b7efb9;border:0;padding:8px 14px;border-radius:8px;color:#101b17;cursor:pointer}
+/* tile pictures: our scanned faces, assets/textures/mahjong_scanned (2026-12-19) */
+img.tp{height:1.7em;vertical-align:middle;border-radius:3px;background:#fff;margin:0 3px 0 2px;box-shadow:0 0 0 1px #0006}
+.tcards{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.tcard{display:inline-flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.2;padding:3px 4px;border-radius:6px;background:#ffffff10;min-width:34px}
+.tcard img{height:44px;border-radius:3px;background:#fff}.tcard.miss{opacity:.55}
+.facepick{display:flex;flex-direction:column;gap:6px;margin-top:6px}.facepick .row{display:flex;flex-wrap:wrap;gap:4px}
+.facepick button{display:inline-flex;flex-direction:column;align-items:center;padding:3px 4px;min-width:40px;font-size:12px;float:none}
+.facepick button img{height:46px;border-radius:3px;background:#fff}.facepick .guess button img{height:70px}.facepick .guess button{font-size:15px}
+#detPics{position:absolute;pointer-events:none}#detPics img{position:absolute;border-radius:2px;background:#fff;box-shadow:0 0 0 2px #2debf0}
 </style>
 <header><button id="toggle">Pause previews</button><b>HUBOT　 /　 CAMERA REVIEW</b>
-<h1>Table and wrist check</h1>
+<h1>Robot control</h1>
 <p aria-live="polite"><strong id="yoloState">Checking YOLO status…</strong>　<a id="yoloJump" hidden style="color:#b7efb9" href="#yoloImage">View annotated RGB</a></p>
-<p>Local camera review. The advisor cannot authorize movement. YOLO results come from separate queued jobs. Stop the server to release the cameras.</p>
-<p>Check the 96 mm marker and yellow 550 mm outline in live preview. Projected marks use the saved session pose. Depth has its own viewpoint.</p>
 </header>
+<!-- 2026-12-19 page tidy (user): the Game tab shows the table twin, three cameras, Follow the game with HuBot's thinking,
+the record and Next action. Everything else is on the second tab. Nothing is removed: the tabs only show or hide blocks
+(CSS below, script before twin.js). STOP, the countdown, toasts, questions and the run box show on both tabs. -->
+<nav id="pageTabs" role="tablist" aria-label="Page">
+<button type="button" role="tab" data-view="play" aria-selected="true">Game</button>
+<button type="button" role="tab" data-view="more" aria-selected="false">Arm tools and evidence</button>
+</nav>
+<div id="playGrid"><div id="playLeft"></div><div id="playRight"></div></div>
+<script>document.body.dataset.view=(()=>{try{return localStorage.getItem("hubot_view")==="more"?"more":"play"}catch(e){return "play"}})()</script>
+<style>
+#pageTabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+#pageTabs button{float:none;background:#203b30;color:#dcebe1;border:1px solid #476956;padding:10px 20px;font-weight:600}
+#pageTabs button:hover{background:#315542}
+#pageTabs button[aria-selected=true]{background:#b7efb9;border-color:#b7efb9;color:#101b17}
+#playLeft,#playRight{min-width:0}
+body[data-view=play]{max-width:1920px}
+body[data-view=play] #playGrid{display:grid;grid-template-columns:minmax(360px,1fr) minmax(0,1.6fr);gap:18px;align-items:start}
+@media(max-width:1100px){body[data-view=play] #playGrid{grid-template-columns:minmax(0,1fr)}}
+body[data-view=play] #flow{margin-top:0}
+body[data-view=play] main{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px}
+body[data-view=play] main>article{padding:12px}
+body[data-view=play] main>article h2{font-size:15px;margin-bottom:8px}
+/* on the second tab: the native depth card, the arm tabs and their tools, the older panels and the session evidence */
+body[data-view=play] main>article:nth-child(2),body[data-view=play] #webMotion>.mhead,body[data-view=play] #readyBox,
+body[data-view=play] #motionTabs,body[data-view=play] #webMotion .mtab,body[data-view=play] #livePanel,
+body[data-view=play] #surfaceCheck,body[data-view=play] section[aria-label="Session evidence"]{display:none!important}
+/* on the Game tab only */
+body[data-view=more] #flow,body[data-view=more] #twin{display:none!important}
+</style>
+<details id="twin" hidden>
+<summary>Table twin　·　Read only</summary>
+<div class="ttbar">
+<select id="ttSource" aria-label="Evidence source"></select>
+<select id="ttView" aria-label="View"></select>
+<button id="ttReset">Reset view</button>
+<span id="ttStats"></span>
+</div>
+<div class="ttgrid">
+<div class="ttscene">
+<div id="ttEncoders" hidden>
+<strong>Latest encoder FK · Table XYZ in mm</strong>
+<div id="ttLeft"></div><div id="ttRight"></div>
+</div>
+<canvas id="ttCanvas" aria-label="Orbit the 3D table by dragging, shift drag to pan and scroll to zoom"></canvas>
+<div id="ttRows" class="ttbar" aria-label="Discard row assignments"></div>
+<div id="ttStatus" role="status">Loading calibration…</div>
+<div class="ttbar" id="ttTimeline" hidden>
+<button id="ttPrev" aria-label="Previous observation">‹</button>
+<input id="ttTime" type="range" min="0" step="1" aria-label="Observation or controller event">
+<button id="ttNext" aria-label="Next observation">›</button>
+<span id="ttLabel"></span>
+</div>
+</div>
+<aside>
+<b>INSPECT</b>
+<select id="ttInspect" aria-label="Inspector"></select>
+<div id="ttDetail"></div>
+<pre id="ttJson"></pre>
+</aside>
+</div>
+<div id="ttLayers"></div>
+<div id="ttWarning"></div>
+</details>
+<style>
+#twin{border:1px solid #416251;border-radius:16px;padding:16px;background:#152921;margin-bottom:18px}
+#twin summary{cursor:pointer;font-weight:650;font-size:18px}
+#twin .ttbar,#ttLayers{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+#twin [hidden]{display:none}
+#twin select,#twin button,#ttLayers label{float:none;font:inherit;font-size:14px;color:#dcebe1;background:#203b30;border:1px solid #476956;border-radius:8px;padding:7px 10px;max-width:100%}
+#twin button:hover,#ttLayers label:hover{background:#315542}
+#ttLayers label{cursor:pointer;font-size:13px;padding:4px 8px}
+#twin input{accent-color:#a8edb0;vertical-align:middle}
+#ttRows{font-size:13px}
+#ttRows span{border-left:4px solid currentColor;padding:2px 9px}
+#ttTime{flex:1;min-width:90px}
+#ttStats{margin-left:auto;font-variant-numeric:tabular-nums}
+#ttStats,#ttLabel,#ttStatus,#ttWarning,#ttDetail{color:#bddacb;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#ttWarning{margin-top:10px;color:#ffd38b}
+#twin .ttgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,28%);gap:14px;margin-top:12px}
+#twin aside{padding:14px;background:#102119;border-radius:10px;min-width:0}
+#ttInspect{width:100%;margin:10px 0}
+#ttJson{font-size:12px;color:#c4e7d6;max-height:340px;white-space:pre-wrap}
+#ttDetail{white-space:pre-line;color:#eff2e6}
+#ttEncoders{padding:9px 12px;margin-bottom:8px;background:#102119;border-radius:10px;font:13px/1.6 monospace}
+#ttLeft{color:#70ddff}
+#ttRight{color:#ffae77}
+#ttCanvas{display:block;width:100%;height:clamp(360px,42vw,590px);border-radius:10px;touch-action:none;background:#091a15;cursor:grab}
+#ttCanvas:active{cursor:grabbing}
+#ttStatus{margin-top:6px}
+@media(max-width:850px){#twin .ttgrid{grid-template-columns:1fr}#ttJson{max-height:180px}#ttStats{margin-left:0}}
+</style>
 <style>
 #livePanel{max-width:1280px;margin:0 auto 18px}
 #livePanel h2{font-size:22px;margin:0}
@@ -38,6 +139,336 @@ img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;over
 #wallTools label{display:flex;align-items:center;gap:8px}
 #drawReadout{color:#ffcc86;font-weight:600}
 </style>
+<style>
+#webMotion [hidden]{display:none!important}
+#webMotion{border:1px solid #416251;border-radius:16px;background:#16271f;padding:18px 18px 84px;margin:0 0 18px}
+header{padding:12px 18px}header h1{font-size:24px;margin:2px 0 4px}
+#webMotion button{float:none;font:inherit;border-radius:9px;padding:10px 14px;border:1px solid #5f8473;background:#25423a;color:#effff6}
+#webMotion button:hover:not(:disabled){background:#2f5449}
+#webMotion button:focus-visible,#webMotion input:focus-visible,#webMotion summary:focus-visible{outline:3px solid #ffd277;outline-offset:2px}
+#webMotion button:disabled{opacity:.42;cursor:not-allowed}
+#webMotion button.go{background:#b7efb9;border-color:#b7efb9;color:#0f2a1d;font-weight:700}
+#webMotion button.go:hover:not(:disabled){background:#d0f8d1}
+#webMotion button.big{font-size:20px;padding:16px 22px;width:100%}
+#flowNext #nextBox button,#nextHome #nextBox button{float:none;margin:0;font:inherit;border-radius:9px;padding:10px 14px;border:1px solid #5f8473;background:#25423a;color:#effff6}
+#flowNext #nextBox button:hover:not(:disabled),#nextHome #nextBox button:hover:not(:disabled){background:#2f5449}
+#flowNext #nextBox button.go,#nextHome #nextBox button.go{background:#b7efb9;border-color:#b7efb9;color:#0f2a1d;font-weight:700}
+#flowNext #nextBox button.go:hover:not(:disabled),#nextHome #nextBox button.go:hover:not(:disabled){background:#d0f8d1}
+#flowNext #nextBox button.big,#nextHome #nextBox button.big{font-size:20px;padding:16px 22px;width:100%}
+#flowNext #nextBox button:disabled,#nextHome #nextBox button:disabled{opacity:.42;cursor:not-allowed}
+#nextBox button:focus-visible,#nextBox input:focus-visible,#nextBox select:focus-visible{outline:3px solid #ffd277;outline-offset:2px}
+#nextBox .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}#nextBox .tools:empty{display:none}
+#nextBox label{display:block;margin:6px 0}#nextBox label.need{outline:3px solid #ffd277;outline-offset:3px;border-radius:6px;color:#ffd277}
+#nextText{display:block;font-size:19px}#nextWhy{margin:6px 0;color:#cfdfd6}#nextBox[data-kind=answer],#nextBox[data-kind=go],#nextBox[data-kind=key]{border-color:#ffd277}
+#flowNext #nextBox{background:#12241c;border-color:#43ff89}
+#webMotion .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}
+#webMotion pre{white-space:pre-wrap;margin:6px 0;color:#cfdfd6;font:14px/1.5 system-ui}
+#webMotion h3{margin:0 0 8px;font-size:17px}
+#webMotion small{color:#a9c2b5}
+#webMotion summary{cursor:pointer;padding:6px 0}
+.mhead{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mhead h2{margin:0;font-size:22px}
+.seg{display:inline-flex;border:1px solid #5f8473;border-radius:10px;overflow:hidden}
+.seg label{padding:9px 16px;cursor:pointer}.seg label:has(input:checked){background:#b7efb9;color:#0f2a1d;font-weight:700}
+.seg input{position:absolute;opacity:0;pointer-events:none}.seg label:has(input:focus-visible){outline:3px solid #ffd277;outline-offset:-3px}
+.seg label:has(input:disabled){opacity:.5;cursor:not-allowed}
+.mcard{border:1px solid #35513f;border-radius:12px;background:#1b3026;padding:14px;margin:14px 0}
+#readyBox[data-state=ok]{border-color:#7fd08a}#readyBox[data-state=wait]{border-color:#c9a24a}#readyBox[data-state=bad]{border-color:#e07a6c}
+#readyTitle{font-size:19px;font-weight:700}
+.mbar{height:8px;border-radius:4px;background:#0d1a14;overflow:hidden;margin:10px 0}
+.mbar i{display:block;height:100%;width:0;background:#b7efb9;transition:width .4s linear}
+#readyBox[data-state=wait] .mbar i{background:#ffd277}
+#readyChecks{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:#cfdfd6}
+#readyChecks .ok::before{content:"✓ ";color:#8fe39a}#readyChecks .wait::before{content:"… ";color:#ffd277}
+#readyChecks .bad::before{content:"✕ ";color:#ff9c8f}#readyChecks .todo::before{content:"→ ";color:#ffd277}
+#runSteps:empty{display:none}#runSteps:empty+details{grid-column:1/-1;max-width:720px}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid #416251;margin:16px 0 0}
+#webMotion .mtabs button{border:0;border-radius:9px 9px 0 0;background:none;color:#cfdfd6}
+#webMotion .mtabs button[aria-selected=true]{background:#b7efb9;color:#0f2a1d;font-weight:700}
+.mtab{padding-top:14px}.mtab[hidden]{display:none}
+.ptable{border-collapse:collapse;font-size:13px}.ptable td,.ptable th{border-bottom:1px solid #35513f;padding:4px 8px;text-align:left;vertical-align:top}
+.msplit{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.msplit{grid-template-columns:minmax(0,1fr)}}
+#webMotion img{aspect-ratio:auto;border-radius:8px}
+#motionMap{aspect-ratio:16/9!important;cursor:crosshair}
+#flipMap{aspect-ratio:16/9!important;cursor:crosshair}
+#motionSlots button{padding:7px 11px}#webMotion #motionSlots button[aria-pressed=true]{background:#b7efb9;color:#0f2a1d;font-weight:700}
+.msteps{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
+.msteps li{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:8px;color:#a9c2b5}
+.msteps li span:last-child{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.msteps li[data-state=now]{background:#2b4a3b;color:#fff;font-weight:700}.msteps li[data-state=done]{color:#8fe39a}
+#runLeft{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+#runBox[data-ask=true]{border-color:#ffd277;box-shadow:0 0 0 2px #ffd27755}
+#askBox .mcard{border-color:#ffd277;box-shadow:0 0 0 2px #ffd27755;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:800px){#askBox .mcard{grid-template-columns:minmax(0,1fr)}}
+#askBox img{width:100%;aspect-ratio:4/3!important;object-fit:contain;background:#0d1a14}#askBox p{margin:6px 0}
+#webMotion #motionPrompt{font-size:17px;color:#ffe3a3}
+#huSteps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#huSteps li{border:1px solid #35513f;border-radius:10px;padding:10px 12px;color:#a9c2b5}
+#huSteps li[data-state=now]{border-color:#ffd277;background:#2b3d2c;color:#eff2e6}#huSteps li[data-state=done]{color:#8fe39a}
+#huSteps strong{display:block}#huSteps button{margin-top:8px}
+.mspin{display:inline-block;width:15px;height:15px;border:3px solid #ffd27744;border-top-color:#ffd277;border-radius:50%;animation:mspin 1s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes mspin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.mspin{animation-duration:4s}.mbar i{transition:none}}
+#handBox h3{margin:0}
+.mtiles{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.mt{background:#f4f3df;color:#0b3829;border-radius:7px;padding:7px 10px;font-weight:700;font-size:19px;text-align:center;min-width:46px;line-height:1.2}
+.mt small{display:block;font-weight:500;font-size:12px}#webMotion .mt small{color:#41594c}
+.mt.miss{background:none;border:2px dashed #ffd277;color:#ffd277}
+#handBox .mt img{display:block;width:auto;height:46px;aspect-ratio:auto;margin:0 auto 3px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px #0004}
+.mt .mtn{display:block;font-size:14px}#handBox .mt.miss img{opacity:.6}#handBox #handGroups .mt img{height:38px}#handGroups .mt .mtn{font-size:12px}
+#handBox[data-state=waiting]{border-color:#ffd277}#handBox[data-state=win]{border-color:#8fe39a;background:#24502f}
+#handGroups{display:flex;flex-wrap:wrap;gap:10px 22px}#handGroups>div{font-size:14px;color:#a9c2b5}#handGroups .mtiles{margin:4px 0;gap:3px}#handGroups .mt{font-size:15px;padding:5px 7px;min-width:34px}
+#countBox{position:fixed;inset:0;z-index:999;background:#07100ccc;display:grid;place-items:center}#countBox[hidden]{display:none}
+#countBox>div{background:#1b3026;border:2px solid #ffd277;border-radius:18px;padding:28px 34px;max-width:520px;text-align:center}
+#countNumber{font-size:84px;font-weight:800;line-height:1.1;color:#ffd277}
+#motionStop{position:fixed;right:24px;bottom:24px;z-index:1000}
+/* Toasts: the result of every press and run. Under the countdown (999) and the calls (998), away from STOP ARM */
+#toasts{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:996;width:min(600px,calc(100vw - 32px));display:grid;gap:10px;pointer-events:none}
+.toast{pointer-events:auto;display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:start;padding:14px 16px;border-radius:14px;border:3px solid #9ce0ff;background:#12262e;color:#fff;box-shadow:0 10px 40px #000b;font-size:16px;line-height:1.4;animation:toastIn .25s ease-out}
+.toast>i{font:800 30px/1.1 system-ui;color:#9ce0ff;min-width:30px;text-align:center;grid-row:span 3}
+.toast>strong{font-size:20px;line-height:1.3;overflow-wrap:anywhere}.toast>p{grid-column:2/4;margin:0;color:#e8f2ec;overflow-wrap:anywhere}.toast>p:empty{display:none}
+.toast button{float:none;margin:0;font-weight:700}.toast>.close{background:none;color:#fff;border:1px solid #ffffff66;padding:4px 12px;font-size:14px}.toast>.do{grid-column:2;justify-self:start;margin-top:8px;background:#fff;color:#101b17}
+.toast.ok{border-color:#43ff89;background:#123a22}.toast.ok>i{color:#43ff89}.toast.warn{border-color:#ffcf33;background:#3a2f10}.toast.warn>i{color:#ffcf33}.toast.error{border-color:#ff5d5d;background:#431515}.toast.error>i{color:#ff8a8a}
+@keyframes toastIn{from{transform:translateY(-16px);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+#webMotion #motionStop{background:#c62828;border:0;color:#fff;font-weight:700;font-size:24px;padding:16px 30px;border-radius:12px;box-shadow:0 0 0 4px #fff}
+.mdef{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+</style>
+<div id="couldPop" hidden role="status"></div>
+<div id="callPop" hidden role="alert"><b id="callWord"></b><span id="callWho"></span></div>
+<section id="flow" hidden aria-label="Follow the game">
+<b>FOLLOW THE GAME</b>
+<h2 id="flowText" role="status"></h2>
+<p id="flowHint" class="warn"></p>
+<div id="flowAsk"></div>
+<form id="flowType" hidden><label>Cell <input id="flowSlot" size="5" placeholder="DR09" autocomplete="off"></label>
+<label>Tile <input id="flowTile" size="4" placeholder="5p" autocomplete="off"></label> <button id="flowAdd">Add this tile</button></form>
+<div id="flowTask"></div>
+<div id="flowNext"></div>
+<div id="flowThink" hidden><h3>HuBot's thinking <small id="flowThinkWhen"></small></h3><p id="flowThinkTitle"></p><ul id="flowThinkList"></ul><p id="flowThinkWhy"></p></div>
+<p class="small"><label><input type="checkbox" id="flowPop" checked> Popups for calls and for HuBot's moves</label>
+<label><input type="checkbox" id="flowSound" checked> Sound and voice</label> <label><input type="checkbox" id="flowMusic" checked> Lift music during Hu</label>
+<button id="flowSoundTest" type="button">Test</button> <button id="flowHuTest" type="button">Test Hu sounds</button></p>
+<h3>Recorded</h3><ol id="flowSaved"></ol>
+<details><summary>A tile the camera can not read</summary><p>Give its cell and face, for example DR09 and 5p. 1m to 9m are characters, p dots, s bamboo, 1z to 4z winds, 5z white, 6z green, 7z red.</p>
+<button id="flowTypeOpen" type="button">Type a tile</button></details>
+<details><summary>Stop this hand</summary><p>Puts an unfinished hand aside and waits for a new one. The record is kept.</p><button id="flowAbandon" type="button">Give up this hand</button></details>
+<output id="flowNote"></output>
+</section>
+<div id="webMotion" hidden>
+<div class="mhead"><h2>Pick and move</h2>
+<div class="tools" style="margin:0"><span class="seg" role="radiogroup" aria-label="Arm">
+<label><input type="radio" name="motionArm" value="left" checked>Left arm</label>
+<label><input type="radio" name="motionArm" value="right">Right arm</label></span>
+<button id="goDefaultQuick">Go to default position</button>
+<button id="goDefaultBoth">Both arms to saved position</button>
+<button id="foldBoth">Both arms fold and torque off</button></div></div>
+
+<div id="nextHome"><div class="mcard" id="nextBox"><h3>HuBot's next action</h3>
+<strong id="nextText" role="status">Press the button. The system looks at the table and works out what HuBot does next.</strong>
+<div id="nextWhy"></div>
+<div class="tools" id="nextAnswers"></div>
+<div class="tools"><button id="nextGo" class="go big">Next action</button>
+<button id="nextLook">Only show it, nothing moves</button></div>
+<label id="nextBallsLabel"><input type="checkbox" id="nextBalls" checked> The 4 mm balls are on both left jaw tips</label>
+<label><input type="checkbox" id="nextEach"> One motion per press (untick: one press plays the whole turn)</label></div></div>
+
+<div class="mcard" id="readyBox" data-state="wait">
+<div id="readyTitle" role="status"><span class="mspin"></span>Checking</div>
+<div class="mbar"><i id="readyBar"></i></div>
+<div id="readyChecks"></div></div>
+
+<div id="askBox" aria-live="polite"></div>
+
+<div class="mcard" id="runBox" hidden>
+<div class="mhead"><h3 style="margin:0"><span id="motionArmTitle">LEFT</span> arm · <span id="runTitle">run</span></h3><span id="runLeft"></span></div>
+<div class="mbar"><i id="runBar"></i></div>
+<strong id="motionState">Checking arm motion</strong>
+<pre id="motionPrompt"></pre>
+<div class="tools">
+<button id="motionContinue" class="go" disabled>Continue</button>
+<button id="motionReturn" disabled>Return to start position</button>
+<button id="motionRelease" disabled>Release torque (support the arm)</button></div>
+<div class="tools" id="motionReview" hidden><strong id="motionReviewText">Dry run finished. Was the tile centred between the jaws?</strong>
+<button id="motionCentred" class="go">Yes</button><button id="motionNotCentred">No</button></div>
+<div class="msplit"><ol class="msteps" id="runSteps"></ol>
+<details id="motionWristBox" open><summary>Wrist camera</summary>
+<img id="motionWrist" alt="Live wrist camera with the detection overlay">
+<small>Green: tile found. Magenta: under the jaws. Grey dots: printed layout where the arm model puts it. Cyan: after lining up.</small></details></div></div>
+<output id="motionResult" aria-live="assertive"></output>
+
+<div class="mcard" id="handBox"><h3 id="handTitle" role="status"><span class="mspin"></span>Reading the hand</h3>
+<div class="mtiles" id="handNeeds"></div><div id="handDiscard"></div>
+<details id="handMore" open><summary>Our hand in groups</summary><div id="handGroups"></div></details>
+<small id="handNote"></small></div>
+
+<div class="mtabs" role="tablist" id="motionTabs">
+<button role="tab" aria-selected="false" data-tab="turn">Full turn</button>
+<button role="tab" aria-selected="true" data-tab="pick">Pick a tile</button>
+<button role="tab" aria-selected="false" data-tab="flip">Flip a tile</button>
+<button role="tab" aria-selected="false" data-tab="take">Take a tile</button>
+<button role="tab" aria-selected="false" data-tab="hu">Hu reveal</button>
+<button role="tab" aria-selected="false" data-tab="default">Default position</button>
+<button role="tab" aria-selected="false" data-tab="details">Camera evidence</button>
+<button role="tab" aria-selected="false" data-tab="profiles">Motion profiles</button></div>
+
+<div class="mtab" data-panel="turn" hidden><div class="msplit">
+<div><h3>Play HuBot's whole turn</h3>
+<div class="tools"><label>Tile <select id="turnSlot"></select></label>
+<label><select id="turnLayer" aria-label="Which tile of the stack"><option value="upper">top</option><option value="lower">bottom</option></select></label>
+<label><select id="turnFrom" aria-label="Where the turn starts"><option value="wall">take it from the wall</option><option value="spot">it already lies on the spot</option></select></label></div>
+<label><input type="checkbox" id="turnBalls" checked> The 4 mm balls are on both left jaw tips</label>
+<label><input type="checkbox" id="turnAsk"> Ask before each motion</label>
+<div class="tools"><button id="turnCheck">Check only, nothing moves</button>
+<button id="turnGo" class="go big" disabled>Play the turn</button></div>
+<div id="turnState" role="status"></div>
+<div class="tools"><span id="turnRiver"></span><button id="turnRiverClear">New hand: the river is empty</button></div></div>
+<div><div id="turnQuestion" hidden aria-live="assertive"><strong id="turnQuestionText"></strong>
+<div class="tools" id="turnAnswers"></div></div>
+<h3 id="turnTitle">The turn</h3>
+<ol class="msteps" id="turnSteps"></ol>
+<small id="turnNote">Draw, flip, read, choose, discard, check. The camera must see the discard on its cell, or the turn does not count as done. A discard from the hand is still yours to move by hand, onto DH01. Then the left arm moves the discard on from DH01 to the next river cell, asking at every step. The game record is not written yet. STOP ends the turn.</small></div></div></div>
+
+<div class="mtab" data-panel="take" hidden><div class="msplit">
+<div><h3>1. Push one hand tile over (left arm)</h3>
+<div class="tools"><label>Slot <select id="takeSlot"></select></label>
+<button id="takePushDry">Dry run the push</button>
+<button id="takePush" class="go big" disabled>Push it over</button></div>
+<div id="takeState" role="status"></div>
+<h3>2. Mark where it fell</h3>
+<div class="tools"><button id="takeShow">Show the spot</button></div>
+<canvas id="takeCanvas" hidden style="max-width:100%;cursor:crosshair" aria-label="Overhead picture behind the slot. Click the middle of each short end of the face"></canvas>
+<div id="takeMarkText" role="status"></div></div>
+<div><h3>3. Pick it up flat</h3>
+<div class="tools"><label>To cell <select id="takeCell"></select></label>
+<button id="takePickDry" disabled>Dry run the pick</button>
+<button id="takePick" class="go big" disabled>Pick it up</button></div>
+<div id="takeQuestion" hidden><strong id="takeQuestionText"></strong>
+<div class="tools"><button id="takeYes" class="go">Yes</button><button id="takeNo">No</button></div></div>
+<div class="tools"><button id="takeReset">Hand is full again</button></div>
+<small>The 4 mm balls must be on both left jaw tips. Both arms may be held at the default position. The run takes the left arm from there and gives it back. The chosen cell and the cells beside it must be empty. The real arm has not run the flat pick yet, so watch it closely. Continue, release and STOP are in the red Arm motion panel.</small></div></div></div>
+
+<div class="mtab" data-panel="flip" hidden><div class="msplit">
+<div><h3>1. Click a loose face down tile</h3>
+<img id="flipMap" alt="Overhead picture. Click the tile to flip">
+<div class="tools"><button id="flipAgain">New picture</button></div>
+<small>Left arm only. It pinches the end near HuBot, lifts it so the tile swings upright, and sets it down with its face toward HuBot.</small></div>
+<div><h3>2. Check and flip</h3>
+<div id="flipState" role="status">No tile selected.</div>
+<div class="tools" id="flipWall" hidden><button id="flipWallPick" class="go">Pick it to a free place first</button></div>
+<img id="flipPicture" hidden alt="Where the tile will be flipped and which way its face will look">
+<ol class="msteps" id="flipSteps"></ol>
+<div class="tools"><label><input type="checkbox" id="flipBalls"> The 4 mm balls are on both left jaw tips</label></div>
+<div class="tools"><button id="flipGo" class="go big" disabled>Flip this tile</button>
+<label><input type="checkbox" id="flipPause"> Pause at each step</label></div>
+<small id="flipHint"></small></div></div></div>
+
+<div class="mtab" data-panel="pick"><div class="msplit">
+<div><h3>1. Choose the tile</h3>
+<div class="tools"><span class="seg" role="radiogroup" aria-label="Layer">
+<label><input type="radio" name="motionLayer" value="lower" checked>Single or bottom tile</label>
+<label><input type="radio" name="motionLayer" value="upper">Top of a stack</label></span></div>
+<details id="motionMapBox" open><summary>Click a green tile in the picture, or a slot button</summary>
+<img id="motionMap" alt="Graspable tiles for the chosen arm and layer">
+<small>Green: can be picked now. Yellow: in reach, but no tile at this layer or the top tile comes first. Red: out of reach. Blue dots: spots for a single free tile.</small>
+<div class="tools" id="motionSlots"></div>
+<small id="motionMapInfo">Map loads when the panel opens.</small></details>
+<div class="tools"><button id="motionPick">Select tile by clicking</button><button id="motionPickDrop">Choose a destination</button><button id="motionClearDrop" disabled>Clear destination</button></div></div>
+<div><h3>2. Check the plan and go</h3>
+<pre id="motionTarget">No tile selected.</pre>
+<div id="planState" role="status"></div>
+<div class="tools"><button id="motionGrasp" class="go big" disabled>Pick now</button>
+<button id="motionDry" disabled>Dry run (stops 45 mm above the tile)</button>
+<label title="Asks Continue before every step"><input type="checkbox" id="motionPause"> Pause at each step</label></div>
+<small id="goHint"></small>
+<img id="planPicture" hidden alt="Planned path of the jaws drawn on the overhead picture">
+<img id="planSide" hidden alt="Height of the jaws above the table at each step" style="margin-top:8px">
+<ol class="msteps" id="planSteps"></ol>
+</div></div></div>
+
+<div class="mtab" data-panel="hu" hidden>
+<p><button id="huAir">Air sweep (left arm)</button> <small>Test of the new fast hu: the left arm makes the same movements about 95 mm above the table and touches no tile. The right arm stays at its default position. Afterwards this page says whether the arm followed well enough.</small></p>
+<div class="msplit">
+<div><h3>What will happen</h3><div id="huState" role="status"></div>
+<img id="huPicture" hidden alt="Which arm pushes each standing tile and in which order">
+<small id="huLegend" hidden>Blue: left arm. Amber: right arm. The number is the order. Arrows show which way a tile falls. Red “hand”: turn this tile yourself. Green: already down.</small>
+<p id="huHelper" class="warn"></p></div>
+<div><h3>Steps</h3><ol id="huSteps"></ol></div></div>
+<div id="huBoth" class="mcard" hidden><h3>Hu with both arms</h3>
+<p>Both arms work at the same time, checked by the two arm coordinator. The line below the button shows the plan and how each arm must start. The numbered steps above are for one arm after the other: skip them for this button. Every tile is pushed in one go without asking. <strong>The push is fast and has no contact check.</strong> Only the last part of the lowering beside a tile checks for contact, so keep a hand on STOP and keep the space in front of the hand empty. SPACE or STOP ARM stops both arms.</p>
+<div class="tools"><button id="huBothPush" class="go" disabled>Hu with both arms</button></div>
+<pre id="huBothInfo"></pre>
+<div id="huBothAsk" hidden><p>Both arms dry run finished. Did both arms stay clear of each other and stop above every tile?</p>
+<div class="tools"><button id="huBothYes" class="go">Yes</button><button id="huBothNo">No</button></div></div></div>
+<details id="huBox"><summary>Manual Hu controls for the selected arm</summary>
+<div class="tools"><button id="huPlan">Plan Hu reveal</button><button id="huPark" disabled>Park arm</button><button id="huUnpark" disabled>Turn arm back</button>
+<button id="huDry" disabled>Hu dry run</button><button id="huPush" disabled>Hu push</button></div>
+<pre id="huInfo">No plan yet.</pre></details></div>
+
+<div class="mtab" data-panel="default" hidden>
+<p>The default position is where an arm waits between turns. Put the arm in place by hand with torque off, then save it. Saving only reads the joints and moves nothing.</p>
+<p>"Go to default position" leaves the motors on there, and the next pick starts from it. There is no time limit while this page is open. The arm folds by itself when a motor reaches 50 °C, 2 minutes after the page is closed, or when the website stops. <strong>Without power or USB the arm sinks.</strong></p>
+<p><button id="goDefaultBoth2" class="go">Both arms to saved position</button> <small>One press, no countdown. Both arms move at the same time, checked by the two arm coordinator. If one arm stops, the other stops too and holds where it is. Without the coordinator: the left arm first, then the right arm.</small></p>
+<p><button id="foldBoth2">Both arms fold and torque off</button> <small>One press, no countdown. Both arms fold at the same time, then their torque goes off. They stay folded by themselves. Same checks and stops as above. Without the coordinator: the left arm first, then the right arm.</small></p>
+<div class="mdef" id="defaultCards"></div></div>
+
+<div class="mtab" data-panel="profiles" hidden>
+<p>Speeds and limits of both arms as the motor server reads them from motion.json, with drafts you can save and compare. <strong>Saving or selecting a profile never moves an arm and never changes motion.json.</strong></p>
+<div class="mcard"><h3>Speed sliders</h3>
+<p>Drag a slider, check the estimate, press Save. x1 is today's speed. Save lists the changes and asks you to type yes. The arm uses them from its next run. Faster than before is marked "not tested yet", so watch that first run with the stop key ready.</p>
+<div class="tools"><label>Arm <select id="sldArm"><option value="left">left arm</option><option value="right">right arm</option><option value="both">both arms</option></select></label></div>
+<div id="sldRows"></div>
+<pre id="sldInfo"></pre>
+<div class="tools"><button id="sldSave">Save</button><button id="sldReset">Back to the arm's current speeds</button></div>
+<output id="sldMsg" aria-live="polite"></output></div>
+<div class="mcard"><h3>Speeds</h3>
+<p>Press Edit, change the numbers, press Save. Save shows the changes and asks you to type yes. The arm uses the new values from its next run. Only the motor server's own limits apply. A value above the highest used before is marked "not tested yet": watch the first run and keep the stop key ready. Save works only while both arms are still.</p>
+<div class="tools"><button id="spdEdit">Edit</button><button id="spdSave" hidden>Save</button><button id="spdCancel" hidden>Cancel</button></div>
+<div style="overflow-x:auto"><table id="spdTable" class="ptable"></table></div>
+<output id="spdMsg" aria-live="polite"></output></div>
+<div class="mcard"><h3>Now running</h3><pre id="profLive">Loading…</pre></div>
+<details class="mcard"><summary>Advanced: saved profiles, versions, compare, export, approve and activate</summary>
+<div class="tools"><label>Profile <select id="profSel"></select></label>
+<label>Version <select id="profVer"></select></label>
+<label>Edit <select id="profArm"><option value="left">left arm</option><option value="right">right arm</option><option value="both">both arms (each on its own values)</option></select></label></div>
+<div class="tools"><button id="profNew">New from current files</button><button id="profNewBase">New from original</button>
+<button id="profDup">Duplicate</button><button id="profRen">Rename</button><button id="profSave">Save draft</button>
+<button id="profRestore">Restore original</button><button id="profBack">Rollback</button>
+<button id="profExport">Export</button><label class="button">Import <input type="file" id="profImport" accept=".json,application/json" hidden></label></div>
+<div style="overflow-x:auto"><table id="profTable" class="ptable"></table></div>
+<pre id="profCheck"></pre>
+<div class="tools"><label>Compare <select id="profCmpA"></select></label><label>with <select id="profCmpB"></select></label><button id="profCmp">Compare</button></div>
+<pre id="profDiff"></pre>
+<div class="tools"><label>Your approval for this version and arm <input id="profWords" maxlength="300" size="40" placeholder="for example: yes approve travel 80 on the left arm"></label>
+<button id="profApprove">Approve this version</button><button id="profActivate">Activate on the arm</button></div>
+<p><small id="profActNote"></small></p>
+<pre id="profHist"></pre>
+<output id="profMsg" aria-live="polite"></output></details>
+<div class="mcard"><h3>Speed benchmark from the run logs</h3>
+<div class="tools"><button id="benchRefresh">Read new runs</button></div>
+<small id="benchNote"></small>
+<div style="overflow-x:auto"><table id="benchGroups" class="ptable"></table></div>
+<details><summary>Latest runs</summary><div style="overflow-x:auto"><table id="benchRuns" class="ptable"></table></div></details></div></div>
+
+<div class="mtab" data-panel="details" hidden>
+<pre id="motionInfo"></pre>
+<details id="perceptionBox" open><summary><strong>Overhead perception</strong> (D435i depth, MoGe-2, SAM 3 outlines)</summary>
+<p>Dark is the table, green is one tile (14 mm), yellow is two tiles (28 mm), black is no reading. Planning uses the fused depth and checks it against the D435i. SAM 3 separates the tiles and checks slot and layer wherever no arm or cloth covers the slot. If two sources disagree, the tile is not picked.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px">
+<figure style="margin:0"><img id="percD435" hidden alt="D435i height map"><figcaption>D435i</figcaption></figure>
+<figure style="margin:0"><img id="percMoge" hidden alt="MoGe-2 height map"><figcaption>MoGe-2 (scaled on the paper)</figcaption></figure>
+<figure style="margin:0"><img id="percFused" hidden alt="Fused height map"><figcaption>Fused</figcaption></figure></div>
+<img id="percSam" hidden alt="SAM 3 tile outlines on the RGB image" style="margin-top:8px">
+<small id="percInfo">Waiting for the GPU job.</small>
+<pre id="percSlots"></pre></details></div>
+
+<small>STOP or the space bar freezes the arm. The power switch is the only hardware stop. If this page stops answering for 2 s (at most 4 s while the computer is freezing), the arm stops and holds.</small>
+<button id="motionStop">STOP ARM</button>
+<div id="toasts"></div>
+<div id="countBox" hidden role="alertdialog" aria-labelledby="countText"><div>
+<div id="countText" style="font-size:20px;font-weight:700"></div><div id="countNumber">3</div>
+<p id="countNote">Hands clear, one hand near the power switch.</p>
+<button id="countCancel" class="big">Cancel (space bar)</button></div></div>
+</div>
 <article id="livePanel" hidden>
 <h2>HuBot’s hand and draw position</h2>
 <p id="liveStatus" role="status"></p>
@@ -55,7 +486,7 @@ img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;over
 <p id="drawReadout"></p>
 <p id="drawNote">Manual guide only. Start at W01 for regular draws or W40 for replacements. Update for each player’s draws. No motor commands or turn changes.</p>
 </article>
-<article id="surfaceCheck" hidden style="max-width:1000px;margin:16px auto">
+<article id="surfaceCheck" hidden style="margin:16px 0"><details><summary style="cursor:pointer">Older tools: depth check of one click, trajectory preview, supervisor</summary>
 <h2>Select a tile · automatic face detection</h2>
 <p>Click inside a green top face. Avoid the seam between tiles. The white cross marks your click. Blue outlines the selected tile and marks its calculated center. Keep the stack still during the depth check.</p>
 <label>Expected surface for RGB clicks <select id="surfaceLayer"><option value="upper">Upper (28 mm)</option><option value="lower">Single or lower (14 mm)</option></select></label>
@@ -104,7 +535,7 @@ img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;over
 <p>Blue outlines the target. Red estimates a neighboring tile at the sampled height. White shows 8 × 2 mm model tips. Gold shows the modeled sweep over a 6 mm approach gap per side. Red sweeps contain depth points at finger height. Zero samples means unknown. A touching stack leaves 0 mm for the 8 mm opening envelope on that side. Actual clearance and full finger paths remain unverified.</p>
 </div>
 <img id="surfaceStill" hidden alt="RGB snapshot with depth sample location">
-</article>
+</details></article>
 <main></main>
 <section aria-label="Session evidence">
 <article><b id="mode">CHECKING SOURCE</b>
@@ -125,17 +556,34 @@ img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;over
 <h3>Observed hand</h3><div id="visibleHand"></div>
 <h3>HuBot flowers</h3><div id="flowers"></div><p id="replacement"></p>
 <h3>Wall and draw guidance</h3><pre id="observedWall"></pre>
-<h3>Observed discards by position</h3><output id="publicOwners"></output><output id="paperChecks"></output>
+<h3>Observed discards by position</h3><p id="discardMode" role="status"></p><output id="publicOwners"></output><output id="paperChecks"></output>
 <h3>Unclaimed discards</h3><div id="rivers"></div>
 <div id="setup"><label>First draw <select id="dealer"><option value="3">Left</option><option value="0">HuBot</option><option value="1">Right</option><option value="2">Far</option></select></label>
 <label>Drawable before first draw <input id="remaining" type="number" min="1" max="64" value="64"></label></div>
-<div id="other" hidden>Check that a meld was actually exposed. A hidden tile alone is insufficient.
+<div id="claimReview" hidden><h3 id="claimTitle"></h3><div id="claimSeats"></div>
+<p>Record each declared response. Check any winning hand in person. Hu takes priority, then Pong or Kong, then Chi. The closest winning seat takes Hu.</p></div>
+<div id="other" hidden>For an opponent claim select the winner. Check the exposed tiles before confirming a meld.
 <select id="claimant"><option value="1">Right</option><option value="2">Far</option><option value="3">Left</option></select>
 <input id="tiles" placeholder="All exposed faces, e.g. 2m 3m 4m"></div>
 <p id="warning">Confirm only after checking the image, turn, exposed tiles and any competing claims. These buttons log game events only.</p>
 <div id="confirm"></div><output id="notice"></output>
 </div></div></article>
 <style>
+#flow{border:2px solid #74968b;border-radius:12px;padding:14px 18px;margin:10px 0 18px;background:#0d1e18}#flow h2{margin:8px 0}#flow h3{font-size:15px;color:#a8cebc;margin:12px 0 4px}#flow p:empty{margin:0}
+#flow button{float:none;margin:6px 6px 0 0}#flow input,#flow select{border:1px solid #74968b;border-radius:6px;padding:6px;background:#102018;color:white;font:inherit}
+#flow[data-need="person"]{border-color:#ffcf33}#flow[data-need="check"]{border-color:#ff8f70}
+#flowText{font-size:24px}#flow button.main{background:#ffcf33;color:#10231b;font-weight:700;font-size:18px;padding:12px 18px}
+#callPop{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:998;pointer-events:none;text-align:center;background:#10231bf2;border:4px solid #ffcf33;border-radius:22px;padding:22px 48px;box-shadow:0 10px 50px #000a;animation:callIn .35s ease-out}
+#couldPop{position:fixed;right:24px;top:160px;z-index:997;pointer-events:none;max-width:min(460px,90vw);background:#14261ef2;border:2px solid #8aa39a;border-radius:12px;padding:12px 18px;color:#dbe9e2;font-size:17px;line-height:1.4;box-shadow:0 6px 24px #0008;animation:couldIn .3s ease-out}
+#couldPop[hidden]{display:none}#couldPop b{display:block;font-size:20px;color:#fff}@keyframes couldIn{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+#callPop[hidden]{display:none}#callPop.task{border-color:#9ce0ff;max-width:min(900px,92vw)}#callPop.task #callWord{font-size:56px;color:#9ce0ff}#callPop.task #callWho{font-size:30px;line-height:1.35}#callPop.hubot{border-color:#43ff89}#callPop.hu{border-color:#ff5d5d;background:#2a1010f2}
+#callWord{display:block;font-size:110px;font-weight:900;line-height:1;color:#ffcf33;letter-spacing:4px}#callPop.hubot #callWord{color:#43ff89}#callPop.hu #callWord{color:#ff8a8a}
+#callWho{display:block;margin-top:10px;font-size:26px;color:#eaf6ef}
+@keyframes callIn{from{transform:translateX(-50%) scale(.4);opacity:0}70%{transform:translateX(-50%) scale(1.08)}to{transform:translateX(-50%) scale(1);opacity:1}}
+#flowThink{margin:10px 0;padding:10px 14px;border:1px solid #3d6b57;border-radius:10px;background:#12241c}#flowThink h3{margin:0 0 4px}#flowThink small{font-weight:400;color:#8fb3a3}#flowThinkTitle{margin:2px 0;font-size:18px;font-weight:700}#flowThinkList{margin:4px 0;padding-left:22px;font-size:16px;line-height:1.6}#flowThinkList li.chosen{color:#43ff89;font-weight:700}#flowThinkList li.chosen::marker{content:"✓ "}#flowThinkWhy{margin:4px 0;color:#cfe3da}
+#flowSaved{margin:4px 0;padding-left:20px;font-size:14px;line-height:1.7}#flowTask{margin:8px 0;color:#bfe6d4}
+#flow .seat{display:block;margin:4px 0}#flow .seat span{display:inline-block;min-width:64px;margin-right:8px}
+#advisor.following #claimReview,#advisor.following #other,#advisor.following #setup,#advisor.following #confirm,#advisor.following #warning,#advisor.following #blocked{display:none}
 #advisor h2{margin:10px 0}#advisor h3{font-size:15px;color:#a8cebc;margin:14px 0 6px}
 .reviewgrid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
 @media(max-width:920px){.reviewgrid{grid-template-columns:1fr}}
@@ -157,9 +605,46 @@ img[hidden]{display:none}output{display:block;margin-top:10px;color:#b7efb9;over
 </section>
 <style>section{margin-top:18px;display:grid;gap:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;line-height:1.5}#still{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:10px}#still img{cursor:crosshair}#det img{max-width:1100px}#boxes{display:flex;flex-wrap:wrap;gap:8px}#boxes span{padding:8px;border:1px solid #416251;border-radius:6px}#lock{color:#ffd277;margin-top:10px}#hand{color:#b7efb9;font-weight:bold}</style>
 <script>
+// Page tabs (2026-12-19). Moves blocks into the Game tab's two columns, keeping every element and its handlers.
+(()=>{
+ const byId=id=>document.getElementById(id)
+ byId("playLeft").append(byId("flow"),byId("webMotion"))
+ byId("playRight").append(byId("twin"),document.querySelector("main"))
+ const tabs=[...document.querySelectorAll("#pageTabs [data-view]")]
+ const set=v=>{
+  document.body.dataset.view=v
+  for(const t of tabs)t.setAttribute("aria-selected",String(t.dataset.view===v))
+  try{localStorage.setItem("hubot_view",v)}catch(e){}
+ }
+ for(const t of tabs)t.onclick=()=>set(t.dataset.view)
+ set(document.body.dataset.view==="more"?"more":"play")
+ // Something on the other tab asks to be seen (a toast's button, a pick that scrolls to its picture, a link): go there
+ const away={play:'#webMotion>.mhead,#readyBox,#motionTabs,#webMotion .mtab,#livePanel,#surfaceCheck,section[aria-label="Session evidence"],main>article:nth-child(2)',
+             more:"#flow,#twin"}
+ const reveal=el=>{const v=document.body.dataset.view;if(el?.closest?.(away[v]))set(v==="play"?"more":"play")}
+ const scroll=Element.prototype.scrollIntoView
+ Element.prototype.scrollIntoView=function(...a){reveal(this);return scroll.apply(this,a)}
+ document.addEventListener("click",e=>{const a=e.target.closest?.('a[href^="#"]');if(a)try{reveal(document.querySelector(a.getAttribute("href")))}catch(x){}},true)
+ // The table twin opens by itself once it has its data (live it used to start closed); closing it stays closed
+ const twin=byId("twin");let opened=false
+ new MutationObserver(()=>{if(!twin.hidden&&!opened){opened=true;if(!twin.open)twin.open=true}}).observe(twin,{attributes:true,attributeFilter:["hidden"]})
+})()
+</script>
+<script src="twin.js"></script>
+<script>
 const feeds={rgb:'D435i · RGB',depth:'D435i · Native depth',left:'Left wrist',right:'Right wrist'}
 let paused=false,review=false
 const button=document.querySelector('button')
+// 2026-12-17: a data: URL per frame filled the open developer tools by 12 MB every second, until the computer froze and stopped a real hu
+function setJpeg(img,b64){
+ const raw=atob(b64),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i)
+ if(img.blobUrl)URL.revokeObjectURL(img.blobUrl)
+ const url=img.blobUrl=URL.createObjectURL(new Blob([u],{type:"image/jpeg"}))
+ const done=()=>{URL.revokeObjectURL(url);if(img.blobUrl===url)img.blobUrl=null}
+ img.addEventListener("load",done,{once:true});img.addEventListener("error",done,{once:true});img.src=url
+}
+document.addEventListener("load",e=>{if(e.target.tagName==="IMG")e.target.classList.add("loaded")},true)
+document.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.classList.remove("loaded")},true)
 button.onclick=()=>{paused=!paused;clearSurface();button.textContent=paused?'Resume previews':'Pause previews'}
 for(const [key,title] of Object.entries(feeds)){
  const card=document.createElement('article')
@@ -174,6 +659,7 @@ for(const [key,title] of Object.entries(feeds)){
    const b=image.getBoundingClientRect()
    const pixel=[Math.floor((e.clientX-b.left)*1280/b.width),Math.floor((e.clientY-b.top)*720/b.height)]
    image.style.cursor="default"
+   if(motionPicking){motionClick(pixel);return}
    if(selectingDrop&&selectedPin){dropPixel=pixel;invalidatePlan();if(byId("autoPlan").checked)byId("planGrasp").click()}
    else checkSurface(pixel,byId("surfaceLayer").value)
    byId("surfaceCheck").scrollIntoView({block:"start"})
@@ -188,7 +674,7 @@ for(const [key,title] of Object.entries(feeds)){
    const id=data.device?.configured||data.device?.node||key
    if(data.error)throw Error(id+' · '+data.error)
    if(!paused){
-    image.src='data:image/jpeg;base64,'+data.jpeg
+    setJpeg(image,data.jpeg)
     image.hidden=false
     status.className=''
     status.textContent=[id,data.device?.model,data.detail,'Host arrival '+data.arrival_ns+' ns','Frame age at read '+data.age_ms+' ms'].filter(Boolean).join(' · ')
@@ -199,6 +685,49 @@ for(const [key,title] of Object.entries(feeds)){
  refresh()
 }
 const show=(id,x)=>document.getElementById(id).textContent=typeof x==='string'?x:JSON.stringify(x,null,2)
+// Tile pictures (2026-12-19, operator: "use our original picture so that it is more understandable for me"). Every tile
+// name gets our scanned picture (served small by play_table.py at tiles/<face>.jpg) in front of it.
+const TILE_RE=/\b([1-9][mps]|[1-7]z|[1-8]f)\b/g
+function tilePic(face,cls="tp"){const i=new Image();i.src="tiles/"+face+".jpg";i.alt=face;i.title=face;if(cls)i.className=cls;i.onerror=()=>i.remove();return i}
+function picText(el,text){
+ text=String(text??"");if(el.dataset.pic===text)return;el.dataset.pic=text;el.replaceChildren()
+ let last=0
+ for(const m of text.matchAll(TILE_RE)){el.append(text.slice(last,m.index),tilePic(m[1]),m[1]);last=m.index+m[1].length}
+ el.append(text.slice(last))
+}
+const showPic=(id,text)=>picText(document.getElementById(id),text)
+function tileCard(face,top){
+ const c=document.createElement("span");c.className="tcard"+(face?"":" miss")
+ if(top)c.append(top)
+ c.append(face?tilePic(face,""):"",face||"empty");return c
+}
+// Our picture of each tile YOLO found, drawn just above its box on the detection image (boxes are in 1280 x 720 pixels)
+function detPics(img,d){
+ const host=document.getElementById("det");if(!host||!img)return
+ let layer=document.getElementById("detPics")
+ if(!layer){layer=document.createElement("div");layer.id="detPics";host.style.position="relative";host.append(layer)
+  const t=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.id="detPicsOn"
+  c.checked=localStorage.getItem("hubot_detPics")!=="off";c.onchange=()=>{localStorage.setItem("hubot_detPics",c.checked?"on":"off");layer.dataset.key="";detPics(img,d)}
+  t.append(c," Our tile pictures on the YOLO image");img.before(t)}
+ const draw=()=>{
+  const k=img.clientWidth/1280;if(!k||img.hidden||!document.getElementById("detPicsOn")?.checked){layer.replaceChildren();layer.dataset.key="";return}
+  Object.assign(layer.style,{left:img.offsetLeft+"px",top:img.offsetTop+"px",width:img.clientWidth+"px",height:img.clientHeight+"px"})
+  if(layer.dataset.key===d.bundle+"|"+img.clientWidth)return
+  layer.dataset.key=d.bundle+"|"+img.clientWidth
+  layer.replaceChildren(...d.boxes.map(b=>{const [x1,y1,x2]=b.box,w=Math.max(12,(x2-x1)*k),p=tilePic(b.tile,"")
+   Object.assign(p.style,{left:x1*k+"px",top:Math.max(0,y1*k-w*1.4-2)+"px",width:w+"px",height:w*1.375+"px"});return p}))
+ }
+ if(img.complete)draw();else img.addEventListener("load",draw,{once:true})
+}
+// The face question: the camera's guesses as big pictures, then every face as a picture, by suit
+function facePicker(pick,guesses=[]){
+ const box=document.createElement("div");box.className="facepick"
+ const btn=f=>{const b=document.createElement("button");b.type="button";b.append(tilePic(f,""),f);b.onclick=()=>pick(f);return b}
+ if(guesses.length){const g=document.createElement("div");g.className="row guess";g.append("The camera's guess: ",...guesses.map(f=>{const b=btn(f);b.className="go";return b}));box.append(g)}
+ for(const [suit,n] of [["m",9],["p",9],["s",9],["z",7],["f",8]]){
+  const r=document.createElement("div");r.className="row";for(let i=1;i<=n;i++)r.append(btn(i+suit));box.append(r)}
+ return box
+}
 
 const byId=id=>document.getElementById(id), seats=['HuBot','Right','Far','Left']
 let picture=null,shown=null,posting=false,expiry,scanned=[]
@@ -249,25 +778,323 @@ function paint(){
  if(a.target)outline(a.target,'#43ff89',10,a.target.slot+' '+a.target.tile,4)
 }
 byId("marks").onchange=paint
+// Automatic game following (--auto-turns). The camera records what lies on the table, people answer what was said.
+let flowSeen="",flowSince=0,flowNow=null,flowKey="",flowTyping=false
+const claimWord={PON:"Pong",KONG:"Kong",CHI:"Chi",HU:"Hu"}
+// Popups and voice for the table. A call (Chi, Pong, Kong, Hu) shows big: HuBot's as soon as the engine decides it,
+// a person's when it is recorded. Each of HuBot's tasks shows once, with where to take the tile and where to put it,
+// so a helper can make HuBot's move by hand when the arm can not. Nothing here moves an arm.
+const callWord={CHI:"Chi",PON:"Pong",PONG:"Pong",KONG:"Kong",HU:"Hu"},callDone=new Set(),callQueue=[]
+let callPrimed=false,callAudio=null,callTimer=0
+const popOn=()=>byId("flowPop").checked,voiceOn=()=>byId("flowSound").checked,musicOn=()=>voiceOn()&&byId("flowMusic").checked
+for(const id of ["flowPop","flowSound","flowMusic"]){const b=byId(id);b.checked=localStorage.getItem("hubot_"+id)!=="off";b.onchange=()=>localStorage.setItem("hubot_"+id,b.checked?"on":"off")}
+// Browsers allow sound only after a click on the page, so the audio starts with the first click
+document.addEventListener("pointerdown",()=>{try{callAudio??=new AudioContext();callAudio.resume()}catch{}},{capture:true})
+// Sounds in assets/audio, all set to the same loudness scale: recorded call voices (scripts/clean_call_audio.py)
+// and synthesized effects and lift music (scripts/make_sound_effects.py). Decoded when the page opens (an offline
+// context needs no click). A call voice that is missing or not ready yet gets the chime and speech instead.
+const sounds={}
+try{const dec=new OfflineAudioContext(1,1,48000)
+ for(const [key,f] of Object.entries({CHI:"chi.mp3",PONG:"peng.mp3",KONG:"gang.mp3",HU:"hu.mp3",WIN:"hu_win.mp3",DING:"lift_ding.mp3",
+   WAIT:"hu_wait.flac",TICK:"tick.mp3",GO:"go.mp3",STOP:"stop.mp3"}))
+  fetch("audio/"+f).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>dec.decodeAudioData(b)).then(d=>{sounds[key]=d}).catch(()=>{})
+}catch{}
+// Plays one sound `delay` seconds from now. Returns how long until it has finished in ms, 0 when it can not play.
+function playSound(key,delay=0){
+ const a=callAudio,d=sounds[key];if(!d||!a||a.state!=="running")return 0
+ const s=a.createBufferSource();s.buffer=d;s.connect(a.destination);s.start(a.currentTime+.02+delay)
+ return (delay+d.duration)*1000+200
+}
+// A Hu push starts with "Hu!" and the win jingle (operator 2026-12-17: "the sound effect hu should be at start not in the
+// end"), then lift music until the run ends. An arm run that stops early gets a soft two note tone.
+// Only changes this page sees count, so opening the page after a run stays quiet.
+const huMusicModes=["hu","hu-both"]
+let music=null,musicTest=0,soundRun            // undefined until the first status: a reload during a run stays quiet
+function musicStart(delay=0){
+ const a=callAudio
+ if(music||!a||a.state!=="running"||!sounds.WAIT)return
+ const g=a.createGain(),src=a.createBufferSource(),t=a.currentTime+.05+delay
+ src.buffer=sounds.WAIT;src.loop=true;src.connect(g).connect(a.destination)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+2.5);src.start(t)
+ music={src,g}
+}
+function musicStop(fade){
+ if(!music)return
+ const {src,g}=music,t=callAudio.currentTime;music=null
+ g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+fade);src.stop(t+fade+.05)
+}
+function huWin(){return Math.max(playSound("HU"),playSound("WIN",.45))}     // how long it lasts, in ms
+// 2026-12-20 operator: "why do we call hu twice? ... it should only be done during the first detection". The Hu call
+// plays when the game first sees the Hu (callShow). The hu run that follows (by itself since 12-19) then starts with its
+// music only. A hu run with no Hu call in the last HU_CALL_FRESH_MS (a hu started by hand) still starts with "Hu!"
+const HU_CALL_FRESH_MS=10*60*1000
+function huCalled(){localStorage.setItem("hubot_huCall",String(Date.now()))}
+function huCalledLately(){return Date.now()-Number(localStorage.getItem("hubot_huCall")||0)<HU_CALL_FRESH_MS}
+function runSounds(j){
+ const before=soundRun
+ soundRun=j?{run:j.run,finished:!!j.finished}:null
+ if(Date.now()>musicTest){
+  const hu=j&&!j.finished&&huMusicModes.includes(j.mode),call=hu&&before!==undefined&&before?.run!==j.run&&voiceOn()&&!huCalledLately()?huWin():0
+  if(hu&&musicOn())musicStart(call/1000)
+  else musicStop(j?.finished&&j.completed?1.5:.4)
+ }
+ if(!j||!before||before.run!==j.run||before.finished||!j.finished||!voiceOn())return
+ if(!j.completed)playSound("STOP")
+}
+const suitWord={m:"character",p:"dot",s:"bamboo"},honour=["East","South","West","North","white dragon","green dragon","red dragon"]   // 5z 白, 6z 發, 7z 中 as the scans
+const numWord=["","one","two","three","four","five","six","seven","eight","nine"]
+// For the voice: 5p is "five dot", DH07 is "D H 7", W01 upper is "wall 1 upper", H05 is "place 5"
+function speakable(text){
+ return text.replace(/\b([1-9])([mps])\b/g,(_,n,s)=>numWord[n]+" "+suitWord[s]).replace(/\b([1-7])z\b/g,(_,n)=>honour[n-1])
+  .replace(/\bW0?(\d+)\b/g,"wall $1").replace(/\bH0?(\d+)\b/g,"place $1").replace(/\bFL(\d)\b/g,"flower place $1")
+  .replace(/\bM(\d)(\d)\b/g,"meld $1 place $2").replace(/\bD([HRFLX])0?(\d+)\b/g,"D $1 $2")}
+function callChime(kind){
+ const a=callAudio;if(!a||a.state!=="running")return 0
+ const notes={CHI:[660,880],PONG:[523,659,784],KONG:[262,330,392,523],HU:[523,659,784,1047,1319],TASK:[784,988]}[kind]||[660]
+ const t0=a.currentTime+.02,step=kind==="HU"?.13:.11
+ notes.forEach((f,i)=>{
+  const o=a.createOscillator(),g=a.createGain(),t=t0+i*step,len=kind==="HU"&&i===notes.length-1?1.1:kind==="KONG"?.6:.3
+  o.type=kind==="KONG"?"triangle":"sine";o.frequency.value=f
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(kind==="TASK"?.12:.22,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+len)
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.05)})
+ return notes.length*step*1000+150
+}
+function say(text,after){if(text&&"speechSynthesis" in window){const u=new SpeechSynthesisUtterance(speakable(text));u.rate=.95;setTimeout(()=>speechSynthesis.speak(u),after||0)}}
+// Turn voice and hints (2026-12-19, operator: "can you give hint and use audio to tell us what to do?"). Follows the Sound
+// and Pop up boxes. Every question of a running turn gets a pop up with its words read out. A step a person does by hand
+// is said again every REMIND_S while nobody answers (twice at most). Each new arm step is said with "keep hands clear",
+// and the end of the turn is said too. What was already open when the page loaded stays quiet.
+const turnHead={hand:"Your help, please",go:"Ready for the next motion",review:"Check the dry run",face:"Which tile is it?",
+ fix:"HuBot needs you",check:"Please look",end:"Finish by hand"},REMIND_S=40
+let tv=null
+function turnVoice(s){
+ const run=s?.turn?.run,need=run?.active?run.need:null,now=run?.active&&!need?run.now:null
+ const was=tv;tv={run:run?.id,active:!!run?.active,need:need?.id||null,kind:need?.kind||null,now,since:was&&was.need===(need?.id||null)?was.since:Date.now(),nags:was&&was.need===(need?.id||null)?was.nags:0}
+ tv.said=run?.say?.id||null
+ if(was&&run?.say&&run.say.id!==was.said&&run.active){   // the turn's own words, e.g. "starts in 5 seconds": pop up too
+  if(popOn()){callQueue.push({kind:"TASK",word:"Keep hands clear",cls:"task",ms:6000,line:run.say.text,say:run.say.text});callShow()}
+  else if(voiceOn())say(run.say.text)}
+ if(!was)return                                   // the first status after the page opens: only remember it
+ if(need&&need.id!==was.need){
+  const head=turnHead[need.kind]||"HuBot asks",words=need.kind==="go"?need.text+" Press Continue.":need.text
+  if(popOn()){callQueue.push({kind:"TASK",word:head,cls:"task",ms:need.kind==="go"?6000:14000,line:need.text,say:head+". "+words});callShow()}
+  else if(voiceOn())say(head+". "+words,callChime("TASK"))
+  return
+ }
+ if(need&&need.kind==="hand"&&tv.nags<2&&Date.now()-tv.since>REMIND_S*1000){
+  tv.nags++;tv.since=Date.now()
+  if(voiceOn())say("HuBot is still waiting for you. "+need.text,callChime("TASK"))
+  return
+ }
+ // not right after a Continue: the "go" question before the motion already said it
+ if(now&&(now!==was.now||run.id!==was.run)&&!(was.kind==="go"&&run.id===was.run)&&voiceOn()){say("HuBot: "+now+". Keep hands clear.");return}
+ if(was.active&&run&&!run.active&&run.id===was.run&&voiceOn())
+  say({done:"The turn is finished.",hu:"HuBot can win. Confirm the Hu in Follow the game: both arms then show the hand by themselves."}[run.outcome]||"The turn stopped. "+(run.note||""))
+}
+function callShow(){
+ if(callTimer||!callQueue.length)return
+ const c=callQueue.shift(),box=byId("callPop")
+ box.className=c.cls||""
+ show("callWord",c.word);showPic("callWho",c.line)
+ box.hidden=false;box.style.animation="none";void box.offsetWidth;box.style.animation=""
+ // 2026-12-19 operator: "for the other people chi pong gang we dont need to put the voice effect. only do this on hubot
+ // turn": their Chi, Pong and Kong only show the pop up. Every Hu still plays
+ if(voiceOn()&&!c.quiet){const ms=playSound(c.kind)   // Hu also gets the win jingle, and the winner's name after it
+  if(c.kind==="HU"&&!c.test)huCalled()        // the sound test button does not count
+  if(ms){if(c.kind==="HU")playSound("WIN",.45);if(c.after)say(c.after,c.kind==="HU"?2600:ms)}else say(c.say,callChime(c.kind))}
+ callTimer=setTimeout(()=>{box.hidden=true;callTimer=0;callShow()},c.ms||3000)
+}
+function announce(key,item){
+ if(callDone.has(key))return
+ callDone.add(key)
+ if(callPrimed&&popOn())callQueue.push(item),callShow()   // things already shown when the page opened stay quiet
+}
+function announceCall(c){
+ const kind=c.kind==="PON"?"PONG":c.kind,who=seats[c.seat]
+ announce(["call",c.source||"",c.seat,kind].join("|"),{kind,word:callWord[kind]+"!",cls:(c.seat===0?"hubot ":"")+(kind==="HU"?"hu":""),ms:kind==="HU"?4500:3000,
+  line:who+(kind==="HU"?" wins"+(c.tile?" with "+c.tile:""):(c.tiles?.length?"  "+c.tiles.join(" "):c.tile?"  "+c.tile:"")),
+  say:kind==="HU"?who+" Hu!":callWord[kind],after:kind==="HU"?who+" wins":"",quiet:c.seat!==0&&kind!=="HU"})
+}
+function renderCalls(v){
+ for(const x of v.saved||[])for(const c of x.calls||[])announceCall(c)
+ const h=v.responses?.[0]
+ if(v.options&&h&&h!=="PASS"&&v.discard)announceCall({kind:h,seat:0,tile:v.face,source:v.discard})
+ if(v.call)announceCall({...v.call,seat:0})   // HuBot's own draw: Hu or Kong, as soon as it is seen (2026-12-18)
+ const t=v.task
+ if(t){
+  // 2026-12-20 operator: Chi, Pong, Kong and Hu are Chinese words, said with our recorded voice (assets/audio). HuBot's
+  // own call pop up (announceCall) already plays it, so the claim task that follows reads only its steps in English
+  const call=t.kind==="claim"?(t.group?.length===4?"KONG":t.group?.[0]===t.group?.[1]?"PONG":"CHI"):""
+  const word={draw:"HuBot draws",discard:"HuBot discards",claim:"HuBot's "+callWord[call]}[t.kind]||"HuBot"
+  announce(["task",t.sequence,t.kind,t.source||"",t.tile||"",String(t.destination)].join("|"),
+   {kind:"TASK",word,cls:"task",ms:9000,line:t.steps.join(".  ")+".",say:(call?"":word+". ")+t.steps.join(". ")})
+ }
+ if(v.could?.length&&v.discard){const key="could|"+v.discard
+  if(!callDone.has(key)){callDone.add(key);if(callPrimed&&popOn())couldShow(v.face,v.could)}}
+ callPrimed=true
+}
+// HuBot's last engine decision with every option it weighed. The last one stays until a new one arrives.
+let thinkKey=""
+function renderThinking(t){
+ if(!t)return
+ const key=JSON.stringify(t);if(key===thinkKey)return
+ thinkKey=key;byId("flowThink").hidden=false
+ show("flowThinkWhen","at "+new Date().toLocaleTimeString());show("flowThinkTitle",t.title);show("flowThinkWhy",t.why||"")
+ byId("flowThinkList").replaceChildren(...t.options.map(o=>{const li=document.createElement("li");picText(li,o.text+(o.chosen?"   (chosen)":""));if(o.chosen)li.className="chosen";return li}))
+}
+// Quiet notice: a call HuBot was allowed to make but its engine turned down. One soft tone, no voice.
+let couldTimer=0
+function couldShow(face,c){
+ const box=byId("couldPop"),b=document.createElement("b")
+ b.textContent="HuBot could "+c.map(x=>x.action+(x.tiles.length?" "+x.tiles.join(" "):"")).join(" or ")+", but passes"
+ box.replaceChildren(b,document.createTextNode("Because "+c[0].why+". "+face+" stays for the others."))
+ box.hidden=false;box.style.animation="none";void box.offsetWidth;box.style.animation=""
+ if(voiceOn()&&callAudio?.state==="running"){const a=callAudio,o=a.createOscillator(),g=a.createGain(),t=a.currentTime+.02
+  o.frequency.value=440;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.5)
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+.55)}
+ clearTimeout(couldTimer);couldTimer=setTimeout(()=>{box.hidden=true},7000)
+}
+byId("flowHuTest").onclick=()=>{   // what a Hu push sounds like, shortened: the call, then some music
+ if(!callAudio||callAudio.state!=="running")return
+ musicTest=Date.now()+12500;musicStop(.1);musicStart(huWin()/1000)
+ setTimeout(()=>musicStop(1.5),11000)}
+byId("flowSoundTest").onclick=()=>{
+ couldShow("5z",[{action:"Pong",tiles:["5z","5z","5z"],why:"HuBot keeps more useful tiles without it (8 against 3)"}])
+ for(const k of ["CHI","PONG","KONG","HU"])callQueue.push({kind:k,word:callWord[k]+"!",cls:k==="HU"?"hu":"",line:"Right  5p",say:callWord[k],ms:2200,test:true})
+ callQueue.push({kind:"TASK",word:"HuBot discards",cls:"task",ms:6000,line:"Take 3m from the rack at H05.  Put it face up on DH07.",say:"HuBot discards. Take 3m from the rack at H05. Put it face up on DH07"})
+ callShow()}
+async function flowSay(body){
+ const v=flowNow
+ if(!v||posting)return
+ posting=true
+ try{
+  const r=await fetch("confirm-observation",{method:"POST",referrerPolicy:"same-origin",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({bundle:"0",flow:{sequence:v.sequence,...body}})})
+  const d=await r.json()
+  show("flowNote",d.error||"Noted. The camera confirms it next.")
+  if(r.ok){flowKey="";flowTyping=false;byId("flowTile").value=""}
+ }catch{show("flowNote","Not sent. Is the dashboard still running?")}
+ finally{posting=false}
+}
+// "Nobody (else) claimed" fills in only the players who have not answered
+function flowNobody(){const v=flowNow;if(v?.missing?.length)flowSay({say:"responses",discard:v.discard,responses:Object.fromEntries(v.missing.map(s=>[s,"PASS"]))})}
+function renderFlow(v){
+ const box=byId("flow")
+ box.hidden=!v;byId("advisor").classList.toggle("following",!!v)
+ flowNow=v
+ if(!v)return
+ renderCalls(v)
+ if(v.text!==flowSeen){flowSeen=v.text;flowSince=Date.now()}
+ box.dataset.need=v.need
+ show("flowText",v.text)
+ show("flowHint",[v.hint,v.wall?.note,v.problem].filter(Boolean).filter((x,i,l)=>l.indexOf(x)===i&&x!==v.text).join(" · "))
+ const key=JSON.stringify([v.text,v.discard,v.missing,v.responses,v.claims,v.choice,v.owners,v.suggest,v.off,v.self_draw,v.wall_ok,v.undo,v.reads,v.start,v.over])
+ if(key!==flowKey){
+  flowKey=key
+  const rows=[],btn=(text,body,main,question)=>{const b=document.createElement("button");picText(b,text);b.type="button";if(main)b.className="main"
+   b.onclick=()=>{if(!question||confirm(question))typeof body==="function"?body():flowSay(body)};return b}
+  const row=(name,...items)=>{const p=document.createElement("div");p.className="seat";if(name){const s=document.createElement("span");s.textContent=name;p.append(s)}p.append(...items);rows.push(p)}
+  if(v.start){
+   const who=document.createElement("select"),n=document.createElement("input")
+   for(const [i,name] of seats.entries())who.add(new Option(name,i))
+   n.type="number";n.min=1;n.max=64;n.value=64-v.start.flowers.length;n.title="64 minus every replacement drawn before the start, by all players"
+   row("First",who);row("Tiles left to draw",n);row("",btn("Start the hand",()=>flowSay({say:"start",dealer:+who.value,drawable:+n.value}),true))
+  }
+  if(v.suggest)row("",btn("Yes, "+v.suggest.tile+" is on "+v.suggest.slot,{say:"typed",...v.suggest},true))
+  if(v.off)row("",btn(v.off.tile+" is off the table",{say:"taken off",slot:v.off.slot}))
+  if(v.owners)row("",...v.owners.map(s=>btn(seats[s],{say:"owner",slot:v.slot,seat:s},s===v.expected)))
+  if(v.choice==="hubot self draw")row("",btn("HuBot wins, hand checked",{say:"self draw",seat:0},true))
+  if(v.choice==="hubot hu")row("",btn("HuBot wins, hand checked",{say:"checked"},true),btn("HuBot does not claim",{say:"responses",discard:v.discard,responses:{0:"PASS"}}))
+  if(v.options){
+   const said=v.responses||{}
+   const mine=said[0]&&said[0]!=="PASS"
+   if(v.missing?.length)row("",btn((Object.entries(said).some(([s,x])=>s!=="0"&&x!=="PASS")?"Nobody else claimed ":mine?"No other player claimed ":"Nobody claimed ")+v.face+"  (N)",flowNobody,true))
+   for(const [s,acts] of Object.entries(v.options)){
+    if(s==="0"&&!mine&&v.could?.length){row("HuBot",document.createTextNode("could "+v.could.map(x=>x.action+" "+x.tiles.join(" ")).join(" or ")+", passes: "+v.could[0].why));continue}
+    if(s==="0"){if(mine)row("HuBot",document.createTextNode("wants "+claimWord[said[0]]+"  "),...(v.choice?[]:[btn("HuBot does not claim",{say:"responses",discard:v.discard,responses:{0:"PASS"}})]));continue}
+    const groups=(v.claims||[]).filter(c=>String(c.seat)===s)
+    const items=acts.filter(x=>x!=="PASS").flatMap(x=>{
+     const g=groups.filter(c=>c.action===x),ask=x==="HU"?seats[s]+" wins with "+v.face+". Did you check the hand?":null
+     return g.length>1?g.map(c=>btn(claimWord[x]+" "+c.tiles.join(" "),{say:"responses",discard:v.discard,responses:{[s]:x},tiles:c.tiles})):[btn(claimWord[x],{say:"responses",discard:v.discard,responses:{[s]:x}},false,ask)]})
+    if(said[s])items.unshift(document.createTextNode((said[s]==="PASS"?"no claim":claimWord[said[s]])+"  "))
+    row(seats[s],...items)
+   }
+  }
+  if(v.reads)row("",btn("Correct the record to "+v.reads,{say:"correct",tile:v.reads},false,"Change the recorded "+v.face+" to "+v.reads+"?"))
+  else if(v.options&&v.origin)row("",btn("Wrong tile?",()=>{const t=prompt("Which tile is it really? For example 5p",v.face);if(t)flowSay({say:"correct",tile:t.trim()})}))
+  if(v.self_draw!=null)row("",btn(seats[v.self_draw]+" wins with their own draw",{say:"self draw",seat:v.self_draw},false,"Did you check "+seats[v.self_draw]+"'s winning hand?"))
+  if(v.wall_ok)row("",btn("The wall is right, continue",{say:"wall"},false,"Did you check the wall? The count continues from how it lies now."))
+  if(v.over)row("",btn("Next hand",{say:"next hand"},true,v.hubot_won?"Has HuBot's hand been shown? After Next hand, Next action no longer offers the hu reveal.":undefined))
+  if(v.undo)row("",btn("Take the answers back",{say:"undo"}))
+  byId("flowAsk").replaceChildren(...rows)
+ }
+ const blind=v.type_slot||v.suggest?.slot||v.unread?.[0]||""
+ byId("flowType").hidden=!(flowTyping||v.missing_from!=null||v.unread?.length)
+ if(blind&&document.activeElement!==byId("flowSlot")&&!byId("flowSlot").value)byId("flowSlot").value=blind
+ const task=v.task,tbox=byId("flowTask"),tkey=JSON.stringify(task||null)
+ if(tbox.dataset.key!==tkey){
+  tbox.dataset.key=tkey;tbox.replaceChildren()
+  if(task){
+   const p=document.createElement("p")
+   picText(p,"HuBot's task: "+task.steps.join(", then ")+(task.arm?" · suggested arm "+task.arm:"")+(task.rack?" · rack place "+task.rack.join(", "):""))
+   tbox.append(p)
+   if(task.pin&&typeof motionSetArm==="function"){
+    const b=document.createElement("button");b.type="button";b.textContent="Fill in the pick form (no movement)"
+    b.onclick=()=>{if(motionActive()){show("flowNote","An arm is moving.");return}
+     motionSetArm(task.arm);motionSetLayer(task.layer);motionPin=task.pin;motionSlot=task.slot||null;motionDrop=null;showTab("pick");motionLocate()}
+    tbox.append(b)}
+  }}
+ renderThinking(v.thinking)
+ byId("flowSaved").replaceChildren(...(v.saved||[]).slice(-5).reverse().map(x=>{const li=document.createElement("li");picText(li,x.time+"  "+x.text+(x.basis?"  ("+x.basis+")":""));li.title="Frames "+x.frames.join(" to ");return li}))
+}
+byId("flowTypeOpen").onclick=()=>{flowTyping=!flowTyping;byId("flowType").hidden=!flowTyping}
+byId("flowAbandon").onclick=()=>{if(confirm("Put this unfinished hand aside?"))flowSay({say:"next hand",unfinished:true})}
+byId("flowType").onsubmit=e=>{e.preventDefault();flowSay({say:"typed",slot:byId("flowSlot").value.trim().toUpperCase(),tile:byId("flowTile").value.trim().toLowerCase()}).then(()=>{byId("flowSlot").value=""})}
+document.addEventListener("keydown",e=>{
+ // The question must have been readable for a moment, so a late key can not answer the next discard
+ if(e.key.toLowerCase()!=="n"||e.repeat||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||byId("flow").hidden||Date.now()-flowSince<700)return
+ e.preventDefault();flowNobody()})
 function renderAdvisor(data){
  const a=data.advice,t=data.turn?.state
+ renderFlow(a?.flow||null)
  if(!a)return
  const d=data.detection||(data.observation&&{bundle:data.observation.bundle,boxes:[]})
  byId('advisor').hidden=false
  show("paperChecks",a.paper_rejected==null?"":"Printed labels excluded "+a.paper_rejected+" · Uncertain marks "+(a.paper_uncertain??0))
  show("observedWall",[a.draw_hint||"No confirmed draw",...(a.wall||[]).map((v,i)=>"W"+String(i+1).padStart(2,"0")+" "+v)].join("  "))
  byId("observedWall").style.whiteSpace="pre-wrap"
+ show("discardMode",a.discard_mode||"Manual confirmation")
  show("publicOwners",(a.ownership||[]).map(x=>x.slot+" "+(seats[x.seat]||"shared")+" "+x.tile).join(" · ")||"No assignments")
  scanned=data.scanned||[]
  byId("nav").hidden=data.mode!=="replay"||!scanned.length
  byId("setup").hidden=a.phase!=="setup"
- byId("other").hidden=!a.review_claim
+ const claims=a.claim_window
+ byId("claimReview").hidden=!claims
+ byId("other").hidden=!claims
+ const claimKey=claims?data.session.id+"/"+claims.discard:""
+ if(byId("claimSeats").dataset.key!==claimKey){
+   byId("claimSeats").dataset.key=claimKey
+   byId("claimSeats").replaceChildren()
+   byId("tiles").value=""
+   if(claims){
+     show("claimTitle","Responses to "+claims.tile+" · "+claims.discard)
+     for(const [seat,actions] of Object.entries(claims.options)){
+       const label=document.createElement("label"),select=document.createElement("select")
+       select.dataset.seat=seat
+       select.add(new Option("Waiting",""))
+       for(const action of actions)select.add(new Option(action==="PON"?"PONG":action,action))
+       label.append(seats[seat]+" ",select)
+       byId("claimSeats").append(label," ")
+     }
+   }
+ }
  const phase=a.phase||t?.phase||'setup', seat=a.seat??t?.current_seat
  show("phase",(phase==='setup'?'Setup':seats[seat]+' · '+phase.replaceAll('_',' '))+'  /  '+(data.mode==='replay'?'Recorded review':'Live review'))
  show("blocked",a.blocked||(a.phase==="awaiting_response"?"Claim window open. Resolve competing claims before recording a result.":""))
  const q=a.decision,p=a.target,l=a.latest
  show("pick",p?p.arm+' arm proposal · '+p.tile+' at '+p.slot+(p.flat_xy_mm?' · XY '+p.flat_xy_mm.join(', ')+' mm':''): 'No pickup proposed')
  show("decision",[(l?seats[l.seat]+' discarded '+l.tile+' at '+l.slot+' · '+Math.round(100*l.confidence)+'%':''),
+   l?.attribution==="manual overflow"?"Shared overflow. Check the actual player before confirming.":"",
    q?('Advice  '+q.action+' '+(q.tile||'')+' '+(q.selected_meld||[]).join(' ')+' · '+q.source):''].filter(Boolean).join('   /   '))
  show('why',q?('Candidates  '+q.candidates.map(x=>x.action+' '+(x.tile||'')).join(' · ')+'   '+q.rule):'')
  const scores=q?.response_scores||q?.ranking||[]
@@ -293,12 +1120,16 @@ function renderAdvisor(data){
    paint()
    for(const action of a.actions||[]){
      const btn=document.createElement('button')
-     btn.textContent=action
+     picText(btn,action)
      btn.onclick=async()=>{
        if(posting||shown?.d.bundle!==d.bundle)return
        posting=true
        try{
          const request={bundle:d.bundle,sequence:a.sequence,action,reviewed:true,dealer:+byId("dealer").value,drawable:+byId("remaining").value,claimant:+byId("claimant").value,tiles:byId("tiles").value}
+         if(claims){
+           request.discard=claims.discard
+           request.responses=Object.fromEntries(Array.from(byId("claimSeats").querySelectorAll("select"),v=>[v.dataset.seat,v.value]))
+         }
          const res=await fetch("confirm-observation",{method:"POST",referrerPolicy:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)})
          const result=await res.json()
          show("notice",result.error||'Saved '+result.saved)
@@ -490,6 +1321,8 @@ byId("planGrasp").onclick=async()=>{
   if(rev!==planRevision||paused)return
   if(d.motion_allowed!==false||d.selection!==selectedPin.target_id)throw Error("Unexpected planner response")
   pathData={img,drop:d.drop,points:d.path.flatMap(leg=>leg.uv.map((uv,i)=>({stage:leg.stage,uv,xyz:leg.xyz[i]})))}
+  pathData.preview={path_mm:pathData.points.map(p=>p.xyz),target_mm:d.center,arm:d.arm,survey:d.survey,
+                    map_file:d.map_file,stamp_ns:d.stamp_ns}
   hint("Snapshot · "+d.arm+" arm · "+d.selected+" mm grip · "+d.skew_ms+" ms camera skew · "+(d.drop?"includes placement":"lift only"))
   show("planReport",d.alternatives.map(a=>a.width+" mm grip · "+(a.hover_mm||80)+" mm approach above face · worst IK error "+a.worst[0]+" mm · tilt "+a.worst[1]+"° · jaw error "+a.worst[2]+"°\n"+(a.blocks.join(" · ")||"No screening flags")).join("\n")+"\n\nMotion blocked\n"+d.blocks.join("\n"))
   drawPath(0);stageButtons();byId("playPath").disabled=false
@@ -682,7 +1515,7 @@ async function watchLive(){
       show("drawReadout","Paused")
    }else{
       const img=new Image()
-      img.src="data:image/jpeg;base64,"+d.jpeg
+      setJpeg(img,d.jpeg)
       await img.decode()
       source.hidden=false
       currentFrame={img,d}
@@ -711,6 +1544,7 @@ async function evidence(){
  if(choose.value!==requested){setTimeout(evidence,50);return}
  for(const key of data.available||[])if(!choose.options.namedItem(key)){const opt=new Option(key,key);opt.id=key;choose.add(opt)}
  review=data.mode==='replay'
+ if(data.twin)window.tableTwin?.(data,()=>paused,()=>plan?.preview||pathData?.preview,()=>motion)
  byId('surfaceCheck').hidden=review||!data.pickup_check
  byId('graspDesk').hidden=review||!data.grasp_preview
  if(data.arm_snapshot)show("jointReadback",["Saved audit · historical values for preview only",...Object.entries(data.arm_snapshot).map(([arm,a])=>arm+" "+new Date(a.time_ns/1e6).toLocaleString()+" · "+(a.blocks.join(", ")||"within limits at audit")+"\n"+Object.entries(a.positions).map(([k,v])=>k+" "+v).join(" · "))].join("\n"))
@@ -761,9 +1595,16 @@ async function evidence(){
  const img=document.querySelector('#det > img')
  if(img.hidden||img.dataset.key!==d.bundle){img.src='evidence/'+d.bundle;img.dataset.key=d.bundle;img.hidden=false}
  show('latency','Saved bundle '+d.bundle+' · '+(d.inference_ms??'unknown')+' ms inference · '+d.age_s+' s since saving · '+(d.skew_ms??'unknown')+' ms stream skew')
- show('hand','Rack candidates   '+d.rack.map((x,i)=>(i+1)+' '+(x||'?')).join('   '))
- const items=d.boxes.map(b=>{const el=document.createElement('span');el.textContent=b.tile+'  '+Math.round(b.confidence*100)+'%  '+(b.slots.length?'slot '+b.slots.join('/'):(b.flat_xy_mm||['outside table']).join(', '));return el})
- document.getElementById('boxes').replaceChildren(...items)
+ // HuBot's rack as our tile pictures, H01 to H17 (2026-12-19: names alone were hard to match to the tiles)
+ const handEl=document.getElementById('hand'),handKey=JSON.stringify(d.rack)
+ if(handEl.dataset.key!==handKey){handEl.dataset.key=handKey
+  const row=document.createElement('div');row.className='tcards';row.append(...d.rack.map((x,i)=>tileCard(x,'H'+String(i+1).padStart(2,'0'))))
+  handEl.replaceChildren('Rack candidates',row)}
+ const boxKey=d.bundle
+ if(document.getElementById('boxes').dataset.key!==boxKey){document.getElementById('boxes').dataset.key=boxKey
+  const items=d.boxes.map(b=>{const el=document.createElement('span');el.append(tilePic(b.tile),b.tile+'  '+Math.round(b.confidence*100)+'%  '+(b.slots.length?'slot '+b.slots.join('/'):(b.flat_xy_mm||['outside table']).join(', ')));return el})
+  document.getElementById('boxes').replaceChildren(...items)}
+ detPics(img,d)
  }
  renderAdvisor(data)
  if(t){show('turn',t.state);show('tasks',t.coordinator)}
@@ -779,7 +1620,9 @@ function displayControl(s){
   side+" · "+(j.age_ms??"?")+" ms · "+Object.entries(j.positions||{}).map(([k,v])=>k+" "+v).join(" · ")+"\n"+(j.blocks||[]).join(" · "))
  show("physicalState",s.mode+" · "+s.state)
  show("measuredJoints",rows.join("\n")||"No measured joint stream")
- show("controlReport",[...(s.blocks||[]),...Object.entries(s.feedback_errors||{}).map(([a,v])=>a+" · "+v),
+ const park=s.turn_start
+ const readiness=park?(park.ready?"Both arms at surveyed park. Motion still requires approval.":"Turn start blocked · "+park.blocks.join(" · ")):"Parking check unavailable"
+ show("controlReport",[readiness,...(s.blocks||[]),...Object.entries(s.feedback_errors||{}).map(([a,v])=>a+" · "+v),
    "Reservation  "+JSON.stringify(s.reservation??null),"Verification  "+JSON.stringify(s.verification??null),
    "Last event  "+JSON.stringify(s.last_event??null)].join("\n"))
  for(const el of physicalButtons){
@@ -821,6 +1664,1184 @@ async function refreshControl(){
 }
 refreshControl()
 
+// Toasts (2026-12-17 operator: "right now i dont understand when it is succesfull or not"). Green: done. Yellow: look at
+// it. Red: refused or stopped, with the reason. Red and yellow stay until closed, or until the next run starts.
+const toasts=new Map()
+function dropToast(key){const t=toasts.get(key);if(t){clearTimeout(t.timer);t.el.remove();toasts.delete(key)}}
+function toast(kind,title,text="",{key=title,action=null,ms={ok:12000,info:5000}[kind]||0}={}){
+ dropToast(key)
+ const el=document.createElement("div"),icon=document.createElement("i"),head=document.createElement("strong"),p=document.createElement("p"),x=document.createElement("button")
+ el.className="toast "+kind;el.setAttribute("role",kind==="error"||kind==="warn"?"alert":"status");el.dataset.key=key
+ icon.textContent={ok:"✓",info:"▶",warn:"!",error:"✕"}[kind];icon.setAttribute("aria-hidden","true")
+ head.textContent=title;p.textContent=text;x.textContent="Close";x.className="close";x.onclick=()=>dropToast(key);el.append(icon,head,x,p)
+ if(action){const b=document.createElement("button");b.className="do";b.textContent=action.label;b.onclick=()=>{dropToast(key);action.run()};el.append(b)}
+ byId("toasts").prepend(el);toasts.set(key,{el,timer:ms?setTimeout(()=>dropToast(key),ms):0})
+ while(toasts.size>4)dropToast(toasts.keys().next().value)
+}
+const actionNames={start:"Pick",go_default:"Move to the default position",go_default_both:"Both arms to saved position",fold_both:"Both arms fold",fold:"Fold",save_default:"Save the default position",hu_start:"Hu",hu_both_start:"Hu with both arms",hu_park:"Turning the arm away",hu_fold:"Moving the arm away",hu_air:"Air sweep",
+ hu_plan:"Hu plan",flip_start:"Flip",take_push:"Push",take_pick:"Pick",turn_plan:"Turn check",turn_start:"Full turn",turn_answer:"Your answer",turn_river:"River",next_plan:"Next action",next_start:"Next action",key:"Your answer",review:"Your answer",take_review:"Your answer",hu_both_review:"Your answer",take_mark:"Mark",take_reset:"Reset"}
+const startActions=new Set(["start","go_default","go_default_both","fold_both","fold","hu_start","hu_both_start","hu_park","hu_fold","hu_air","flip_start","take_push","take_pick","turn_start","next_start","hu_plan"])
+const showFold={label:"Show the fold buttons",run:()=>{showTab("default");byId("defaultCards").scrollIntoView({block:"center"})}}
+function postToast(action,e){        // a press that the dashboard refused or did not answer
+ const name=actionNames[action];if(!name&&action!=="stop")return
+ if(action==="stop")return toast("error","STOP not confirmed","Use the power switch. "+e.message,{key:"stop"})
+ const go=startActions.has(action)
+ if(e.name==="TimeoutError")return toast("warn",name+": no answer yet",go?"It may still start. Keep your hands clear and watch the arm.":"Look at the state below before you press again.",{key:"post"})
+ toast("error",go?name+" did not start":name+" was refused",e.message,{key:"post",action:/fold and torque off/i.test(e.message)?showFold:null})
+}
+const armWord=a=>a==="left"?"Left arm":a==="right"?"Right arm":"Both arms"
+const stopText=t=>String(t||"").replace(/STOPPED(:| -)\s*/g,"").trim()
+const moreNames={"hu-park":"turn away","hu-rest":"turn back",park:"turn away",rest:"turn back"}
+function runName(j){const n=modeNames[j.mode]||moreNames[j.mode]||String(j.mode).replaceAll("-"," ");return j.mode==="default"?armWord(j.arm)+" move":j.mode==="default-both"?"Both arms to saved position":j.mode==="fold-both"?"Both arms fold":j.arm==="both"?"Hu with both arms"+(j.mode==="hu-both-dry"?" dry run":""):armWord(j.arm)+" "+n}
+function stopReason(s){              // for both arms the first arm that stopped knows why, the run itself only says "stop pressed"
+ const j=s.job,x=j.arm==="both"?s.two_arm?.stopped:null
+ if(/heartbeat/i.test(j.status))return "The dashboard heard nothing from this page for more than 2 s (an overloaded computer does that too)"
+ return x?(["left","right"].includes(x.arm)?armWord(x.arm)+": ":"")+stopText(x.reason):stopText(j.status)
+}
+let seen=null                        // what the last status said, null until the first one: a reload brings no old toasts
+function runToasts(s){
+ const j=s.job,t=s.turn?.run,old=seen||{},first=!seen
+ const now={run:j?.run,finished:!!j?.finished,why:old.run===j?.run?old.why:null,halted:false,turn:t?.id,turnOn:!!t?.active,plan:s.hu_plan?.state,message:s.message,ask:null,asked:old.asked}
+ seen=now
+ if(j){
+  now.halted=!j.finished&&!!j.prompt&&(j.prompt_keys||[]).includes("r")&&!j.prompt_keys.includes("c")
+  if((now.halted||j.finished&&!j.completed)&&(!now.why||/heartbeat/i.test(j.status)))now.why=stopReason(s)||"No reason was given"
+ }
+ const ask=t?.active&&t.need?{id:t.need.id,text:t.need.text}:j?.prompt&&!now.halted&&!j.finished?{id:j.prompt_id,text:buttonWords(j.prompt)}:null
+ now.ask=ask?.id??null
+ if(!ask){dropToast("ask");now.asked=null}
+ else if(old.ask===ask.id&&old.asked!==ask.id){now.asked=ask.id;toast("warn","Waiting for you",ask.text,{key:"ask"})}   // seen twice: not one that continues by itself
+ if(first)return
+ const fresh=j&&j.run!==old.run,mine=/stop pressed|operator stop/i.test(now.why||"")&&!/arm:/.test(now.why)
+ if(fresh&&!j.finished){for(const k of ["post","run","stop"])dropToast(k);if(!t?.active)toast("info",runName(j)+" started","",{key:"run"})}
+ if(now.halted&&!(old.halted&&!fresh))toast(mine?"warn":"error",mine?"You stopped "+runName(j).replace(/^./,c=>c.toLowerCase()):runName(j)+" stopped",(mine?"":now.why+". ")+(j.arm==="both"?"The motors hold both arms. For each arm press":"The motors hold the arm. Press")+" Return to start position, or support the arm and press Release torque.",
+  {key:"run",action:{label:"Show the buttons",run:()=>byId("runBox").scrollIntoView({block:"center"})}})
+ if(j?.finished&&(fresh||!old.finished)&&!t?.active&&!(old.turnOn&&t))runEnded(j,now.why,mine)
+ if(t&&!t.active&&(old.turnOn||old.turn!==t.id)){
+  if(t.outcome==="done")toast("ok","Turn finished",t.note||"",{key:"run"})
+  else if(t.outcome==="hu")toast("ok","HuBot can win","Confirm the Hu in Follow the game: both arms then show the hand by themselves.",{key:"run"})
+  else toast("error","The turn stopped",[t.note,now.why].filter(Boolean).join(". ")||"No reason was given",{key:"run"})
+ }
+ if(old.plan==="computing"&&now.plan==="ready")toast("ok","Hu plan ready","",{key:"plan"})
+ if(now.plan==="error"&&old.plan!=="error")toast("error","Hu plan failed",s.hu_plan.error||"",{key:"plan"})
+ if(s.message&&s.message!==old.message)/^LOST|heartbeat/i.test(s.message)?toast("error","Arm problem",s.message,{key:"message"}):toast(/\bnot\b|stays locked|fail|stopped/i.test(s.message)?"warn":"ok",s.message,"",{key:"message"})
+}
+function runEnded(j,why,mine){
+ const name=runName(j),still=j.torque_on?" The torque is still on.":""
+ if(!j.completed)return toast(mine?"warn":"error",mine?name+": stopped by you":name+" did not finish",(mine?"":why+".")+still,{key:"run"})
+ if(["hu","hu-both"].includes(j.mode)){
+  const n=j.pushed?.length||0,all=j.slots?.length||0,skipped=Object.entries(j.skipped||{}),empty=j.empty||[]
+  return toast(n===all?"ok":"warn","Hu finished: "+n+" of "+all+" tiles pushed",[empty.length?"No tile found at "+empty.join(", ")+".":"",skipped.length?"Turn by hand: "+skipped.map(([k,v])=>k+" ("+v+")").join(", ")+".":"","The arm can not check that a tile lies flat, so look at the row."].filter(Boolean).join(" ")+still,{key:"run",ms:0})
+ }
+ if((j.mode==="default"||j.mode==="default-both"||j.mode==="fold-both")&&j.status&&!/torque released/i.test(j.status))return toast("ok",j.status,"",{key:"run"})
+ toast("ok",name+" finished",still.trim(),{key:"run"})
+}
+
+let motion=null
+function motionArm(){return document.querySelector('input[name="motionArm"]:checked')?.value||"left"}
+function motionActive(){return !!(motion&&(motion.turn?.run?.active||motion.job&&(!motion.job.finished||motion.job.torque_on)))}
+function renderMotion(s){
+ motion=s
+ try{turnVoice(s)}catch{}
+ byId("webMotion").hidden=false
+ const j=s.job
+ const arm=motionArm()
+ for(const r of document.querySelectorAll('input[name="motionArm"]'))r.disabled=motionActive()
+ renderRun(s)
+ renderGo()
+ renderFlip()
+ renderDefault(s)
+ const keys=j?.prompt_keys||[]
+ for(const [id,k] of [["motionContinue","c"],["motionReturn","h"],["motionRelease","r"]])byId(id).disabled=byId(id).hidden=!keys.includes(k)
+ renderAsk(s)
+ byId("motionReview").hidden=!!s.reviews||!j?.review_pending
+ show("motionReviewText",j?.mode==="hu-dry"?"Hu dry run finished. At every slot, did the closed jaws stop in front of the tile face (on the HuBot side), not above a tile?":"Dry run finished. Was the tile centred between the jaws?")
+ const hp=s.hu_plan||{},mine=hp[arm]||[]
+ byId("huPlan").disabled=motionActive()||hp.state==="computing"
+ const otherParked=!!s.hu_parked?.[arm==="left"?"right":"left"]
+ byId("huDry").disabled=motionActive()||hp.state!=="ready"||!mine.length||!otherParked
+ byId("huPush").disabled=motionActive()||hp.state!=="ready"||!mine.length||!s.hu_unlocked_by_arm?.[arm]||!otherParked
+ byId("huPark").disabled=motionActive()
+ byId("huAir").disabled=motionActive()
+ byId("huUnpark").disabled=motionActive()
+ show("huInfo",huText(hp,s,j,arm))
+ const ta=s.two_arm||{},bp=ta.plan
+ byId("huBoth").hidden=!ta.on
+ if(ta.on){
+  const okPlan=hp.state==="ready"&&bp&&!bp.error&&bp.orders
+  byId("huBothPush").disabled=motionActive()||!okPlan
+  const ends=okPlan&&!bp.door
+  show("huBothInfo",hp.state==="computing"?"Working out the plan (only after a change). The button turns on when it is ready.":
+   hp.state!=="ready"?"No hu plan"+(hp.error?": "+hp.error:"")+". Press Plan hu reveal.":bp?.error?"No plan for both arms: "+bp.error:!bp?"No plan for both arms. Press Plan hu reveal.":
+   (ends?(bp.orders.left.length&&bp.orders.right.length&&+bp.orders.left[0].slice(1)>+bp.orders.right[bp.orders.right.length-1].slice(1)?"Both arms start at once from their rest and move the same way: the right from H01, the left from the middle. The right keeps 5 tiles away from the left.":"One arm at each end, both start at once from their rest.")+" Set up the full hand."+(s.holding?.left||s.holding?.right?" The motors hold an arm now: the button folds it first.":""):
+    "First press 'Move right arm away' in the hu guide (the whole right arm folds to the pose the plan was made for), with the left arm at rest.")+
+   "\nLeft arm: "+bp.orders.left.join(" ")+"\nRight arm: "+bp.orders.right.join(" ")+(ta.stopped?"\nLast stop: "+ta.stopped.arm+" arm, "+ta.stopped.reason:""))
+  byId("huBothAsk").hidden=!ta.review
+ }
+ if(j&&!j.finished&&!j.prompt&&!j.torque_on)waiting("motionState",j.status||"Starting");else show("motionState",j?.status||"")
+ show("motionPrompt",buttonWords(j?.prompt||""))
+ show("motionInfo",j?["Run folder "+j.run,j.offset_mm!=null?"Wrist offset "+j.offset_mm+" mm":"",
+  Object.keys(j.temps||{}).length?"Temperatures "+Object.entries(j.temps).map(([k,v])=>k+" "+v+"°C").join(" · "):""].filter(Boolean).join("\n"):"No run yet")
+ if(s.message&&s.message!==motionMessage)show("motionResult",s.message)
+ motionMessage=s.message
+ try{runToasts(s)}catch(e){console.error("toast",e)}     // a toast problem must never disturb the status poll
+}
+// Finished dry runs stay here until they are answered, also after another run or a restart of the dashboard
+const askWords={dry:["Was the tile centred between the jaws?","The green outline should sit on the tile and the magenta cross near its middle. Yes unlocks picking for this arm.","Yes, centred","No"],
+ "hu-dry":["Did the closed jaws stop in front of every tile, on the HuBot side and not above a tile?","Yes unlocks the Hu pushes for this arm.","Yes","No"],
+ flip:["Is the tile standing with its face toward HuBot?","Yes lets the next flips run without asking at every step.","Yes, it stands","No"]}
+let askKey=""
+function renderAsk(s){
+ const list=s.reviews||[],key=list.map(x=>x.run+x.kind).join("|")
+ if(key===askKey)return
+ askKey=key
+ byId("askBox").replaceChildren(...list.map(x=>{
+  const [q,help,yes,no]=askWords[x.kind]||askWords.dry,el=(t,v)=>{const e=document.createElement(t);if(v)e.textContent=v;return e}
+  const card=el("div"),left=el("div"),right=el("div"),tools=el("div"),out=el("small"),a=el("button",yes),b=el("button",no)
+  card.className="mcard";tools.className="tools";a.className="go"
+  right.append(el("small",(x.arm==="left"?"Left":"Right")+" arm · "+({dry:"dry run","hu-dry":"Hu dry run",flip:"flip"}[x.kind]||x.kind)+(x.tile?" on "+x.tile:"")+" · "+x.time.slice(11,16)+(x.offset_mm!=null?" · "+x.offset_mm+" mm from the jaw centre":"")),
+   el("h3",q),el("p",help),tools,out)
+  tools.append(a,b);card.append(left,right)
+  for(const [e,v] of [[a,true],[b,false]])e.onclick=async()=>{a.disabled=b.disabled=true
+   try{await motionPost({action:"review",run:x.run,centred:v})}catch(err){out.textContent=err.message;a.disabled=b.disabled=false}}
+  if(x.kind==="dry"){const w=el("div");w.className="mspin";left.append(w)
+   motionAsk({action:"review_picture",run:x.run},20000).then(d=>{if(!d.picture){left.replaceChildren(el("small","No wrist picture saved for this run"));return}
+    const i=el("img");i.className="loaded";i.alt="Wrist camera at the end of the dry run, with the tile outline and the jaw centre";i.src="data:image/jpeg;base64,"+d.picture;left.replaceChildren(i)}).catch(err=>left.replaceChildren(el("small","No picture: "+err.message)))
+  }else{card.style.gridTemplateColumns="minmax(0,1fr)";left.remove()}
+  return card}))
+}
+// the run's prompts name keys of the old window: name the buttons of this page instead
+const buttonWords=t=>t.replace(/\b(press |or |, )?\b([crh]) (?=to |=)/gi,(m,w,k)=>(w||"")+{c:"Continue",r:"Release torque",h:"Return to start position"}[k.toLowerCase()]+" ").replace(/\bpress c\b/gi,"press Continue").replace("the green outline","the free place").replace("Release torque to release torque","Release torque").replace("Return to start position to return to rest","Return to start position")
+let motionMessage="",motionLastRun=null,motionWasActive=false
+const modeNames={"turn-push":"discard the new tile","take-push-dry":"push dry run","take-push":"push one tile","take-pick-dry":"pick dry run","take-pick":"pick the flat tile",flip:"flip",dry:"dry run",grasp:"pick",default:"moving","default-both":"moving both arms","claim-both":"claim tiles with both arms","fold-both":"folding both arms",hu:"Hu push","hu-dry":"Hu dry run","hu-air":"air sweep",park:"parking","hu-both":"Hu with both arms","hu-both-dry":"Both arms dry run"}
+const clock=v=>v>=60?Math.floor(v/60)+" min "+String(Math.round(v%60)).padStart(2,"0")+" s":Math.round(v)+" s"
+function stepList(id,steps,now,finished,left){
+ byId(id).replaceChildren(...steps.map((x,i)=>{
+  const li=document.createElement("li"),n=document.createElement("span"),t=document.createElement("span"),d=document.createElement("span")
+  li.dataset.state=finished||i<now?"done":i===now?"now":"later"
+  n.textContent=li.dataset.state==="done"?"✓":now<0?"•":i+1;t.textContent=x.label;d.textContent=i===now&&left!=null&&!finished?(left>0?clock(left)+" left":"finishing"):"about "+clock(x.seconds)
+  li.append(n,t,d);return li}))
+}
+function renderRun(s){
+ const j=s.job,active=motionActive()
+ runSounds(j)
+ byId("runBox").hidden=!j
+ byId("readyBox").hidden=active
+ if(!j)return
+ show("motionArmTitle",j.arm==="both"?"Both":j.arm==="left"?"Left":"Right")
+ show("runTitle",(modeNames[j.mode]||j.mode)+" · torque "+(j.torque_on?"ON":"off"))
+ byId("runBox").dataset.ask=String(!!j.prompt||(!s.reviews&&!!j.review_pending))
+ const g=j.progress,ok=j.finished&&j.completed
+ if(g){
+  const total=g.steps.reduce((a,x)=>a+x.seconds,0)
+  show("runLeft",ok?"Done":j.finished?"Stopped":j.prompt?"Waiting for you":g.left_s>0?"About "+clock(g.left_s)+" left":"Nearly done")
+  byId("runBar").style.width=(ok?100:Math.min(98,100*(1-g.left_s/total)))+"%"
+  const x=g.steps[g.step]
+  if(j.finished&&!j.completed)stepList("runSteps",g.steps,g.step,false,null)
+  else stepList("runSteps",g.steps,g.step,ok,x&&!j.prompt?Math.max(0,x.seconds-g.step_s):null)
+ }else{
+  const all=j.slots?.length||0,n=(j.pushed?.length||0)+Object.keys(j.skipped||{}).length
+  show("runLeft",ok?"Done":j.finished?"Stopped":j.prompt?"Waiting for you":all&&(j.mode==="hu"||j.mode==="hu-both")?n+" of "+all+" tiles":"Running")
+  byId("runBar").style.width=(ok?100:all?100*n/all:5)+"%"
+  byId("runSteps").replaceChildren()
+ }
+ if(motionWasActive&&!active&&["dry","grasp"].includes(j.mode)&&motionLastRun===j.run){
+  if(j.mode==="grasp"&&ok){motionPin=motionSlot=motionDrop=motionLocated=null;clearPlan();motionShowTarget();show("motionTarget","Pick finished. Choose the next tile.")}
+  else motionLocate()
+  motionMapRefresh()
+ }
+ if(motionWasActive&&!active&&j.mode==="flip"){flipPin=flipPlan=null;flipText(j.completed?"Flip finished. Answer the question above, then choose the next tile.":"The flip stopped. Choose the tile again.");flipMapRefresh()}
+ motionWasActive=active;motionLastRun=j.run
+}
+// Readiness, plan picture, Pick now, Hu guide, default position (2026-12-16)
+let ready=null,readyMax=0,readyAt=0,plan=null,planBusy=false,planId=0,motionTab="pick"
+const motionAsk=async(body,ms=8000)=>{
+ try{
+  const r=await fetch("motion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(ms)})
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Rejected");return d
+ }catch(e){if(pressed.has(body.action))postToast(body.action,e);throw e}}
+const pressed=new Set(["flip_start","turn_plan","turn_start","turn_answer","turn_river","next_plan","next_start"])   // the other questions of motionAsk come from the page itself
+function waiting(id,text){const e=byId(id);if(text&&e.textContent===text&&e.querySelector(".mspin"))return;e.replaceChildren();if(text){const i=document.createElement("span");i.className="mspin";e.append(i,text)}}
+async function readyLoop(){
+ if(motion&&!byId("webMotion").hidden){
+  const arm=motionArm()
+  try{const d=await motionAsk({action:"ready",arm},2500);if(arm===motionArm()){ready=d;readyAt=Date.now()}}
+  catch(e){ready=null}
+  renderReady();renderGo()
+ }
+ setTimeout(readyLoop,1000)
+}
+function renderReady(){
+ const box=byId("readyBox"),d=ready
+ if(!d){box.dataset.state="bad";show("readyTitle","Planning status unavailable. Is the dashboard still running?");byId("readyChecks").replaceChildren();return}
+ const bad=d.checks.some(c=>c.state==="bad")
+ box.dataset.state=d.ready?"ok":bad?"bad":"wait"
+ if(d.ready){readyMax=0;byId("readyBar").style.width="100%";show("readyTitle","Planning is ready for the "+motionArm()+" arm")}
+ else if(bad){show("readyTitle","Planning can not start yet");byId("readyBar").style.width="0"}
+ else{
+  readyMax=Math.max(readyMax,d.eta_s||0)
+  waiting("readyTitle",d.eta_s==null?"Getting ready, no time estimate yet":"Planning ready in about "+clock(d.eta_s))
+  byId("readyBar").style.width=(d.eta_s==null||!readyMax?4:Math.max(4,100*(1-d.eta_s/readyMax)))+"%"}
+ byId("readyChecks").replaceChildren(...d.checks.map(c=>{const e=document.createElement("span");e.className=c.state;e.textContent=c.name+": "+c.text+(c.eta_s?" ("+c.eta_s+" s)":"");return e}))
+}
+const tileName2=()=>{const y=motionLocated?.layout;return y?(y.slot||"free tile")+(y.layer==="upper"?" top":y.slot?" bottom":""):""}
+const picksNow=()=>!!motion?.grasp_unlocked_by_arm?.[motionArm()]
+function renderGo(){
+ const active=motionActive(),unlocked=picksNow(),placed=!!motionPin&&!!motionLocated&&!motionLocated.error&&!motionLocated.reach_problem,can=!active&&placed&&!!ready?.ready&&!planBusy
+ const pick=byId("motionGrasp"),dry=byId("motionDry"),name=tileName2()
+ pick.disabled=!can||!unlocked||!plan
+ dry.disabled=!can
+ pick.className=unlocked?"go big":"big";dry.className=unlocked?"":"go big"
+ pick.textContent=plan&&unlocked?"Pick "+name+" now":"Pick now"
+ show("goHint",active?"A run is active.":!unlocked?"The "+motionArm()+" arm needs one confirmed dry run before it may pick.":
+  !ready?.ready?"Waiting until planning is ready.":!plan?"Choose a tile first.":byId("motionPause").checked?"Continue is asked before every step.":
+  "One press runs the whole pick after a 3 second countdown. It only stops to ask if something looks wrong.")
+}
+function clearPlan(){plan=null;planId++;planBusy=false;byId("planPicture").hidden=byId("planSide").hidden=true;byId("planSteps").replaceChildren();show("planState","");renderGo()}
+async function planRefresh(){
+ clearPlan()
+ if(!motionPin||!motionLocated||motionLocated.error||motionLocated.reach_problem||motionActive())return
+ const id=planId,mode=picksNow()?"grasp":"dry"
+ planBusy=true;waiting("planState","Working out the path…");renderGo()
+ for(const el of ["planPicture","planSide"]){byId(el).classList.remove("loaded");byId(el).hidden=false}
+ try{
+  const d=await motionAsk({action:"plan",arm:motionArm(),pin:motionPin,layer:motionLayer(),mode,...(motionSlot?{slot:motionSlot}:{}),...(motionDrop&&mode==="grasp"?{drop:motionDrop}:{})},15000)
+  if(id!==planId)return
+  plan=d;show("planState","Plan ready. "+(mode==="dry"?"Dry run":"Pick")+" takes about "+clock(d.total_s)+".")
+  for(const [el,k] of [["planPicture","picture"],["planSide","side"]]){byId(el).src="data:image/jpeg;base64,"+d[k];byId(el).hidden=false}
+  stepList("planSteps",d.steps,-1,false,null)
+ }catch(e){if(id===planId){show("planState","No plan: "+e.message);byId("planPicture").hidden=byId("planSide").hidden=true}}
+ finally{if(id===planId){planBusy=false;renderGo()}}
+}
+let countStop=null
+// 2026-12-19 operator: "we should remove 3s wait for all the movements already it's too slow". The press is the go: no
+// countdown any more (seconds 0), only the bell. A caller may still pass seconds. SPACE and STOP ARM stop every run
+function countdown(text,note="",seconds=0){   // polling goes on meanwhile, unlike confirm(). Resolves false when cancelled
+ if(countStop)return Promise.resolve(false)
+ if(seconds<=0){if(voiceOn())playSound("GO");return Promise.resolve(true)}
+ return new Promise(done=>{
+  const before=document.activeElement,end=Date.now()+seconds*1000
+  show("countText",text);show("countNote",(note?note+" ":"")+"Hands clear, one hand near the power switch.");show("countNumber",String(seconds))
+  byId("countBox").hidden=false;byId("countCancel").focus()
+  let shown=seconds;if(voiceOn())playSound("TICK")   // a tick for every number, a bell when the arm goes
+  const finish=ok=>{clearInterval(timer);countStop=null;byId("countBox").hidden=true;before?.focus?.();if(ok&&voiceOn())playSound("GO");done(ok)}
+  const timer=setInterval(()=>{const left=end-Date.now(),n=Math.max(1,Math.ceil(left/1000))
+   if(n!==shown){shown=n;if(voiceOn())playSound("TICK")}
+   show("countNumber",String(n));if(left<=0)finish(true)},100)
+  countStop=()=>{show("motionResult","Cancelled. Nothing moved.");toast("info","Cancelled","Nothing moved.",{key:"post"});finish(false)}
+ })
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)countStop?.()})
+// Flip a loose tile with the left arm (scripts/web_flip.py)
+let flipPin=null,flipPlan=null,flipId=0,flipMapBusy=false
+function flipText(t){show("flipState",t);byId("flipPicture").hidden=true;byId("flipSteps").replaceChildren();byId("flipWall").hidden=true;renderFlip()}
+async function flipMapRefresh(){
+ if(flipMapBusy||motionTab!=="flip")return
+ flipMapBusy=true
+ try{const d=await motionAsk({action:"map",arm:"left",layer:"lower"},15000)
+  if(d.jpeg){const i=byId("flipMap");setJpeg(i,d.jpeg);i.classList.add("loaded")}
+  else{setTimeout(flipMapRefresh,2000)}
+ }catch(e){if(!flipPin)show("flipState","No picture: "+e.message)}finally{flipMapBusy=false}
+}
+async function flipLook(pin){
+ const id=++flipId;flipPin=pin;flipPlan=null;flipText("");waiting("flipState","Checking the space around the tile and planning the flip")
+ try{
+  const d=await motionAsk({action:"flip_plan",pin},30000);if(id!==flipId)return
+  if(d.wall){flipText(d.error);byId("flipWall").hidden=!d.drop;flipPlan={wall:d};renderFlip();return}
+  flipPlan=d
+  flipText(d.spot?"The arm first carries the tile to a free place, because "+d.why+". Then it flips it there.":"The tile lies straight with free space around it. The arm flips it where it lies.")
+  const i=byId("flipPicture");i.src="data:image/jpeg;base64,"+d.picture;i.classList.add("loaded");i.hidden=false
+  stepList("flipSteps",d.steps,-1,false,null)
+ }catch(e){if(id===flipId){flipPlan=null;flipText(/Unknown action/.test(e.message)?"Restart the dashboard to use the flip.":e.message)}}
+ renderFlip()
+}
+function renderFlip(){
+ const p=flipPlan&&!flipPlan.wall?flipPlan:null,open=!!motion?.grasp_unlocked_by_arm?.left,balls=byId("flipBalls").checked
+ byId("flipGo").disabled=motionActive()||!p||!open||!balls
+ show("flipHint",motionActive()?"An arm is moving.":!open?"The left arm needs one confirmed dry run first (Pick a tile, Dry run).":!p?"":!balls?"Tick the box when the balls are fitted. Without them the tile slips out.":
+  motion.flip_unlocked&&!byId("flipPause").checked?"Runs by itself, about "+clock(p.total_s)+". It only asks when something looks wrong.":"Asks Continue before every step. After one flip that you confirm, it runs by itself.")
+ byId("flipPause").disabled=!motion?.flip_unlocked
+}
+async function flipGo(){
+ const p=flipPlan;if(!p||p.wall||motionActive())return
+ if(!await countdown("Flip this tile with the left arm",p.spot?"It carries the tile to a free place first.":""))return
+ try{waiting("flipState","Checking the table once more");byId("flipGo").disabled=true
+  await motionAsk({action:"flip_start",pin:p.pin,spot:p.spot,balls:byId("flipBalls").checked,pause:byId("flipPause").checked||!motion.flip_unlocked,ack:true},30000)
+  show("flipState","Started");byId("runBox").scrollIntoView({block:"nearest"})}
+ catch(e){show("motionResult","Not started: "+e.message);const at=flipPin;flipPlan=null;if(/changed/.test(e.message))flipLook(at);else flipText("Not started: "+e.message)}
+}
+byId("flipMap").onclick=e=>{if(motionActive()||!byId("flipMap").classList.contains("loaded"))return
+ const b=byId("flipMap").getBoundingClientRect();flipLook([Math.min(1279,Math.max(0,Math.round((e.clientX-b.left)/b.width*1280))),Math.min(719,Math.max(0,Math.round((e.clientY-b.top)/b.height*720)))])}
+byId("flipAgain").onclick=flipMapRefresh
+byId("flipGo").onclick=flipGo
+byId("flipBalls").onchange=byId("flipPause").onchange=renderFlip
+byId("flipWallPick").onclick=()=>{   // the normal pick with a free destination, then the operator flips the tile there
+ const w=flipPlan?.wall;if(!w)return
+ motionSetArm("left");motionSetLayer(w.layer);motionPin=w.pin;motionSlot=w.wall;motionDrop=w.drop;flipPin=flipPlan=null;flipText("Pick the wall tile first, then click it here.");showTab("pick");motionLocate()}
+async function goDefault(arm){
+ if(motionActive()||!motion?.default_saved?.[arm])return
+ if(!await countdown("The "+arm+" arm goes to its default position"))return
+ try{await motionPost({action:"go_default",arm,ack:true});show("motionResult","The "+arm+" arm is on its way to the default position")}
+ catch(e){show("motionResult","Not started: "+e.message)}
+}
+let bothRunning=false
+// 2026-12-18 operator: "can both arms to saved position to be running together in parallel? and we can remove the 3
+// seconds countdown", then "add both arm return torgue button that also run together without 3 seconds cooldown".
+// A press starts at once. With the coordinator both arms move together (go_default_both, fold_both), else the left
+// arm first, then the right. The --start-at-default move has no countdown either ("yes remove the start countdown too")
+const bothWords={default:{all:"go_default_both",one:"go_default",title:"Both arms to saved position",way:"on their way to their saved positions",
+  wayOne:"on its way to its saved position",done:"Both arms are at their saved positions, held by the motors"},
+ fold:{all:"fold_both",one:"fold",title:"Both arms fold and torque off",way:"folding",wayOne:"folding",done:"Both arms are folded, torque off"}}
+async function bothTo(to){
+ if(bothRunning||motionActive())return
+ bothRunning=true
+ const w=bothWords[to]
+ const wait=async run=>{while(motion?.job?.run===run&&(!motion.job.finished||motion.job.torque_on))await new Promise(r=>setTimeout(r,200))
+  return motion?.job?.run===run&&motion.job.completed}
+ try{
+  if(to==="default")for(const arm of ["left","right"])if(!motion?.default_saved?.[arm])throw Error("No saved position for the "+arm+" arm")
+  let together=!!motion?.two_arm?.on,run=null
+  if(together)try{run=(await motionPost({action:w.all,ack:true})).job.run}
+   catch(e){if(!/Unknown action/.test(e.message))throw e;together=false;dropToast("post")}   // a dashboard started before this page: one arm after the other
+  if(together){
+   show("motionResult","Both arms are "+w.way)
+   if(!await wait(run))throw Error("the arms did not both get there"+(motion?.job?.run===run&&motion.job.status?" ("+motion.job.status+")":""))
+  }else for(const arm of ["left","right"]){
+   const run=(await motionPost({action:w.one,arm,ack:true})).job.run
+   show("motionResult","The "+arm+" arm is "+w.wayOne)
+   if(!await wait(run))throw Error("the "+arm+" arm did not get there"+(arm==="left"?", so the right arm was not started":""))
+  }
+  show("motionResult",w.done)
+ }catch(e){show("motionResult","Stopped: "+e.message);if(!toasts.has("post"))toast("error",w.title+": not finished",e.message.replace(/^./,c=>c.toUpperCase()),{key:"post"})}
+ finally{bothRunning=false;defaultKey="";renderDefault(motion)}
+}
+const goDefaultBoth=()=>bothTo("default")
+async function foldArm(arm){
+ if(motionActive()||!await countdown("The "+arm+" arm folds, then its torque goes off"))return
+ try{await motionPost({action:"fold",arm,ack:true});show("motionResult","The "+arm+" arm is folding")}
+ catch(e){show("motionResult","Not started: "+e.message)}
+}
+let savingDefault=null
+async function saveDefault(arm){
+ savingDefault=arm;renderDefault(motion)
+ try{await motionPost({action:"save_default",arm});show("motionResult","Saved the "+arm+" arm's default position")}
+ catch(e){show("motionResult",e.message)}
+ finally{savingDefault=null;renderDefault(motion)}
+}
+let defaultKey=""
+function renderDefault(s){
+ const active=motionActive(),arm=motionArm(),q=byId("goDefaultQuick"),saved=s?.default_saved||{}
+ q.disabled=active||!!savingDefault||!saved[arm];q.title=saved[arm]?"Saved "+saved[arm]:"Save a default position for the "+arm+" arm first"
+ for(const id of ["foldBoth","foldBoth2"]){const b=byId(id);b.disabled=active||bothRunning||!!savingDefault;b.title=s?.two_arm?.on?"Both arms at the same time, no countdown":"Left arm first, then the right arm, no countdown"}
+ for(const id of ["goDefaultBoth","goDefaultBoth2"]){const b=byId(id);b.disabled=active||bothRunning||!!savingDefault||!saved.left||!saved.right;b.title=saved.left&&saved.right?(s?.two_arm?.on?"Both arms at the same time, no countdown":"Left arm first, then the right arm, no countdown"):"Save a default position for both arms first"}
+ const holding=s?.holding||{},key=JSON.stringify([saved,active,savingDefault,holding]);if(key===defaultKey)return
+ defaultKey=key
+ byId("defaultCards").replaceChildren(...["left","right"].map(a=>{
+  const c=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("p"),save=document.createElement("button"),go=document.createElement("button"),fold=document.createElement("button"),row=document.createElement("div"),held=holding[a]
+  c.className="mcard";c.style.margin="0";row.className="tools";h.textContent=a==="left"?"Left arm":"Right arm"
+  t.textContent=savingDefault===a?"Reading the joints…":saved[a]?"Saved "+saved[a]:"No default position saved yet"
+  if(held)t.textContent=held.error?"Motors ON. "+held.error:"Motors ON, holding for "+held.seconds+" s"+(held.hottest==null?"":", hottest motor "+held.hottest+" °C")
+  fold.textContent="Fold and torque off";fold.disabled=active||!!savingDefault;fold.onclick=()=>foldArm(a)
+  save.textContent="Save this position as default";save.disabled=active||!!savingDefault||!!held;save.onclick=()=>saveDefault(a)
+  go.textContent="Go to default position";go.className="go";go.disabled=active||!!savingDefault||!saved[a];go.onclick=()=>goDefault(a)
+  row.append(save,go,fold);c.append(h,t,row);return c}))
+}
+// Which tiles HuBot still needs (scripts/hand_advice.py)
+let handSeen=""
+const suitWords={m:"characters",p:"dots",s:"bamboo"},zWords=["","East","South","West","North","White","Green","Red"]
+const tileWords=t=>t[1]==="z"?zWords[+t[0]]:t[0]+" "+(suitWords[t[1]]||"flower")
+// 2026-12-19, user: the hand box shows our scanned tile pictures, the name stays under each one
+function tileChip(t,sub,miss){const e=document.createElement("span");e.className=miss?"mt miss":"mt";e.title=tileWords(t)
+ const n=document.createElement("span");n.className="mtn";n.textContent=tileName(t);e.append(tilePic(t,""),n)
+ if(sub){const x=document.createElement("small");x.textContent=sub;e.append(x)}return e}
+async function handLoop(){
+ if(!byId("webMotion").hidden)try{
+  const r=await fetch("hand",{cache:"no-store",signal:AbortSignal.timeout(2500)});if(!r.ok)throw Error("no answer")
+  const d=await r.json(),key=JSON.stringify(d)
+  if(key!==handSeen){handSeen=key;renderHand(d)}
+ }catch(e){handSeen="";renderHand({state:"off",text:"Hand reading unavailable: "+e.message})}
+ setTimeout(handLoop,600)
+}
+function renderHand(d){
+ byId("handBox").dataset.state=d.state
+ if(d.state==="reading"||d.state==="off")waiting("handTitle",d.text);else show("handTitle",d.text+(d.state==="waiting"||d.state==="building"?":":""))
+ const all=d.needs||[],few=all.length>18?[]:all
+ byId("handNeeds").replaceChildren(...few.map(x=>tileChip(x.tile,x.left+" left")))
+ if(all.length>18)show("handNeeds","Almost any tile helps now. Keep tiles of the same suit that are close together.")
+ show("handDiscard",d.discard?"Best discard: "+tileName(d.discard)+" ("+tileWords(d.discard)+")"+(d.options?.length>1?". Next best: "+d.options.slice(1).map(o=>tileName(o.tile)).join(", "):""):"")
+ const bs=d.blocks||[],group=(title,nodes)=>{const e=document.createElement("div"),m=document.createElement("div");e.textContent=title;m.className="mtiles";m.append(...nodes);e.append(m);return e}
+ const out=[]
+ for(const b of bs.filter(x=>x.kind==="set"))out.push(group("Set",b.tiles.map(t=>tileChip(t))))
+ const pair=bs.find(x=>x.kind==="pair")
+ if(pair)out.push(group("Pair",pair.tiles.map(t=>tileChip(t))))
+ for(const b of bs.filter(x=>x.kind==="almost"))out.push(group("Needs "+(b.needs.map(tileName).join(" or ")||"a tile we already hold"),[...b.tiles.map(t=>tileChip(t)),...(b.needs.length?[tileChip(b.needs[0],"",true)]:[])]))
+ const alone=bs.filter(x=>x.kind==="single").flatMap(x=>x.tiles)
+ if(alone.length)out.push(group(pair?"Single tiles":"Single tiles (a second one of any makes the pair)",alone.map(t=>tileChip(t))))
+ byId("handGroups").replaceChildren(...out);byId("handMore").hidden=!out.length
+ show("handNote",[d.sets!=null?d.sets+" of 5 sets, "+(d.pair?"pair ready":"pair missing")+".":"",d.note?d.note+".":"",d.shaky?.length?"Not sure about "+d.shaky.join(", ")+".":"",d.needs?.length?"“Left” is four minus the copies in our hand. Discards are not subtracted.":""].filter(Boolean).join(" "))
+}
+let huKey="",huBusy=false
+async function huRefresh(){
+ if(huBusy||motionTab!=="hu"||byId("webMotion").hidden)return
+ huBusy=true
+ try{
+  const d=await motionAsk({action:"hu_guide"},6000)
+  if(d.state==="computing")waiting("huState",d.since_s<d.typical_s?"Planning, about "+clock(d.typical_s-d.since_s)+" left":"Planning, taking longer than usual ("+clock(d.since_s)+" so far)")
+  else show("huState",d.state==="error"?"Plan failed: "+d.error:d.state==="ready"?"Plan ready":"No plan yet. Press the first step.")
+  const drawing=d.state==="computing";if(drawing)byId("huPicture").classList.remove("loaded")
+  byId("huPicture").hidden=!d.picture&&!drawing;byId("huLegend").hidden=!d.picture
+  if(d.picture)setJpeg(byId("huPicture"),d.picture)
+  show("huHelper",d.message||"")
+  const busy=motionActive()||d.state==="computing",key=JSON.stringify([d.steps,busy])
+  if(key!==huKey){
+   huKey=key
+   byId("huSteps").replaceChildren(...d.steps.map((x,i)=>{
+    const li=document.createElement("li"),t=document.createElement("strong"),p=document.createElement("span");li.dataset.state=x.state
+    t.textContent=(x.state==="done"?"✓ ":i+1+". ")+x.title;p.textContent=x.state==="done"?"":x.text;li.append(t,p)
+    if(x.state==="now"&&x.button){const b=document.createElement("button");b.className="go";b.textContent=x.button;b.disabled=busy;b.onclick=()=>huStep(x,d.message);li.append(document.createElement("br"),b)}
+    return li}))
+  }
+ }catch(e){show("huState","Hu guide unavailable: "+e.message)}
+ finally{huBusy=false}
+}
+async function huStep(x,message){
+ if(motionActive())return
+ if(x.body.action!=="hu_plan"&&!await countdown(x.title,x.body.action==="hu_start"&&message?message:""))return
+ try{if(x.body.arm)motionSetArm(x.body.arm);await motionPost(x.body);show("motionResult","Started: "+x.title)}catch(e){show("motionResult","Not started: "+e.message)}
+ huRefresh()
+}
+setInterval(huRefresh,1200)
+function motionSetArm(arm){const r=document.querySelector('input[name="motionArm"][value="'+arm+'"]');if(r&&!r.checked){r.checked=true;r.onchange()}}
+function showTab(name){
+ motionTab=name
+ for(const b of document.querySelectorAll("#motionTabs button"))b.setAttribute("aria-selected",String(b.dataset.tab===name))
+ for(const d of document.querySelectorAll(".mtab"))d.hidden=d.dataset.panel!==name
+ if(name==="flip"){flipMapRefresh();renderFlip()}if(name==="hu")huRefresh();if(name==="details")perceptionRefresh()
+}
+for(const b of document.querySelectorAll("#motionTabs button"))b.onclick=()=>showTab(b.dataset.tab)
+function huText(hp,s,j,arm){
+ if(hp.state==="computing")return "Planning which slots each arm can push (arm models only, about 30 s)…"
+ if(hp.state==="error")return "Plan failed · "+hp.error
+ if(hp.state!=="ready")return "No plan yet. Press Plan hu reveal."
+ const L=[
+  "Plan "+hp.time+" · "+(hp.first||"left")+" arm pushes first · left arm: "+((hp.left||[]).join(" ")||"none")+" · right arm: "+((hp.right||[]).join(" ")||"none"),
+  hp.helper?.length?"HELPER: "+hp.message:"Every slot has an arm.",
+  hp.marginal?.length?"Marginal (reachable only without the 8 mm margin, may be skipped after the wrist correction): "+hp.marginal.join(" "):"",
+  "Parked: left "+(s.hu_parked?.left?"yes":"no")+" · right "+(s.hu_parked?.right?"yes":"no")+" (an arm pushes only while the other is parked)",
+  "Left: "+(s.hu_unlocked_by_arm?.left?"hu push unlocked":"hu dry run first")+" · Right: "+(s.hu_unlocked_by_arm?.right?"hu push unlocked":"hu dry run first")]
+ if(j&&["hu","hu-dry","hu-both","hu-both-dry"].includes(j.mode)){
+  L.push(j.arm+" arm "+j.mode+": "+(j.pushed?.length?"pushed "+j.pushed.join(" "):"nothing pushed yet")+" of "+(j.slots||[]).join(" "))
+  const sk=Object.entries(j.skipped||{})
+  if(sk.length)L.push("TURN BY HAND (arm could not plan them): "+sk.map(([k,v])=>k+" ("+v+")").join(" · "))
+ }
+ return L.filter(Boolean).join("\n")
+}
+async function huPark(to){
+ const arm=motionArm()
+ if(!await countdown((to==="park"?"Park the ":"Turn back the ")+arm+" arm","Only the base turns. The arm must be folded."))return
+ try{show("motionResult","Starting…");await motionPost({action:"hu_park",arm,to,ack:true,direct:true});show("motionResult","Started "+to)}
+ catch(e){show("motionResult",e.message)}
+}
+async function huStart(mode){
+ const arm=motionArm(),hp=motion?.hu_plan||{}
+ if(!await countdown((mode==="hu-dry"?"Hu dry run with the ":"Hu push with the ")+arm+" arm","The other arm must be parked. "+(mode==="hu"?"It pushes every tile in one go without asking. SPACE stops it. ":"")+(hp.message||"")))return
+ try{await motionPost({action:"hu_start",arm,mode,ack:true,direct:true});show("motionResult","Started "+modeNames[mode])}
+ catch(e){show("motionResult","Not started: "+e.message)}
+}
+async function motionPost(body){
+ let s
+ try{
+  const r=await fetch("motion",{method:"POST",priority:"high",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
+  s=await r.json()
+  if(!r.ok)throw Error(s.error||"Rejected")
+ }catch(e){postToast(body.action,e);throw e}
+ renderMotion(s);return s
+}
+let pollsLost=0
+async function motionPoll(){
+ let wait=300
+ try{
+  // first in the browser's queue: it allows 6 requests at a time and the camera pictures fill them
+  const r=await fetch("motion",{cache:"no-store",priority:"high",signal:AbortSignal.timeout(900)})
+  if(r.status===404){wait=5000}else{const s=await r.json();pollsLost=0;dropToast("poll");renderMotion(s)}
+ }catch(e){wait=50;if(motion&&++pollsLost===3)toast("error","The page lost the dashboard","A moving arm stops by itself after 2 to 4 s and holds. If it keeps moving, use the power switch.",{key:"poll"})
+  if(motion)show("motionState","Motion status unavailable · if the arm is moving use the power switch")}
+ setTimeout(motionPoll,wait)
+}
+let motionWristBusy=false
+function motionWristLoop(){
+ const img=byId("motionWrist")
+ if(motion?.job&&byId("motionWristBox").open&&!motionWristBusy){
+  motionWristBusy=true
+  const done=()=>{motionWristBusy=false}
+  img.onload=done;img.onerror=done
+  img.src="motion/wrist?t="+Date.now()
+ }
+ setTimeout(motionWristLoop,400)
+}
+setTimeout(motionWristLoop,1000)
+let motionPicking=null,motionPin=null,motionDrop=null,motionLocated=null,motionSlot=null  // motionSlot: set by a slot button
+function motionLayer(){return document.querySelector('input[name="motionLayer"]:checked')?.value||"lower"}
+function motionTargetText(){
+ const L=motionLocated
+ if(!motionPin)return "No tile selected."
+ if(!L)return "Locating the tile…"
+ if(L.error)return "Can not pick this: "+L.error
+ const g=L.geometry,y=L.layout
+ return [(y.slot?"Wall slot "+y.slot:"Free tile")+", "+(y.layer==="upper"?"top of the stack (28 mm)":"single or bottom tile (14 mm)"),
+  L.reach_problem?"Not reachable: "+L.reach_problem:"In reach of the "+motionArm()+" arm, centre ("+g.center_mm.map(v=>Math.round(v)).join(", ")+") mm",
+  y.stack?.reason?"Check: "+y.stack.reason+(y.stack_note&&y.stack.height==null?" (old depth check used)":""):"",
+  motionDrop?"Goes to your chosen destination.":"No destination: lifts 2 cm and puts it back.",L.note||""].filter(Boolean).join("\n")
+}
+function motionShowTarget(){
+ show("motionTarget",motionTargetText());byId("motionClearDrop").disabled=!motionDrop
+ for(const b of byId("motionSlots").children)b.setAttribute("aria-pressed",String(b.dataset.slot===motionLocated?.layout?.slot))
+ planRefresh()
+}
+function motionSetLayer(layer){
+ const r=document.querySelector('input[name="motionLayer"][value="'+layer+'"]')
+ if(r&&!r.checked){r.checked=true;motionMapRefresh();return true}
+ return false
+}
+async function motionLocate(again=true){
+ if(!motionPin)return
+ motionLocated=null;motionShowTarget()
+ try{
+  const r=await fetch("motion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"locate",arm:motionArm(),pin:motionPin,layer:motionLayer(),...(motionSlot?{slot:motionSlot}:{})}),signal:AbortSignal.timeout(8000)})
+  const s=await r.json()
+  motionLocated=r.ok?s.located:{error:s.error||"Not located"}
+  // 2026-12-16: the overhead camera says which layer is really on top of this wall slot: preselect it
+  const t=motionLocated?.layout
+  if(again&&t?.top_layer&&t.top_layer!==motionLayer()){
+   const why=motionLocated.error
+   if(t.top_pixel){motionPin=t.top_pixel;if(t.slot)motionSlot=t.slot}
+   if(motionSetLayer(t.top_layer)){
+    await motionLocate(false)
+    if(why&&motionLocated&&!motionLocated.error)motionLocated.note=why+" · switched to "+(t.top_layer==="upper"?"Top of stack":"Single or bottom")
+    motionShowTarget();return
+   }
+  }
+ }catch(e){motionLocated={error:e.message}}
+ motionShowTarget()
+}
+function motionClick(pixel){
+ const what=motionPicking;motionPicking=null
+ if(what==="drop"){motionDrop=pixel;motionShowTarget();return}
+ motionPin=pixel;motionSlot=null;motionLocate()
+}
+let motionMapBusy=false
+async function motionMapRefresh(){
+ if(motionMapBusy||byId("webMotion").hidden||!byId("motionMapBox").open)return
+ motionMapBusy=true
+ try{
+  const r=await fetch("motion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"map",arm:motionArm(),layer:motionLayer()}),signal:AbortSignal.timeout(15000)})
+  const s=await r.json()
+  if(!r.ok)throw Error(s.error||"Map failed")
+  if(s.state!=="ready"){show("motionMapInfo",s.state==="error"?"Map error · "+s.error:"Working out which tiles the "+motionArm()+" arm can reach…");return}
+  setJpeg(byId("motionMap"),s.jpeg)
+  const box=byId("motionSlots");box.replaceChildren()
+  const ok=s.slots.filter(x=>x.state==="graspable"),later=s.slots.filter(x=>x.state==="not available now")
+  for(const x of ok){const b=document.createElement("button");b.textContent=x.slot+(s.layer==="upper"?" top":" bottom");b.title=x.stack||"";b.dataset.slot=x.slot;b.setAttribute("aria-pressed",String(x.slot===motionLocated?.layout?.slot));b.onclick=()=>{motionPin=x.pixel;motionSlot=x.slot;motionLocate()};box.append(b)}
+  show("motionMapInfo",s.arm+" arm · "+(s.layer==="upper"?"top of stack":"single or bottom")+" · "+ok.length+" wall tiles graspable now"+(later.length?", "+later.length+" reachable but empty or still stacked":"")+(s.layer==="lower"?" · "+s.free_spots+" free tile spots":"")+(s.depth?"":" · no depth: availability not checked"))
+ }catch(e){show("motionMapInfo","Map unavailable · "+e.message)}
+ finally{motionMapBusy=false}
+}
+byId("motionMap").onclick=e=>{
+ if(motionActive())return
+ const b=e.target.getBoundingClientRect()
+ const pixel=[Math.floor((e.clientX-b.left)*1280/b.width),Math.floor((e.clientY-b.top)*720/b.height)]
+ // The map is the full 1280 x 720 RGB frame, so a click here is the same as one in the RGB card.
+ if(motionPicking==="drop"){motionPicking=null;motionDrop=pixel;motionShowTarget();return}
+ motionPicking=null;motionPin=pixel;motionSlot=null;motionLocate()
+}
+setInterval(()=>{if(!motionActive())motionMapRefresh()},4000)
+let percBusy=false
+async function perceptionRefresh(){
+ if(percBusy||motionTab!=="details"||byId("webMotion").hidden||!byId("perceptionBox").open)return
+ percBusy=true
+ try{
+  const r=await fetch("perception",{cache:"no-store",signal:AbortSignal.timeout(4000)})
+  if(!r.ok)throw Error("HTTP "+r.status)
+  const s=await r.json(),w=s.worker||{}
+  const models=s.worker?"MoGe-2 "+w.moge+", SAM 3 "+w.sam:"GPU job not connected yet"
+  if(s.state!=="ready"){for(const id of ["percD435","percMoge","percFused","percSam"])byId(id).hidden=false;show("percInfo",(s.error||"Waiting for the first result")+" · "+models);return}
+  for(const [id,key] of [["percD435","d435_jpeg"],["percMoge","moge_jpeg"],["percFused","fused_jpeg"],["percSam","sam_jpeg"]]){
+   const im=byId(id);im.hidden=!s[key];if(s[key])setJpeg(im,s[key])}
+  const old=s.age_s>s.fresh_s
+  show("percInfo",(old?"TOO OLD, not used for planning · ":"Used for planning · ")+s.age_s+" s old · "+models+" · MoGe-2 "+(s.moge_ms??"?")+" ms, SAM 3 "+(s.sam_ms??"?")+" ms, fusion "+s.fusion_ms+" ms · "+s.tiles.length+" outlines"+[...s.notes,s.error].filter(Boolean).map(v=>" · "+v).join(""))
+  const by=n=>s.slots.filter(x=>x.fused_height===n).map(x=>x.slot).join(" ")||"none"
+  show("percSlots","Fused depth · two tiles: "+by(2)+"\none tile: "+by(1)+"\nempty: "+by(0)+"\nunsure: "+by(null)+"\nSAM 3 · "+(s.slots.filter(x=>x.sam_height).map(x=>x.slot+" ×"+x.sam_height).join(", ")||"no tiles on the slots"))
+ }catch(e){show("percInfo","Perception unavailable · "+e.message)}
+ finally{percBusy=false}
+}
+setInterval(perceptionRefresh,2000)
+function motionChoose(what){
+ if(motionActive())return
+ motionPicking=what
+ const rgb=byId("graspRGB");if(rgb)rgb.style.cursor="crosshair"
+ const map=byId("motionMap");if(map?.src)map.scrollIntoView({block:"center"});else rgb?.scrollIntoView({block:"center"})
+ show("motionTarget",what==="drop"?"Click the empty destination in the map (or the RGB image).":"Click the tile in the map (or the RGB image).")
+}
+async function motionStart(mode){
+ if(motionActive()||(mode==="grasp"&&!plan)||!motionPin||!motionLocated||motionLocated.error||motionLocated.reach_problem)return
+ const arm=motionArm(),pause=byId("motionPause").checked,drop=mode==="grasp"?motionDrop:null,name=tileName2()
+ const body={action:"start",arm,pin:[...motionPin],layer:motionLayer(),...(motionSlot?{slot:motionSlot}:{}),mode,ack:true,drop,auto:mode==="grasp"&&!pause,direct:!pause}
+ if(!await countdown((mode==="dry"?"Dry run over ":"Pick ")+name+" with the "+arm+" arm",mode==="dry"?"It stops 45 mm above the tile.":drop?"It carries the tile to your destination.":"It lifts the tile 2 cm and puts it back."))return
+ try{show("motionResult","Starting…");await motionPost(body);show("motionResult","Started");byId("runBox").scrollIntoView({block:"nearest"})}
+ catch(e){show("motionResult","Not started: "+e.message);motionLocate()}
+}
+async function motionKey(key){
+ const id=motion?.job?.prompt_id
+ if(!id)return
+ for(const b of ["motionContinue","motionReturn","motionRelease"])byId(b).disabled=true
+ try{await motionPost({action:"key",key,prompt_id:id})}catch(e){show("motionResult",e.message)}
+}
+async function motionStop(){
+ countStop?.()
+ try{await motionPost({action:"stop"});show("motionResult","STOP sent")}
+ catch(e){show("motionResult","STOP not confirmed · "+e.message+" · use the power switch")}
+}
+for(const r of document.querySelectorAll('input[name="motionArm"]'))r.onchange=()=>{ready=null;readyMax=0;waiting("readyTitle","Checking the "+motionArm()+" arm");if(motion)renderMotion(motion);motionLocate();motionMapRefresh()}
+byId("motionPick").onclick=()=>motionChoose("tile")
+byId("motionPickDrop").onclick=()=>motionChoose("drop")
+byId("motionClearDrop").onclick=()=>{motionDrop=null;motionShowTarget()}
+for(const r of document.querySelectorAll('input[name="motionLayer"]'))r.onchange=()=>{motionLocate();motionMapRefresh()}
+byId("motionDry").onclick=()=>motionStart("dry")
+byId("huAir").onclick=async()=>{
+ if(!await countdown("Air sweep with the left arm","The left arm moves over the whole hand row, about 95 mm above the table. Keep hands clear and watch it: STOP ARM holds it."))return
+ try{await motionPost({action:"hu_air",ack:true});show("motionResult","Started air sweep")}catch(e){show("motionResult","Not started: "+e.message)}}
+byId("huPlan").onclick=async()=>{try{await motionPost({action:"hu_plan"})}catch(e){show("motionResult",e.message)}}
+byId("huDry").onclick=()=>huStart("hu-dry")
+byId("huPark").onclick=()=>huPark("park")
+byId("huUnpark").onclick=()=>huPark("rest")
+byId("huPush").onclick=()=>huStart("hu")
+// The hu starts from the folded arms with torque off. At the default position the motors hold them, so the hu was refused
+// (409). 2026-12-17 operator: "im still getting this ... fix it also": the same press folds them first, one after the other
+async function foldHeld(){
+ const held=["left","right"].filter(a=>motion?.holding?.[a])
+ for(const arm of held){
+  if(!await countdown("First the "+arm+" arm folds",arm!==held.at(-1)?"Then the right arm folds, then the hu starts.":"Then the hu starts, after one more countdown."))return false
+  const run=(await motionPost({action:"fold",arm,ack:true})).job.run
+  while(motion?.job?.run===run&&(!motion.job.finished||motion.job.torque_on))await new Promise(r=>setTimeout(r,200))
+  if(motion?.job?.run!==run||!motion.job.completed||motion.holding?.[arm])throw Error("The "+arm+" arm did not fold, so the hu was not started")
+ }
+ return true
+}
+async function huBothStart(mode){
+ if(bothRunning||motionActive())return
+ // 2026-12-19: held arms start from their saved positions (no fold first, web_motion._hu_both_start)
+ if(!await countdown(mode==="hu-both"?"Hu with both arms":"Both arms dry run","Both arms move at the same time. The full hand must be set up. "+(mode==="hu-both"?"Every tile is pushed in one go without asking. ":"No tile is touched. ")+"SPACE or STOP ARM stops both arms."))return
+ try{await motionPost({action:"hu_both_start",mode,ack:true,direct:true});show("motionResult","Started "+modeNames[mode])}
+ catch(e){show("motionResult","Not started: "+e.message)}
+}
+byId("huBothPush").onclick=()=>huBothStart("hu-both")
+for(const [id,v] of [["huBothYes",true],["huBothNo",false]])byId(id).onclick=async()=>{
+ try{await motionPost({action:"hu_both_review",run:motion?.two_arm?.review?.run,ok:v})}catch(e){show("motionResult",e.message)}}
+byId("motionGrasp").onclick=()=>motionStart("grasp")
+byId("motionContinue").onclick=()=>motionKey("c")
+byId("motionReturn").onclick=()=>motionKey("h")
+byId("motionRelease").onclick=()=>{if(confirm("Support the arm with your hand. Release torque now?"))motionKey("r")}
+byId("motionStop").onclick=motionStop
+byId("countCancel").onclick=()=>countStop?.()
+byId("goDefaultQuick").onclick=()=>goDefault(motionArm())
+byId("goDefaultBoth").onclick=byId("goDefaultBoth2").onclick=()=>bothTo("default")
+byId("foldBoth").onclick=byId("foldBoth2").onclick=()=>bothTo("fold")
+byId("motionPause").onchange=renderGo
+// The supervisor's stop button must also stop a web motion run.
+document.querySelector('[data-physical="stop"]')?.addEventListener("click",()=>{if(motionActive())motionStop()},true)
+for(const [id,ok] of [["motionCentred",true],["motionNotCentred",false]])byId(id).onclick=async()=>{
+ try{await motionPost({action:"review",run:motion.job.run,centred:ok})}catch(e){show("motionResult",e.message)}}
+document.addEventListener("keydown",e=>{
+ if(countStop&&(e.code==="Space"||e.code==="Escape")){e.preventDefault();countStop();return}
+ if(e.code==="Space"&&motionActive()){e.preventDefault();motionStop()}},true)
+document.addEventListener("keyup",e=>{if(e.code==="Space"&&motionActive())e.preventDefault()},true)
+motionPoll()
+readyLoop()
+handLoop()
+
 evidence()
+// Motion profile editor (scripts/motion_profiles.py, 2026-12-16 phase 1): read only telemetry and drafts.
+// These requests use the "profiles" routes only: they are not the control heartbeat and never reach the arm.
+let profData=null,profCur=null,profBench=null
+const pfmt=(v,d,u)=>v==null?"–":(Array.isArray(v)?v.join(", "):(typeof v==="object"?JSON.stringify(v):String(+v===v?Math.round(v*100)/100:v)))+(u&&v!=null&&typeof v!=="object"?" "+u:"")+(d!=null?" ("+d+(u==="counts/s"?" °/s":u==="counts/s^2"||u==="register"?" °/s²":u==="counts"?" °":"")+")":"")
+function pcell(tag,text){const c=document.createElement(tag);c.textContent=text;return c}
+async function profGet(){const r=await fetch("profiles",{cache:"no-store"});const s=await r.json();if(!r.ok)throw Error(s.error||"Rejected");return s}
+async function profPost(body){
+ const r=await fetch("profiles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})
+ const s=await r.json();if(!r.ok)throw Error(s.error||"Rejected");return s}
+function profMsg(t){byId("profMsg").textContent=t}
+async function profilesRefresh(keep,tick){      // tick: the 2 s refresh; it must not redraw what is being edited
+ try{profData=await profGet()}catch(e){byId("profLive").textContent="Profiles unavailable · "+e.message;return}
+ const d=profData,t=d.telemetry||{}
+ const L=[]
+ for(const a of ["left","right"]){const x=d.active[a];L.push(a+" arm: motion.json "+x.sha+" · matches "+(x.matches.length?x.matches.join(", "):"no saved profile")+
+   " · approvals "+Object.entries(d.arms[a].approvals).map(([k,v])=>k+" "+(v===true?"yes":v===false?"no":"–")).join(", "))}
+ L.push("")
+ L.push("Run: "+(t.state==="idle"||t.state==="off"?t.text:(t.arm+" arm "+t.mode+" · "+t.state+(t.torque_on?" · torque on":"")+"\n  "+t.phase)))
+ if(t.last_move)L.push("Last move: "+(t.last_move.speed?"slow "+t.last_move.speed+" counts/s":"travel speed")+(t.last_move.contact?", contact checked":"")+
+   " · measured minus commanded at the end: "+Object.entries(t.last_move.error).map(([k,v])=>k.replace("_"," ")+" "+(v>0?"+":"")+v).join(", "))
+ if(t.progress&&t.progress.eta_s!=null)L.push("Estimated time left: "+t.progress.eta_s+" s")
+ byId("profLive").textContent=L.join("\n")
+ byId("profActNote").textContent=d.activation
+ byId("profHist").textContent=(d.history||[]).length?"Approvals and activations:\n"+d.history.slice().reverse().map(h=>h.time+" · "+h.what+" "+h.arm+" arm · "+h.profile+" v"+h.v+" · '"+h.words+"'"+(h.changes?" · "+Object.entries(h.changes).map(([k,[a,b]])=>k+" "+a+" → "+b).join(", ")+" · backup "+String(h.backup).split("/").pop():"")).join("\n"):""
+ spdRender();sldSync()
+ if(tick&&byId("profTable").rows.length)return
+ const sel=byId("profSel"),old=sel.value
+ sel.replaceChildren(new Option("Original configuration (baseline, never changed)","baseline"),...d.summary.profiles.map(p=>new Option(p.name+" · v"+p.latest+" "+p.status.replace("_"," ")+" · "+p.time,p.id)))
+ if([...sel.options].some(o=>o.value===old))sel.value=old
+ for(const id of ["profCmpA","profCmpB"]){const s=byId(id),o=s.value
+  s.replaceChildren(new Option("Current files (live)","live"),new Option("Original configuration","baseline:0"),...d.summary.profiles.map(p=>new Option(p.name+" v"+p.latest,p.id+":"+p.latest)))
+  if([...s.options].some(x=>x.value===o))s.value=o}
+ if(!keep)await profLoad()
+ else profTable()
+}
+async function profLoad(){
+ const id=byId("profSel").value||"baseline",v=byId("profVer").value
+ try{profCur=(await profPost({action:"load",id,v:id!==profCur?.id||!v?null:+v})).profile}catch(e){profMsg(e.message);return}
+ const vs=byId("profVer");vs.replaceChildren(...(profCur.versions||[[profCur.v,profCur.status,profCur.time]]).map(([v,s,t])=>new Option("v"+v+" "+String(s).replace("_"," ")+" · "+t,v)));vs.value=profCur.v
+ profTable()
+}
+function profTable(){
+ const d=profData,tb=byId("profTable");if(!d)return
+ const head=document.createElement("tr");for(const h of ["Parameter","Left arm now","Right arm now","Draft left","Draft right","What it controls"])head.append(pcell("th",h))
+ const rows=[head],R={left:d.arms.left.rows,right:d.arms.right.rows}
+ R.left.forEach((r,i)=>{
+  const tr=document.createElement("tr"),rr=R.right[i]
+  tr.append(pcell("td",r.label+(r.kind!=="setting"?" ["+r.kind+"]":"")))
+  for(const x of [r,rr])tr.append(pcell("td",pfmt(x.value,x.degrees,x.unit)+(x.scaled!=null?" = "+x.scaled+" "+x.scaled_unit:"")))
+  for(const a of ["left","right"]){const td=document.createElement("td")
+   if(r.edit&&profCur){const inp=document.createElement("input");inp.type="number";inp.step=r.key==="settle_timeout"?"0.1":"1";inp.min="0"
+    inp.dataset.arm=a;inp.dataset.key=r.key;inp.value=(profCur.values[a]||{})[r.key]??"";inp.style.width="6em"
+    const env=d.arms[a].envelope[r.key];inp.title="highest approved before "+env;if(+inp.value>env)inp.style.outline="2px solid #ffb35c"
+    td.append(inp," ",pcell("small",inp.value&&r.unit==="counts/s"?(+inp.value*d.deg_per_count).toFixed(1)+" °/s":""))}
+   tr.append(td)}
+  tr.append(pcell("td",r.used));rows.push(tr)})
+ tb.replaceChildren(...rows)
+ const ch=profCur&&profCur.validation?Object.entries(profCur.validation).map(([a,list])=>a+" arm:\n"+list.map(o=>"  "+o.level.toUpperCase()+" · "+o.text).join("\n")).join("\n"):""
+ byId("profCheck").textContent=(profCur?(profCur.name+" v"+profCur.v+" · "+String(profCur.status).replace("_"," ")+(profCur.note?" · "+profCur.note:"")+"\n"):"")+ch
+}
+function profChanges(){
+ const arm=byId("profArm").value,ch={}
+ for(const inp of document.querySelectorAll("#profTable input")){
+  if(arm!=="both"&&inp.dataset.arm!==arm)continue
+  if(arm==="both"&&inp.dataset.arm!=="left")continue      // both: the left column's edits go to each arm on its own values
+  const old=(profCur.values[inp.dataset.arm]||{})[inp.dataset.key]
+  if(inp.value!==""&&+inp.value!==old)ch[inp.dataset.key]=inp.dataset.key==="settle_timeout"?+inp.value:Math.round(+inp.value)}
+ return ch}
+async function profDo(body,ok){try{const r=await profPost(body);profMsg(ok(r));await profilesRefresh(true);
+ if(r.id){byId("profSel").value=r.id}await profLoad()}catch(e){profMsg(e.message)}}
+byId("profSel").onchange=()=>{byId("profVer").value="";profLoad()}
+byId("profVer").onchange=()=>profLoad()
+byId("profNew").onclick=()=>{const n=prompt("Name of the new profile","Draft "+new Date().toLocaleTimeString());if(n)profDo({action:"create",name:n,source:"live"},r=>"Created "+n)}
+byId("profNewBase").onclick=()=>{const n=prompt("Name of the new profile","From original");if(n)profDo({action:"create",name:n,source:"baseline"},r=>"Created "+n)}
+byId("profDup").onclick=()=>{const n=prompt("Name of the copy",(profCur?.name||"")+" copy");if(n)profDo({action:"duplicate",id:profCur.id,name:n},r=>"Duplicated")}
+byId("profRen").onclick=()=>{if(profCur?.id==="baseline")return profMsg("The original configuration cannot be renamed");const n=prompt("New name",profCur?.name);if(n)profDo({action:"rename",id:profCur.id,name:n},r=>"Renamed")}
+byId("profSave").onclick=()=>{if(profCur?.id==="baseline")return profMsg("The original is never changed. Make a new profile from it first.")
+ const ch=profChanges();if(!Object.keys(ch).length)return profMsg("Nothing changed")
+ profDo({action:"save",id:profCur.id,arm:byId("profArm").value,changes:ch},r=>"Saved draft v"+r.v+" (not applied to any arm)")}
+byId("profRestore").onclick=()=>{if(profCur?.id==="baseline")return;profDo({action:"restore",id:profCur.id},r=>"New draft v"+r.v+" with the original values")}
+byId("profBack").onclick=()=>{if(profCur?.id==="baseline")return;profDo({action:"rollback",id:profCur.id},r=>"New draft v"+r.v+" from the last tested version")}
+byId("profExport").onclick=async()=>{try{const r=await profPost({action:"export",id:profCur.id});const a=document.createElement("a")
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(r.document,null,1)],{type:"application/json"}));a.download=(r.document.name||"profile").replace(/[^A-Za-z0-9_-]+/g,"_")+".json";a.click()}catch(e){profMsg(e.message)}}
+byId("profImport").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const doc=JSON.parse(await f.text());profDo({action:"import",document:doc},r=>"Imported as a new draft")}catch(err){profMsg("Not a profile file · "+err.message)}e.target.value=""}
+function profArmOne(){const a=byId("profArm").value;if(a==="both"){profMsg("Approve and activate one arm at a time: pick left arm or right arm under Edit");return null}return a}
+byId("profApprove").onclick=()=>{const arm=profArmOne();if(!arm||!profCur)return
+ if(profCur.id==="baseline")return profMsg("Make a profile from the original first (New from original), then approve that")
+ const w=byId("profWords").value.trim();if(w.length<3)return profMsg("Type your approval first")
+ profDo({action:"approve",id:profCur.id,v:profCur.v,arm,words:w},r=>"Approved "+r.profile+" v"+r.v+" for the "+arm+" arm. Nothing changed on the arm yet.")}
+byId("profActivate").onclick=()=>{const arm=profArmOne();if(!arm||!profCur)return
+ const ok=((profCur.approvals||{})[arm]);if(!ok)return profMsg(profCur.name+" v"+profCur.v+" is not approved for the "+arm+" arm yet")
+ const live=Object.fromEntries(profData.arms[arm].rows.map(r=>[r.key,r.value])),vals=profCur.values[arm]||{}
+ const ch=Object.entries(vals).filter(([k,v])=>live[k]!==v).map(([k,v])=>k+": "+live[k]+" → "+v)
+ if(!ch.length)return profMsg("The "+arm+" arm already runs with these values")
+ if(!confirm("Write "+profCur.name+" v"+profCur.v+" into the "+arm+" arm's motion.json?\n\n"+ch.join("\n")+"\n\nYour approval: '"+ok.words+"'\nA backup is made first. Nothing moves now. The next run uses these values."))return
+ profDo({action:"activate",id:profCur.id,v:profCur.v,arm},r=>"Activated on the "+arm+" arm. Backup "+String(r.activated.backup).split("/").pop()+". Nothing moved. The next run reads the new values.")}
+let sldDirty=false,sldTimer=null,sldSeq=0
+function sldArms(){const a=byId("sldArm").value;return a==="both"?["left","right"]:[a]}
+function sldFactor(g,inp){return g.stops?g.stops[+inp.value]:Math.round(+inp.value*10)/10}
+function sldFactors(){const f={};for(const g of profData.groups){const inp=byId("sld_"+g.key);if(inp)f[g.key]=sldFactor(g,inp)}return f}
+function sldText(g,f){return g.stops?"register "+f+" = "+(f*100)+" counts/s²"+(f===1?" (today)":" (x"+f+")"):"x"+f.toFixed(1)}
+function sldBuild(){
+ const box=byId("sldRows");if(box.childElementCount||!profData)return
+ for(const g of profData.groups){
+  const row=document.createElement("div");row.className="tools"
+  const lab=pcell("strong",g.label),inp=document.createElement("input"),val=pcell("span",""),help=pcell("small"," "+g.help)
+  inp.type="range";inp.id="sld_"+g.key;inp.style.width="22em"
+  if(g.stops){inp.min="0";inp.max=String(g.stops.length-1);inp.step="1"}else{inp.min=String(g.lo);inp.max=String(g.hi);inp.step=String(g.step)}
+  val.id="sldv_"+g.key
+  inp.oninput=()=>{sldDirty=true;val.textContent=" "+sldText(g,sldFactor(g,inp));sldPreview()}
+  row.append(lab," ",inp,val,help);box.append(row)}}
+function sldSet(arm){
+ const f=profData.arms[arm].factors
+ for(const g of profData.groups){const inp=byId("sld_"+g.key),x=f[g.key]
+  inp.value=g.stops?String(Math.max(0,g.stops.indexOf(g.stops.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a)))):String(x)
+  byId("sldv_"+g.key).textContent=" "+sldText(g,sldFactor(g,inp))}}
+function sldSync(){if(!profData)return;sldBuild();if(!sldDirty){sldSet(sldArms()[0]);if(!byId("sldInfo").textContent)sldPreview()}}
+function sldPreview(){clearTimeout(sldTimer);sldTimer=setTimeout(async()=>{
+ const seq=++sldSeq,L=[]
+ for(const arm of sldArms()){
+  try{const r=await profPost({action:"groups_preview",arm,factors:sldFactors()});if(seq!==sldSeq)return
+   const ch=Object.entries(r.changes)
+   L.push(arm.toUpperCase()+" arm: "+(ch.length?ch.map(([k,[a,b]])=>k.replace(/_/g," ")+" "+a+" → "+b).join(", "):"no change"))
+   L.push("  Hu push of 10 tiles (like 21:20): about "+r.estimate.total_s+" s, now "+r.now.total_s+" s. Moving "+r.estimate.motion_s+" s, everything else "+r.estimate.other_s+" s (settling, temperature reads, cameras, planning: the sliders do not change it).")
+   for(const o of r.validation){if(o.level==="error")L.push("  REFUSED: "+o.text);else if(o.level==="outside")L.push("  not tested yet: "+o.text)}}
+  catch(e){L.push(arm+" arm: "+e.message)}}
+ byId("sldInfo").textContent=L.join("\n")},150)}
+byId("sldArm").onchange=()=>{sldDirty=false;sldSet(sldArms()[0]);sldPreview()}
+byId("sldReset").onclick=()=>{sldDirty=false;sldSet(sldArms()[0]);sldPreview();byId("sldMsg").textContent=""}
+byId("sldSave").onclick=async()=>{
+ const f=sldFactors(),done=[]
+ for(const arm of sldArms()){
+  let r;try{r=await profPost({action:"groups_preview",arm,factors:f})}catch(e){byId("sldMsg").textContent=e.message;return}
+  const ch=Object.entries(r.changes);if(!ch.length){done.push("The "+arm+" arm already runs with these speeds.");continue}
+  const bad=r.validation.filter(o=>o.level==="error");if(bad.length){byId("sldMsg").textContent=arm+" arm refused: "+bad.map(o=>o.text).join("; ");return}
+  const top=profData.arms[arm].envelope
+  const w=prompt(arm.toUpperCase()+" arm, new speeds from its next run:\n\n"+ch.map(([k,[a,b]])=>k.replace(/_/g," ")+": "+a+" → "+b+(top[k]!=null&&b>top[k]?"  (NOT TESTED YET)":"")).join("\n")+
+   "\n\nHu push estimate about "+r.estimate.total_s+" s (now "+r.now.total_s+" s).\nA backup of motion.json is made first. Type yes to use them.","")
+  if(w===null||!w.trim()){byId("sldMsg").textContent=done.join(" ")+" Not saved for the "+arm+" arm.";return}
+  try{const x=await profPost({action:"groups_apply",arm,factors:f,words:w.trim()})
+   done.push("The "+arm+" arm uses the new speeds from its next run (backup "+String(x.activated.backup).split("/").pop()+").")}
+  catch(e){byId("sldMsg").textContent=done.join(" ")+" "+e.message;return}}
+ sldDirty=false;await profilesRefresh(true);sldPreview();byId("sldMsg").textContent=done.join(" ")}
+let spdEditing=false
+function spdRender(){
+ const d=profData;if(!d||spdEditing)return
+ const R={left:d.arms.left.rows,right:d.arms.right.rows},head=document.createElement("tr")
+ for(const h of ["Setting","Left arm","Right arm"])head.append(pcell("th",h))
+ const out=[head]
+ R.left.forEach((r,i)=>{if(!r.edit)return
+  const tr=document.createElement("tr");tr.append(pcell("td",r.label))
+  for(const a of ["left","right"]){const x=a==="left"?r:R.right[i],td=document.createElement("td")
+   td.append(pfmt(x.value,x.degrees,x.unit)+(x.scaled!=null?" = "+x.scaled+" "+x.scaled_unit:""))
+   td.dataset.arm=a;td.dataset.key=r.key;td.dataset.value=x.value;tr.append(td)}
+  out.push(tr)})
+ byId("spdTable").replaceChildren(...out)}
+function spdMode(on){spdEditing=on;byId("spdEdit").hidden=on;byId("spdSave").hidden=!on;byId("spdCancel").hidden=!on}
+byId("spdEdit").onclick=()=>{if(!profData)return;spdRender();spdMode(true);byId("spdMsg").textContent=""
+ for(const td of document.querySelectorAll("#spdTable td[data-key]")){const k=td.dataset.key,max=profData.arms[td.dataset.arm].envelope[k]
+  const inp=document.createElement("input");inp.type="number";inp.min="1";inp.step=k==="settle_timeout"?"0.1":"1";inp.value=td.dataset.value;inp.style.width="6em"
+  inp.dataset.arm=td.dataset.arm;inp.dataset.key=k
+  const note=pcell("small","")
+  inp.oninput=()=>{const hi=max!=null&&+inp.value>max;inp.style.outline=hi?"2px solid #ffb35c":""
+   note.textContent=(hi?" not tested yet (highest before "+max+")":"")+(inp.value&&/counts\/s$/.test(profData.arms.left.rows.find(r=>r.key===k).unit||"")?" · "+(+inp.value*profData.deg_per_count).toFixed(1)+" °/s":"")}
+  td.replaceChildren(inp,note)}}
+byId("spdCancel").onclick=()=>{spdMode(false);spdRender();byId("spdMsg").textContent="Nothing changed"}
+byId("spdSave").onclick=async()=>{
+ const ch={left:{},right:{}},said={left:[],right:[]}
+ for(const inp of document.querySelectorAll("#spdTable input")){const td=inp.parentNode,old=+td.dataset.value
+  if(inp.value===""||+inp.value===old)continue
+  const v=inp.dataset.key==="settle_timeout"?+inp.value:Math.round(+inp.value)
+  ch[inp.dataset.arm][inp.dataset.key]=v
+  const top=profData.arms[inp.dataset.arm].envelope[inp.dataset.key]
+  said[inp.dataset.arm].push(profData.arms.left.rows.find(r=>r.key===inp.dataset.key).label+": "+old+" → "+v+(top!=null&&v>top?"  (NOT TESTED YET, highest before "+top+")":""))}
+ const arms=["left","right"].filter(a=>Object.keys(ch[a]).length)
+ if(!arms.length){spdMode(false);spdRender();byId("spdMsg").textContent="Nothing changed";return}
+ const done=[]
+ for(const a of arms){
+  const w=prompt(a.toUpperCase()+" arm, new values from its next run:\n\n"+said[a].join("\n")+"\n\nA backup of motion.json is made first. Type yes to use them.","")
+  if(w===null||!w.trim()){byId("spdMsg").textContent=(done.length?done.join(" "):"")+" Not saved for the "+a+" arm.";return}
+  try{const r=await profPost({action:"apply",arm:a,changes:ch[a],words:w.trim()})
+   done.push("The "+a+" arm uses the new values from its next run (backup "+String(r.activated.backup).split("/").pop()+").")}
+  catch(e){byId("spdMsg").textContent=(done.length?done.join(" ")+" ":"")+e.message;await profilesRefresh(true);return}}
+ spdMode(false);await profilesRefresh(true);byId("spdMsg").textContent=done.join(" ")}
+byId("profCmp").onclick=async()=>{const p=v=>v==="live"?["live",null]:[v.split(":")[0],+v.split(":")[1]||null]
+ try{const r=await profPost({action:"compare",a:p(byId("profCmpA").value),b:p(byId("profCmpB").value)})
+  byId("profDiff").textContent=Object.entries(r.differences).map(([a,dd])=>a+" arm: "+(Object.keys(dd).length?Object.entries(dd).map(([k,[x,y]])=>k+" "+x+" → "+y).join(", "):"same")).join("\n")}catch(e){profMsg(e.message)}}
+async function benchRefresh(force){
+ try{const r=await fetch("profiles/bench"+(force?"?refresh=1":""),{cache:"no-store"});profBench=await r.json()}catch(e){byId("benchNote").textContent=e.message;return}
+ const b=profBench,st=b.state||{}
+ byId("benchNote").textContent=(st.state==="reading"?"Reading runs… ":st.state==="error"?"Error · "+st.error+" ":"")+b.limits
+ const gh=["Arm","motion.json","Runs","Ended without a stop","Travel speed (median, counts/s)","Slow steps (median)","Jaw tip speed (mm/s)","End error median / max (counts)","Hottest motor °C"]
+ const tr=h=>{const r=document.createElement("tr");for(const x of h)r.append(pcell(typeof x==="string"&&gh.includes(x)?"th":"td",x==null?"–":String(x)));return r}
+ byId("benchGroups").replaceChildren(tr(gh),...b.groups.map(g=>tr([g.arm,(g.motion||"")+" "+(g.file||""),g.runs,g.completed+" of "+g.runs,g.travel_speed_median,g.slow_speed_median,g.tcp_mm_s_median,g.err_median+" / "+g.err_max,g.temp_max])))
+ const rh=["Run","Arm","Moves","Stop","Hu pushes","Duration s","Travel speed","Jaw tip mm/s","End error max","°C"]
+ byId("benchRuns").replaceChildren(tr(rh),...b.runs.map(x=>tr([x.run,x.arm,x.moves,x.stopped?x.stopped.slice(0,60):"none",x.pushed,x.duration_s,x.travel_speed_median,x.tcp_mm_s_median,x.err_max,x.temp_max])))
+ if(st.state==="reading")setTimeout(()=>benchRefresh(false),3000)
+}
+byId("benchRefresh").onclick=()=>benchRefresh(true)
+document.querySelector('#motionTabs [data-tab="profiles"]').addEventListener("click",()=>{profilesRefresh(false);benchRefresh(false)})
+setInterval(()=>{if(motionTab==="profiles")profilesRefresh(true,true)},2000)
+</script>
+<script>
+// Take a tile: push one hand tile over, mark it, pick it up flat (scripts/web_take.py)
+;(()=>{
+const view=()=>motion?.take||null,slotBox=byId("takeSlot"),cellBox=byId("takeCell"),canvas=byId("takeCanvas")
+let crop=null,shot=null,points=[],busy=false,error=""
+function fill(box,list,first){
+ if(box.options.length===list.length)return
+ box.replaceChildren(...list.map(k=>new Option(k,k)));if(list.includes(first))box.value=first
+}
+function render(){
+ const t=view(),panel=document.querySelector('.mtab[data-panel="take"]')
+ if(panel.hidden)return
+ if(!t){show("takeState","Restart the dashboard to use this tab.");for(const b of panel.querySelectorAll("button"))b.disabled=true;return}
+ fill(slotBox,t.slots,t.pushed||"H09");fill(cellBox,t.cells,"DH01")
+ const slot=slotBox.value,active=motionActive()||busy,gone=t.gone.includes(slot),marked=t.mark?.slot===slot
+ slotBox.disabled=cellBox.disabled=active
+ byId("takePushDry").disabled=active||gone
+ byId("takePush").disabled=active||gone||!t.push_ok
+ byId("takeShow").disabled=active||gone
+ byId("takePickDry").disabled=active||gone||!marked
+ byId("takePick").disabled=active||gone||!marked||!t.pick_ok
+ byId("takeReset").disabled=active||!t.gone.length
+ const q=t.pending&&!motionActive()?t.pending:null
+ byId("takeQuestion").hidden=!q
+ if(q)show("takeQuestionText",q.step==="push"?"Push dry run at "+q.slot+". Did the closed jaws stop in front of the tile face (on the HuBot side), not above the tile?":"Pick dry run for "+q.slot+". Were the jaws over the middle of the face up tile, and then over the empty cell?")
+ show("takeMarkText",marked?"Marked: turned "+t.mark.yaw+" deg. The mark lasts 10 minutes. Mark again if anything moved.":crop?"Click the middle of one SHORT end of the face, then the middle of the other short end.":"")
+ show("takeState",error||[gone?slot+" has been taken.":"",t.done?t.done.slot+" was carried to "+t.done.cell+". Check it with your eyes.":"",
+  !t.push_ok?"The real push needs one confirmed push dry run.":!t.pick_ok?"The real pick needs one confirmed pick dry run.":""].filter(Boolean).join(" "))
+}
+function draw(){
+ const g=canvas.getContext("2d");canvas.width=crop.width;canvas.height=crop.height;g.drawImage(shot,0,0)
+ g.strokeStyle="#ffd400";g.lineWidth=3
+ for(const [x,y] of points){g.beginPath();g.arc(x,y,7,0,7);g.stroke()}
+ if(points.length===2){g.beginPath();g.moveTo(...points[0]);g.lineTo(...points[1]);g.stroke()}
+}
+async function send(body){
+ busy=true;error="";render()
+ try{return await motionPost(body)}
+ catch(e){error=/Unknown action/.test(e.message)?"Restart the dashboard to use this tab.":"Not started: "+e.message;show("motionResult",error);return null}
+ finally{busy=false;render()}
+}
+async function look(){
+ busy=true;error="";render()
+ try{
+  const r=await fetch("motion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"take_picture",slot:slotBox.value}),signal:AbortSignal.timeout(20000)})
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Rejected")
+  const img=new Image();img.src="data:image/jpeg;base64,"+d.picture;await img.decode()
+  crop=d;shot=img;points=[];canvas.hidden=false;draw()
+ }catch(e){error="No picture: "+e.message}finally{busy=false;render()}
+}
+canvas.onclick=async e=>{
+ if(busy||motionActive()||!crop)return
+ if(points.length===2)points=[]
+ const b=canvas.getBoundingClientRect()
+ points.push([(e.clientX-b.left)/b.width*crop.width,(e.clientY-b.top)/b.height*crop.height]);draw()
+ if(points.length===2)await send({action:"take_mark",slot:slotBox.value,points:points.map(([x,y])=>[crop.x0+x/crop.scale,crop.y0+y/crop.scale])})
+}
+async function run(step,mode){
+ const slot=slotBox.value,cell=cellBox.value
+ const what=step==="push"?(mode==="dry"?"Dry run the push at ":"Push over ")+slot:(mode==="dry"?"Dry run the pick of ":"Pick up ")+slot+" to "+cell
+ if(!await countdown(what,"Left arm."))return
+ const body={action:"take_"+step,slot,mode,ack:true};if(step==="pick")body.cell=cell
+ if(await send(body)){show("motionResult","Started: "+what);byId("runBox").scrollIntoView({block:"nearest"})}
+}
+byId("takePushDry").onclick=()=>run("push","dry")
+byId("takePush").onclick=()=>run("push","real")
+byId("takePickDry").onclick=()=>run("pick","dry")
+byId("takePick").onclick=()=>run("pick","real")
+byId("takeShow").onclick=look
+byId("takeYes").onclick=()=>view()?.pending&&send({action:"take_review",run:view().pending.run,ok:true})
+byId("takeNo").onclick=()=>view()?.pending&&send({action:"take_review",run:view().pending.run,ok:false})
+byId("takeReset").onclick=()=>send({action:"take_reset"})
+slotBox.onchange=()=>{crop=shot=null;points=[];canvas.hidden=true;error="";render()}
+setInterval(render,400)
+})()
+</script>
+<script>
+// Full turn: one press plays draw, flip, read, choose, discard, check (scripts/web_turn.py)
+;(()=>{
+const view=()=>motion?.turn||null,box=byId("turnSlot"),names={go:"Continue",end:"End the turn",retry:"Try again",done:"Done by hand",yes:"Yes",no:"No"}
+const faces=[..."mps"].flatMap(x=>[1,2,3,4,5,6,7,8,9].map(n=>n+x)).concat([1,2,3,4,5,6,7].map(n=>n+"z"),[1,2,3,4,5,6,7,8].map(n=>n+"f"))
+let busy=false,text="",asked=null,chosen=false
+box.append(...Array.from({length:40},(_,i)=>"W"+String(i+1).padStart(2,"0")).map(k=>new Option(k,k)));box.value="W39"
+box.onchange=()=>{chosen=true;text=""}
+async function ask(body,ms=30000){
+ busy=true;render()
+ try{return await motionAsk(body,ms)}catch(e){text=(/Unknown action/.test(e.message)?"Restart the dashboard to use this tab.":e.message);return null}finally{busy=false;render()}
+}
+const choice=()=>({slot:box.value,layer:byId("turnLayer").value,from_spot:byId("turnFrom").value==="spot"})
+function question(q){
+ if(asked===(q?.id||null))return
+ asked=q?.id||null;byId("turnQuestion").hidden=!q
+ if(!q)return
+ showPic("turnQuestionText",q.text)
+ const out=byId("turnAnswers"),send=async body=>{for(const b of out.querySelectorAll("button"))b.disabled=true
+  const d=await ask({action:"turn_answer",id:q.id,...body});if(!d)for(const b of out.querySelectorAll("button"))b.disabled=false}
+ out.replaceChildren()
+ for(const a of q.answers){
+  if(a==="face"){out.append(facePicker(f=>send({say:"face",face:f}),q.guesses||[]));continue}
+  const b=document.createElement("button");b.textContent=names[a];if(a===q.answers[0])b.className="go"
+  b.onclick=()=>send({say:a});out.append(b)
+ }
+ if(byId("flowNext").contains(byId("nextBox")))return       // Next action in Follow the game shows the same question
+ if(motionTab!=="turn")showTab("turn");byId("turnQuestion").scrollIntoView({block:"nearest"})
+}
+function render(){
+ const t=view(),run=t?.run
+ if(t)question(run?.need)
+ if(document.querySelector('.mtab[data-panel="turn"]').hidden)return
+ const active=motionActive()||busy
+ for(const id of ["turnSlot","turnLayer","turnFrom","turnBalls","turnAsk","turnCheck","turnRiverClear"])byId(id).disabled=active||!t
+ byId("turnGo").disabled=active||!t||!byId("turnBalls").checked
+ if(!t){show("turnState","Restart the dashboard to use this tab.");return}
+ show("turnState",text||[t.push_ok?"":"The push of the flipped tile has never run on the real arm. It asks before it touches the tile.",t.move_ok?"":"Moving the discard on from DH01 has never run on the real arm. A dry run comes first."].filter(Boolean).join(" "))
+ show("turnRiver",t.river?"River cells the arm fills: "+t.river.map(k=>k+(t.river_used.includes(k)?" (used)":"")).join(", ")+". "+(t.river_next?"Next: "+t.river_next+".":"All used: move the discard on DH01 by hand."):"")
+ show("turnTitle",!run?"The turn":run.active?"Running · "+clock(run.seconds):{done:"Turn finished",hu:"HuBot can win. Use the Hu reveal tab",stopped:"Turn ended"}[run.outcome]||"Turn ended")
+ if(!run)return
+ const rows=[...run.done.map(x=>[x.ok?"done":"later",(x.ok?"✓ ":"✗ ")+x.label+(x.reason?" · "+x.reason:"")]),...(run.now?[["now",run.now],...run.next.map(x=>["later",x])]:[])]
+ byId("turnSteps").replaceChildren(...rows.map(([st,label])=>{const li=document.createElement("li");li.dataset.state=st;li.append(document.createElement("span"),(()=>{const x=document.createElement("span");picText(x,label);return x})());return li}))
+ showPic("turnNote",[run.drawn?"New tile: "+run.drawn+".":"",run.choice?"Discard: "+run.choice.tile+(run.choice.source==="hand"?" from "+run.choice.slot:", the new tile")+".":"",run.note?run.note+".":""].filter(Boolean).join(" "))
+}
+byId("turnRiverClear").onclick=async()=>{const d=await ask({action:"turn_river",clear:true});if(d){text="River cleared for a new hand.";renderMotion(d)}}
+byId("turnCheck").onclick=async()=>{
+ text="Checking the hand, the spot and the arm's reach";const d=await ask({action:"turn_plan",...choice()});if(!d)return
+ const p=d.plan;text="Ready. The "+p.arm+" arm "+(p.from_spot?"starts from the tile on its spot":"takes "+p.slot+" "+({upper:"top",lower:"bottom"}[p.layer]))+". Hand: "+Object.values(p.hand).join(" ")+". Nothing moved.";render()
+}
+byId("turnGo").onclick=async()=>{
+ const c=choice(),each=byId("turnAsk").checked
+ if(!await countdown("Play the whole turn: "+(c.from_spot?"flip the tile on the spot":"take "+c.slot)+", read it, discard",each?"It asks before each motion.":"It runs through without asking, except when something is not clear."))return
+ text="Checking before the start";const d=await ask({action:"turn_start",...c,ask:each,balls:byId("turnBalls").checked,ack:true});if(d){text="";renderMotion(d)}
+}
+setInterval(render,300)
+})()
+</script>
+<script>
+// Next action: one button for whatever HuBot does next (scripts/next_action.py decides, scripts/web_turn.py plays).
+// 2026-12-17: the card sits in Follow the game while the game is followed (else in Pick and move), shows the running
+// turn's question with its answers, and every press ends in words on the card. The dashboard keeps one line per press
+// in outputs/integration/web_motion/next_action.jsonl, so a press that "did nothing" can be looked up afterwards
+;(()=>{
+const card=byId("nextBox"),go=byId("nextGo"),first=byId("nextText").textContent,ends={done:"The turn is finished. Press again for the next one.",hu:"HuBot can win. Confirm the Hu in Follow the game: both arms then show the hand by themselves.",stopped:"The turn ended."}
+const names={go:"Continue",end:"End the turn",retry:"Try again",done:"Done by hand",yes:"Yes",no:"No"}
+const faces=[..."mps"].flatMap(x=>[1,2,3,4,5,6,7,8,9].map(n=>n+x)).concat([1,2,3,4,5,6,7].map(n=>n+"z"),[1,2,3,4,5,6,7,8].map(n=>n+"f"))
+let busy=false,said=null,key="",since=0,asked=null
+const balls=byId("nextBalls"),sync=(a,b)=>a.addEventListener("change",()=>{b.checked=a.checked;byId("nextBallsLabel").classList.remove("need")})
+sync(balls,byId("turnBalls"));sync(byId("turnBalls"),balls)
+const inFlow=()=>byId("flowNext").contains(card)
+// What the card says after a press. It stays until the next press, or until the game moves on (5 s at least)
+const tell=(text,why="")=>{said={text,why,at:Date.now(),flow:flowNow?.text}}
+// Outcomes that end on the page (balls box, Cancel) go to the dashboard's log too. Quiet: no toast if refused
+const note=(what,text)=>motionAsk({action:"next_note",what,text:String(text||"").slice(0,200)}).catch(()=>{})
+function place(){                  // Follow the game when it is shown, else Pick and move
+ const home=byId("flow").hidden?byId("nextHome"):byId("flowNext")
+ if(card.parentNode!==home)home.append(card)
+}
+// What the button means right now: start (nothing runs), go and key (the turn waits for the operator), answer (the
+// turn asks something the button can not say), or nothing to press
+function now(){
+ if(!motion)return {kind:"off",text:"The arms are not connected to this page",why:"Start the dashboard with --web-motion to let the arms play."}
+ const run=motion.turn?.run,need=run?.active?run.need:null,j=motion.job
+ if(busy)return {kind:"busy",text:said?.text||"Looking at the table",why:said?.why||""}
+ if(need?.kind==="go")return {kind:"go",id:need.id,text:need.text,why:"Press Continue when the space is clear. STOP ends the turn."}
+ if(need)return {kind:"answer",id:need.id,need,text:need.text,why:"Answer here. STOP ends the turn."}
+ if(run?.active&&j?.prompt&&!j.finished&&j.prompt_keys?.includes("c"))return {kind:"key",id:j.prompt_id,text:j.prompt,why:"Continue goes on. STOP ends the turn."}
+ if(motionActive())return {kind:"busy",text:run?.active?"Now: "+(run.now||"finishing"):"An arm is moving",why:run?.active?run.note||"":""}
+ if(said)return {kind:"start",text:said.text,why:said.why||""}
+ // 2026-12-19 21:56 ("i still dont see the hu button"): an older turn's end ("The turn ended.") hid HuBot's win
+ if(flowNow?.hubot_won)return {kind:"start",text:"HuBot won: both arms show its hand by themselves",why:"Every hand tile is pushed face up. If they do not start, press Next action. Then press Next hand in Follow the game."}
+ if(run)return {kind:"start",text:ends[run.outcome]||ends.stopped,why:run.note||""}
+ const f=inFlow()?flowNow:null
+ if(f?.robot==="draw")return {kind:"start",text:"HuBot's part: "+f.text,why:"Press Next action. It checks the table, counts down, then the arm starts."}
+ if(f?.robot==="discard")return {kind:"start",text:"HuBot's part: "+f.text,why:"Press Next action. It says whether an arm does it or a person."}
+ if(f?.robot==="claim")return {kind:"start",text:"HuBot's claim: "+f.text,why:"Press Next action. The left arm pushes the claim tiles over face up, or it says what a person does."}
+ return {kind:"start",text:first,why:""}
+}
+// The running turn's question, with the same answers as the Full turn tab
+function answers(n){
+ const out=byId("nextAnswers"),q=n.kind==="answer"?n.need:null
+ if(asked===(q?.id??null))return
+ asked=q?.id??null;out.replaceChildren()
+ if(!q)return
+ const all=()=>out.querySelectorAll("button,select")
+ const send=async body=>{
+  if(Date.now()-since<700)return            // the question just appeared: a late click must not answer it
+  for(const b of all())b.disabled=true
+  try{renderMotion(await motionAsk({action:"turn_answer",id:q.id,...body},30000))}catch(e){for(const b of all())b.disabled=false}
+ }
+ for(const a of q.answers||[]){
+  if(a==="face"){out.append(facePicker(f=>send({say:"face",face:f}),q.guesses||[]));continue}
+  const b=document.createElement("button");b.type="button";b.textContent=names[a]||a;if(a===q.answers[0])b.className="go"
+  b.onclick=()=>send({say:a});out.append(b)
+ }
+}
+function render(){
+ place()
+ if(said?.at&&!busy&&said.flow!==flowNow?.text&&Date.now()-said.at>5000)said=null   // the game moved on since that press
+ const n=now(),k=n.kind+(n.id||"")
+ if(k!==key){key=k;since=Date.now();if(["go","key","answer"].includes(n.kind))said=null}
+ card.dataset.kind=n.kind
+ showPic("nextText",n.text);showPic("nextWhy",n.why||"");answers(n)
+ go.disabled=!["start","go","key"].includes(n.kind);go.textContent=["go","key"].includes(n.kind)?"Continue":"Next action"
+ byId("nextLook").disabled=n.kind!=="start"
+ for(const b of [balls,byId("nextEach")])b.disabled=!["start","busy"].includes(n.kind)||motionActive()
+}
+async function ask(body,ms=30000){
+ try{return await motionAsk(body,ms)}catch(e){tell("Nothing started",/Unknown action/.test(e.message)?"Restart the dashboard to use this button.":e.message);return null}
+}
+async function work(f){if(busy)return;busy=true;said=null;render();try{await f()}finally{busy=false;render()}}
+async function look(){
+ const d=await ask({action:"next_plan"});if(!d)return null
+ const n=d.next,title=n.text||"HuBot can not do it now"
+ if(!n.ready)toast("warn",title,n.why||"",{key:"post"})
+ tell(title,n.ready?"The arm can do this now.":n.why||"");return n
+}
+byId("nextLook").onclick=()=>work(look)
+go.onclick=()=>{
+ const n=now()
+ if(Date.now()-since<700)return          // the button just changed its meaning: a late second click must not count
+ if(n.kind==="key")return byId("motionContinue").click()
+ if(n.kind==="go")return work(async()=>{tell("Continuing");const d=await ask({action:"turn_answer",id:n.id,say:"go"});if(d){said=null;renderMotion(d)}})
+ if(n.kind==="start")work(async()=>{
+  const p=await look();if(!p?.ready)return
+  if(p.kind==="hu"){              // HuBot won: the Hu reveal tab's "Hu with both arms" in one press (operator 2026-12-19)
+   if(!await countdown(p.text,"Both arms move at the same time. Every hand tile is pushed in one go without asking. SPACE or STOP ARM stops both arms.")){tell("Cancelled. Nothing moved.");note("cancelled",p.text);return}
+   tell("Starting: "+p.text);render()
+   const d=await ask({action:"next_start",slot:"",layer:"",from_spot:false,kind:"hu",sequence:p.sequence,ask:false,balls:true,ack:true});if(d){said=null;renderMotion(d)}
+   return
+  }
+  if(!balls.checked){
+   byId("nextBallsLabel").classList.add("need")
+   tell(p.text,"Fit the 4 mm balls on both left jaw tips, tick the box below, then press Next action again. Nothing moved.")
+   toast("warn","Tick the 4 mm balls box first","Fit the balls on both left jaw tips, tick the box, then press Next action again. Nothing moved.",{key:"post"})
+   note("balls not ticked",p.text);return
+  }
+  const each=byId("nextEach").checked
+  if(!await countdown(p.text,p.kind==="move"?"It looks before and after. Nothing else moves.":each?"Then it waits for your next press.":"Then it goes on by itself: flip, read, choose, discard. It asks only when something is not clear.")){tell("Cancelled. Nothing moved.");note("cancelled",p.text);return}
+  tell("Starting: "+p.text);render()
+  if(p.kind!=="move"){byId("turnSlot").value=p.slot;byId("turnLayer").value=p.layer;byId("turnFrom").value=p.from_spot?"spot":"wall"}   // the Full turn tab shows this turn
+  const d=await ask({action:"next_start",slot:p.slot,layer:p.layer,from_spot:p.from_spot,...(p.mode==="game"?{kind:p.kind,sequence:p.sequence}:{}),ask:each,balls:true,ack:true});if(d){said=null;renderMotion(d)}
+ })
+}
+setInterval(render,200)
+// 2026-12-19 operator: "after hu it should be more direct and just do the dual arm hu directly". Confirming HuBot's Hu
+// in Follow the game is the go: the page starts Hu with both arms by itself, once per win, with every check of the
+// Next action press (next_plan, then next_start). Not ready yet (the hu plan, a held arm): it looks again every 3 s,
+// 20 times at most, quietly. A stopped reveal is not started again: Next action does that.
+let huAuto={seq:null,tries:0,started:false}
+setInterval(()=>{
+ const f=flowNow
+ if(!f?.hubot_won){huAuto={seq:null,tries:0,started:false};return}
+ if(huAuto.seq!==f.sequence)huAuto={seq:f.sequence,tries:0,started:false}
+ if(huAuto.started||huAuto.tries>=20||busy||!motion||motionActive()||countStop)return
+ huAuto.tries++
+ work(async()=>{
+  let d=null
+  try{d=await motionAsk({action:"next_plan"})}catch(e){return}
+  const p=d?.next
+  if(/hand is shown|no tile standing/.test(p?.why||"")){huAuto.started=true;return}   // done already: stop looking (22:47, 22 looks)
+  if(!p?.ready||p.kind!=="hu"){if(p?.why)tell(p.text||"HuBot won",p.why);return}
+  huAuto.started=true
+  if(!await countdown(p.text,"Both arms move at the same time. SPACE or STOP ARM stops both arms.")){tell("Cancelled. Nothing moved.");note("cancelled",p.text);return}
+  tell("Starting: "+p.text);render()
+  const r=await ask({action:"next_start",slot:"",layer:"",from_spot:false,kind:"hu",sequence:p.sequence,ask:false,balls:true,ack:true})
+  if(r){said=null;renderMotion(r);note("auto hu","started after the confirmed Hu")}else huAuto.started=false
+ })
+},3000)
+// --start-at-default: the first page after the start sends both arms to their saved positions without a press.
+// No countdown since 2026-12-18 (operator: "yes remove the start countdown too"): they move as soon as the page opens.
+// STOP ARM and SPACE stop them
+let autoAsked=false
+setInterval(async()=>{
+ if(autoAsked||motion?.auto_default!=="waiting"||motionActive()||!byId("countBox").hidden)return
+ autoAsked=true
+ try{
+  if(!(await motionAsk({action:"auto_default"})).go)return
+  said={text:"Getting ready: both arms go to their saved positions",why:"SPACE or STOP ARM stops them."}
+  await goDefaultBoth()
+  said=motion?.holding?.left&&motion?.holding?.right?{text:"Ready. Both arms are held at their saved positions.",why:"Press Next action."}:{text:"Not ready",why:byId("motionResult").textContent}
+ }catch(e){said={text:"Not ready",why:e.message}}
+},500)
+})()
 </script>
 </html>

@@ -1,0 +1,4 @@
+# 2026-12-17 hu reveal with both arms: parallel pipeline (right parks, left opens the door at H06, both finish)
+demos.dual_hu parallel --seed 0 --video
+demos.dual_hu parallel --seed 1
+demos.dual_hu parallel --seed 2

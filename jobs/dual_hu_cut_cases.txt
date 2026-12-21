@@ -1,0 +1,2 @@
+# 2026-12-17 parallel hu with the corrected cut (right H07..H09)
+demos.dual_hu parallel --seed 0 --video

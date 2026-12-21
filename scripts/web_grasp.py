@@ -10,7 +10,7 @@ from scripts.pin_target import pickup_candidate
 
 
 def solve(
-    model, start, center, yaw, width, sign, destination, hover_mm=80, *, trace=None
+    model, start, center, yaw, width, sign, destination, hover_mm=80, *, trace=None, approach_only=False
 ):
     """Screen a fixed jaw approach, vertical lift and optional placement."""
     axis = np.deg2rad(yaw + (90 if width == 22 else 0))
@@ -57,7 +57,9 @@ def solve(
         ("Grab", jaw),
         ("Lift", jaw + [0, 0, hover_mm + 7]),
     ]
-    if destination is not None:
+    if approach_only:
+        stages = stages[:1]
+    elif destination is not None:
         goal = jaw.copy()
         goal[:2] += destination[:2] - center[:2]
         goal[2] = 7
@@ -147,17 +149,42 @@ def solve(
     )
 
 
+def check_joint_map(arm, snapshot, mapping, calibration):
+    import hashlib
+    import json
+
+    key = hashlib.sha256(calibration).hexdigest()
+    if snapshot.get("calibration_sha256") != key:
+        raise ValueError(f"{arm} needs a fresh joint audit after calibration")
+    for field in ("calibration_sha256", "servo_calibration_sha256"):
+        if mapping.get(field) and mapping[field] != key:
+            raise ValueError(f"{arm} needs a new wrist joint map after calibration")
+    for name, joint in json.loads(calibration).items():
+        if any(mapping["joints"][name][k] != joint[k] for k in ("range_min", "range_max")):
+            raise ValueError(f"{arm} needs a new wrist joint map after calibration")
+
+
+def read_calibration(arm):
+    from scripts.real_arm_model import WS
+
+    return (WS / f"configs/calibration/so101_{arm}.json").read_bytes()
+
+
 def plan(check, snapshot, observation, arm, grip, drop):
+    import yaml
     from scripts.real_arm_model import RealArmModel
+
+    model = RealArmModel(arm=arm)
+    check_joint_map(arm, snapshot[arm], yaml.safe_load(model.map_path.read_text()), read_calibration(arm))
 
     candidate = pickup_candidate(observation, check.survey, arm)
     g = observation["geometry"]
     center = np.asarray(g["center_mm"], float)
-    model = RealArmModel(arm=arm)
     base = np.asarray(check.survey["arms"][arm]["nominal_table_from_base"])
     if not np.allclose(base[:3, :3], np.eye(3)):
         raise ValueError("Unsupported nominal base orientation")
-    model.base = base[:3, 3] / 1000
+    if not model.calibration_file:
+        model.base = base[:3, 3] / 1000
     start = model.q(snapshot[arm]["positions"])
     dest = None if drop is None else check.s.plane([drop], 0)[0]
     if dest is not None and (
@@ -212,7 +239,8 @@ def plan(check, snapshot, observation, arm, grip, drop):
             [
                 *snapshot[arm]["blocks"],
                 *best["blocks"],
-                "Nominal base and wrist transforms only",
+                ("Fitted base and wrist. Independent TCP accuracy unverified"
+                 if model.calibration_file else "Nominal base and wrist transforms only"),
                 "Preview uses saved joints. Independent stop and motion authorization unverified",
                 "Full path and neighboring tiles not verified",
             ]
@@ -223,6 +251,10 @@ def plan(check, snapshot, observation, arm, grip, drop):
     return dict(
         arm=arm,
         target_id=candidate["target_id"],
+        map_file=str(model.map_path),
+        base_mm=(model.base * 1000).tolist(),
+        survey=check.s.version,
+        stamp_ns=observation.get("rgb_ns"),
         motion_allowed=False,
         blocks=blocks,
         selected=best["width"],

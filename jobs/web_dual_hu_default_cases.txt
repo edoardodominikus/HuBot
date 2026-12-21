@@ -1,0 +1,13 @@
+# 2026-12-19: hu and claim from the held default poses (no torque off, no folds), both arms at once
+# baseline: the old folded start
+demos.web_dual_hu_sim run --seed 0 --untimed --fast
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --start-default
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --start-default
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --start-default
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --start-default --sag --real-lag 1
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --start-default --sag --real-lag 1.3 --row 2 0.7
+# claims: tiles split over both arms by share, or one arm only
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --start-default --only H04 H10
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --start-default --only H03 H05 H06
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --start-default --only H11 H12 H13
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --start-default --real-lag 1 --only H06 H07 H08

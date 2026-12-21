@@ -1,4 +1,4 @@
-"""Proposed physical discard centers in mm from left and HuBot edges."""
+"""Assigned physical discard centers in mm from left and HuBot edges."""
 
 import csv
 from itertools import combinations
@@ -7,7 +7,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+SEATS = ("HuBot", "Right", "Far", "Left")
+# The printed mark identifies the player even when the turn order disagrees.
+# Shared overflow has no owner until the operator identifies the player.
+DISCARD_SEATS = {
+    f"D{code}{n:02}": seat if code != "X" else None
+    for seat, code in enumerate("HRFLX")
+    for n in range(1, 9 if code == "X" else 17)
+}
+
+
 def positions():
+    from scripts.layout_variant import apply
+    yield from apply(_positions())
+
+
+def _positions():
     across = [187.5 + 25 * i for i in range(8)]
     for code, ys in [("H", [246, 205]), ("F", [340, 375]), ("X", [410])]:
         for row, y in enumerate(ys):
@@ -42,6 +57,8 @@ def check():
             )
             for r in csv.DictReader(f)
         ]
+    from scripts.layout_variant import apply
+    fixed = [("fixed " + r[0], *r[1:]) for r in apply((r[0][6:], *r[1:]) for r in fixed)]
     slots = list(positions())
     assert len(slots) == len(set(r[0] for r in slots)) == 72
     gaps = []

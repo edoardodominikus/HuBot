@@ -10,15 +10,15 @@ import numpy as np
 
 from scripts.commission_table import Survey, digest
 from scripts.connected_wall import stacks
-from scripts.discard_layout import positions
+from scripts.discard_layout import DISCARD_SEATS, SEATS, positions
 from scripts.flower_row import flowers, table_rows
 from scripts.physical_session import read_json
 from scripts.public_discard import check_row, slot_items
 from scripts.turn_evidence import publish
+from xlerobot_mahjong.claim_review import bind, window
 from xlerobot_mahjong.commissioning import replay
 from xlerobot_mahjong.engine_player import ENGINE_FACES
 
-SEATS = ("HuBot", "Right", "Far", "Left")
 CLAIMS = {
     "PON": "PONG_CONFIRMED",
     "KONG": "KONG_CONFIRMED",
@@ -58,15 +58,12 @@ def wall_evidence(image, samples):
     return green.sum(axis=2) >= 8
 
 
-def draw_hint(records, phase):
-    """Count reviewed draw events using the fixed W01 break and W40 reserve."""
-    if not records or phase not in ("awaiting_draw", "awaiting_replacement_draw"):
-        return None
-    if records[-1]["drawable"] <= 0:
-        return None
+def wall_position(records):
+    """(tiles taken from the W01 end, tiles taken from the W40 end) after the confirmed events."""
     head = 0
     tail = 64 - records[0]["drawable"]
     for before, after in zip(records, records[1:]):
+        tail += after.get("wall_late", 0)   # an earlier player's replacement, noticed only now
         event = after["event"]["event_type"]
         if event == "DRAW_CONFIRMED":
             head += 1
@@ -77,12 +74,29 @@ def draw_hint(records, phase):
                 tail += 1
             else:
                 head += 1
+        elif event == "REPLACEMENT_TAKEN_CONFIRMED":
+            tail += 1
+    return head, tail
+
+
+def wall_tile(used, end):
+    """(slot, layer) of the tile that leaves next when `used` tiles are gone from the head or tail."""
+    stack = 1 + used // 2 if end == "head" else 40 - used // 2
+    return f"W{stack:02}", "lower" if used % 2 else "upper"
+
+
+def draw_hint(records, phase):
+    """Count reviewed draw events using the fixed W01 break and W40 reserve."""
+    if not records or phase not in ("awaiting_draw", "awaiting_replacement_draw"):
+        return None
+    if records[-1]["drawable"] <= 0:
+        return None
+    head, tail = wall_position(records)
     if head + tail >= 80 or head < 0 or tail < 0:
         return None
-    stack, used = (
-        (1 + head // 2, head) if phase == "awaiting_draw" else (40 - tail // 2, tail)
+    return " ".join(
+        wall_tile(head, "head") if phase == "awaiting_draw" else wall_tile(tail, "tail")
     )
-    return f"W{stack:02} " + ("lower" if used % 2 else "upper")
 
 
 def public_ownership(items, confirmed):
@@ -91,8 +105,8 @@ def public_ownership(items, confirmed):
             slot=slot,
             tile=box["tile"],
             seat=confirmed.get(slot, {}).get("seat")
-            if slot[1] == "X"
-            else "HRFL".index(slot[1]),
+            if DISCARD_SEATS[slot] is None
+            else DISCARD_SEATS[slot],
             confirmed=slot in confirmed and confirmed[slot]["tile"] == box["tile"],
         )
         for slot, box in sorted(items.items())
@@ -127,7 +141,7 @@ def stable(scans, layout="connected"):
             t is not None and t not in ENGINE_FACES[:34] for t in rack
         ):
             raise ValueError("Unknown rack identity")
-        items = slot_items(scan["boxes"], None)
+        items = slot_items(scan["boxes"])
         for b in scan["boxes"]:
             if b["slots"] and (
                 len(b["slots"]) != 1 or rack[b["slots"][0] - 1] != b["tile"]
@@ -151,19 +165,27 @@ def stable(scans, layout="connected"):
     return [t for t in rack if t], items
 
 
-def active(records, state):
-    refs = {e["event_id"] for pile in state["discards"] for e in pile}
+def active(records, state, moves=None):
+    """{cell: tile} of the confirmed discards. moves: HuBot's settled discards that were put on another cell since
+    (turn_flow), {event id: dict(slot, flat_xy_mm)}. slot None: taken off the table, still public but without a cell."""
+    refs = {e["event_id"]: e["tile_type"] for pile in state["discards"] for e in pile}
     result = {}
     for rec in records:
         e = rec.get("event", {})
         if e.get("event_id") in refs:
             target = rec.get("target", {})
+            to = (moves or {}).get(e["event_id"])
+            if to and to["slot"] is None:
+                del refs[e["event_id"]]
+                continue
+            if to:
+                target = dict(target, slot=to["slot"], flat_xy_mm=to["flat_xy_mm"])
             if not target.get("slot") or target["slot"] in result:
                 raise ValueError(
                     "Missing or duplicate discard location. Reconcile history"
                 )
             result[target["slot"]] = dict(
-                target, seat=e["seat"], tile=e["tile_type"], id=e["event_id"]
+                target, seat=e["seat"], tile=refs[e["event_id"]], id=e["event_id"]
             )
     if len(result) != len(refs):
         raise ValueError("Missing public history")
@@ -171,7 +193,7 @@ def active(records, state):
 
 
 def evaluate(
-    records, state, scans, dealer=3, drawable=64, claim=None, layout="connected"
+    records, state, scans, dealer=3, drawable=64, claim=None, layout="connected", moves=None
 ):
     rack, items = stable(scans, layout)
     row = flowers(scans[-1], layout)
@@ -192,7 +214,7 @@ def evaluate(
         or len(row) != len(prior) + 1
     ):
         raise ValueError("Check previous flowers and current draw")
-    old = active(records, state) if state else {}
+    old = active(records, state, moves) if state else {}
     hand = Counter(state["robot_hand"]) if state else Counter()
     now = Counter(rack)
     for k in old.keys() & items.keys():
@@ -308,8 +330,15 @@ def evaluate(
             pass
         else:
             slot = check_row(old, items, seat)
-            latest = dict(items[slot], seat=seat, id=f"table-{n}")
-            add("Confirm discard", "DISCARD_CONFIRMED", tile_type=latest["tile"])
+            owner = DISCARD_SEATS[slot]
+            actor = seat if owner is None else owner
+            latest = dict(
+                items[slot],
+                seat=actor,
+                id=f"table-{n}",
+                attribution="manual overflow" if owner is None else "assigned row",
+            )
+            add("Confirm discard", "DISCARD_CONFIRMED", actor, tile_type=latest["tile"])
             rec = options["Confirm discard"]
             rec["target"] = latest
             preview = replay([*records, rec])
@@ -324,6 +353,13 @@ def evaluate(
         if items.keys() == old.keys() and now == hand:
             latest = dict(items[slot], seat=seat, id=source)
             add("All players passed", "NO_CLAIM_CONFIRMED", source_event_id=source)
+            if claim and claim.get("action") == "Confirm opponent Hu":
+                actor = claim.get("claimant")
+                if type(actor) is not int or actor not in (1, 2, 3) or actor == seat:
+                    raise ValueError("Invalid opponent Hu declaration")
+                add(
+                    "Confirm opponent Hu", "HU_CONFIRMED", actor, source_event_id=source
+                )
             if action in CLAIMS:
                 x, y = latest["flat_xy_mm"]
                 target = dict(
@@ -410,12 +446,28 @@ def evaluate(
 
 class Advisor:
     def __init__(
-        self, path, live, layout="connected", empty_grid=None, registration=None
+        self,
+        path,
+        live,
+        layout="connected",
+        empty_grid=None,
+        registration=None,
+        *,
+        auto_discards=False,
+        auto_turns=False,
     ):
         self.layout = layout
         marks = marks_for(layout)
         self.path = path
         self.live = live
+        if (auto_discards or auto_turns) and (not live or empty_grid is None):
+            raise ValueError(
+                "Automatic discard review requires live capture and a paper reference"
+            )
+        self.auto_discards = auto_discards
+        self.auto_status = (
+            "Waiting for a human discard" if auto_discards else "Manual confirmation"
+        )
         self.lock = threading.Lock()
         self.session = read_json(path / "session.json")
         self.pose = Survey(path / "pose.json")
@@ -430,7 +482,7 @@ class Advisor:
                 marks, self.pose.project([[x, y, 14] for _, x, y in marks]).tolist()
             )
         ]
-        self.hashes = {}
+        self.reviewed = {}
         self.samples = wall_samples(self.pose)
         self.wall_cache = {}
         self.paper = None
@@ -440,8 +492,59 @@ class Advisor:
             from scripts.printed_grid import PrintedGrid
 
             self.paper = PrintedGrid(path, empty_grid, registration, marks)
+        self.flow = None
+        if auto_turns:
+            from scripts.turn_flow import TurnFlow
 
-    def scans(self, key):
+            self.flow = TurnFlow(self, {k: (x, y) for k, x, y in marks if k in DISCARD_SEATS})
+            self.auto_status = "Following the game"
+
+    def scan(self, k):
+        """One verified detector result, with the printed paper removed. Kept until one of its files changes."""
+        result = self.path / "detections" / (k + ".json")
+        frame = self.path / "frames" / k
+        files = [result, frame / "bundle.json", frame / "rgb.png"]
+        if self.paper:
+            files.append(frame / "depth.png")
+        sig = [(s.st_mtime_ns, s.st_size) for s in (f.stat() if f.exists() else None for f in files) if s]
+        known = self.reviewed.get(k)
+        if known and known[0] == sig and len(sig) == len(files):
+            return known[1]
+        scan = read_json(result)
+        meta = read_json(frame / "bundle.json")
+        if (
+            not meta
+            or not scan
+            or any(
+                scan.get(f) != meta.get(f)
+                for f in (
+                    "source",
+                    "bundle",
+                    "session",
+                    "calibration",
+                    "rgb_sha256",
+                    "saved_ns",
+                    "twin_version",
+                    "arrival_monotonic_ns",
+                )
+            )
+            or meta["source"] != "live"
+            or meta["session"] != self.session["id"]
+            or meta["calibration"] != self.pose.version
+            or meta["bundle"] != k
+            or meta["arrival_monotonic_ns"]["rgb"] != int(k)
+        ):
+            raise ValueError("Mismatched observation or camera pose")
+        if digest(frame / "rgb.png") != meta["rgb_sha256"]:
+            raise ValueError("RGB evidence changed")
+        if self.paper:
+            scan = dict(self.paper.review(scan, meta), raw_boxes=scan["boxes"])
+        self.reviewed[k] = sig, scan
+        while len(self.reviewed) > 24:
+            self.reviewed.pop(next(iter(self.reviewed)))
+        return scan
+
+    def scans(self, key, *, history=False):
         folder = self.path / "detections"
         ids = sorted(
             (
@@ -455,46 +558,20 @@ class Advisor:
             raise ValueError("Waiting for queued YOLO results")
         rows = []
         for k in ids:
-            scan = read_json(folder / (k + ".json"))
-            frame = self.path / "frames" / k
-            meta = read_json(frame / "bundle.json")
-            if (
-                not meta
-                or any(
-                    scan.get(f) != meta.get(f)
-                    for f in (
-                        "source",
-                        "bundle",
-                        "session",
-                        "calibration",
-                        "rgb_sha256",
-                        "saved_ns",
-                        "arrival_monotonic_ns",
-                    )
-                )
-                or meta["source"] != "live"
-                or meta["session"] != self.session["id"]
-                or meta["calibration"] != self.pose.version
-                or meta["bundle"] != k
-                or meta["arrival_monotonic_ns"]["rgb"] != int(k)
-            ):
-                raise ValueError("Mismatched observation or camera pose")
-            file = frame / "rgb.png"
-            stat = file.stat()
-            sig = (stat.st_mtime_ns, stat.st_size, meta["rgb_sha256"])
-            if self.hashes.get(k) != sig:
-                if digest(file) != meta["rgb_sha256"]:
-                    raise ValueError("RGB evidence changed")
-                self.hashes[k] = sig
+            scan = self.scan(k)
             if rows and (
                 int(k) - int(rows[-1]["bundle"]) > 1_000_000_000
                 or scan["weights"] != rows[-1]["weights"]
             ):
                 raise ValueError("Need consecutive observations from one detector")
-            rows.append(self.paper.review(scan, meta) if self.paper else scan)
-        if self.live and (
-            not 0 <= time.monotonic_ns() - int(key) <= 2_000_000_000
-            or (self.path / "finished.json").exists()
+            rows.append(scan)
+        if (
+            self.live
+            and not history
+            and (
+                not 0 <= time.monotonic_ns() - int(key) <= 2_000_000_000
+                or (self.path / "finished.json").exists()
+            )
         ):
             raise ValueError("Live evidence expired. Use session review")
         return rows
@@ -507,15 +584,127 @@ class Advisor:
             layout=self.layout,
             wall=["unknown"] * 40,
             ownership=[],
+            discard_mode=self.auto_status,
             draw_hint=None,
         )
         try:
             context.update(self.inspect(key, context=context))
         except (ValueError, KeyError, OSError, TypeError) as exc:
             context["blocked"] = str(exc)
+        if self.flow:
+            context["flow"] = self.flow.view()
+            # The lists on the page come from the confirmed game when the strict three scan check has no answer
+            for k, v in self.flow.table().items():
+                if not context.get(k):
+                    context[k] = v
         return context
 
-    def inspect(self, key, selection=None, *, context=None):
+    def observe_discard(self, scene):
+        """Called only by the local live consumer. HTTP requests cannot opt in."""
+        if not self.auto_discards or not self.live or scene.get("mode") != "live":
+            return
+        event = scene.get("proposal") or {}
+        if event.get("event") != "discard candidate":
+            return
+        if not event.get("compatible") or DISCARD_SEATS.get(event["slot"]) not in (
+            1,
+            2,
+            3,
+        ):
+            self.auto_status = (
+                "Review required for " + event["slot"] + ". Check the player and turn."
+            )
+            return
+        try:
+            saved = self.inspect(str(scene["stamp_ns"]), automatic=scene)
+        except (ValueError, KeyError, TypeError, OSError, cv2.error) as exc:
+            self.auto_status = f"Review {event['slot']} manually. {exc}"
+            return
+        self.auto_status = f"Recorded {SEATS[event['seat']]} {event['face']} at {event['slot']} · {saved['saved']}"
+        return saved
+
+    def checked_discard(self, scene, state, records, scans):
+        """Reconcile the depth transition against independent printed grid and game checks."""
+        from scripts.session_scan import CHECKPOINT
+        from scripts.stack_height import MARKER_MOVED_PX
+
+        event = scene["proposal"]
+        slot = event["slot"]
+        owner = DISCARD_SEATS.get(slot)
+        if (
+            not self.auto_discards
+            or not self.live
+            or not self.paper
+            or scene["mode"] != "live"
+            or scene["session"] != self.session["id"]
+            or not scene["version"]
+            or scene["version"] != self.session.get("twin_version")
+            or scene["weights"] != CHECKPOINT
+            or scene.get("review")
+            or not state
+            or state["phase"] != "awaiting_discard"
+            or state["sequence"] != event["sequence"]
+            or owner not in (1, 2, 3)
+            or state["current_seat"] != owner
+            or event["seat"] != owner
+            or event["event"] != "discard candidate"
+            or not event["compatible"]
+        ):
+            raise ValueError("Discard row, game or capture changed")
+        if any(
+            scene["marker"].get(k) is None
+            or not 0 <= scene["marker"][k] <= MARKER_MOVED_PX
+            for k in ("rms_px", "survey_rms_px")
+        ):
+            raise ValueError("Check overhead registration")
+        before = self.scans(str(event["baseline"][-1]), history=True)
+        if (
+            len(before) != 3
+            or len(scans) != 3
+            or event["baseline"] != [int(s["bundle"]) for s in before]
+            or event["support"] != [int(s["bundle"]) for s in scans]
+            or event["baseline"][0] < int(records[-1]["observation"])
+            or not 0 < event["support"][0] - event["baseline"][-1] <= 1_000_000_000
+            or event["stamp_ns"] != event["support"][-1]
+            or event["stamp_ns"] != scene["stamp_ns"]
+            or any(
+                s["weights"] != CHECKPOINT or s.get("twin_version") != scene["version"]
+                for s in before + scans
+            )
+        ):
+            raise ValueError(
+                "Need matching clear observations before and after the discard"
+            )
+        # Both triples must independently agree with the same confirmed hand.
+        baseline = evaluate(records, state, before, layout=self.layout)
+        if baseline["latest"] is not None or baseline["options"]:
+            raise ValueError("Baseline already contains a change")
+        view = evaluate(records, state, scans, layout=self.layout)
+        rec = view["options"].get("Confirm discard")
+        if (
+            not rec
+            or rec["target"]["slot"] != slot
+            or rec["event"]["tile_type"] != event["face"]
+            or rec["event"]["seat"] != owner
+            or any(
+                [c["kind"] for c in scan["paper_checks"] if c["slot"] == slot]
+                != ["raised"]
+                for scan in scans
+            )
+        ):
+            raise ValueError("Visible result and assigned row disagree")
+        rec.update(
+            confirmed_by="automatic assigned row",
+            row_evidence=dict(
+                event,
+                version=scene["version"],
+                weights=scene["weights"],
+                marker_rms_px=scene["marker"]["survey_rms_px"],
+            ),
+        )
+        return rec
+
+    def inspect(self, key, selection=None, *, context=None, automatic=None):
         with self.lock:
             turn = read_json(self.path / "turn.json", {})
             records = turn.get("records", [])
@@ -531,6 +720,9 @@ class Advisor:
                 raise ValueError("Use a separate session without robot tasks")
             if not key:
                 raise ValueError("Waiting for queued YOLO results")
+            pending = window(state, records[-1]["drawable"]) if state else None
+            if context is not None:
+                context["claim_window"] = pending
             scans = self.scans(key)
             if self.paper and context is not None:
                 context["paper_rejected"] = sum(
@@ -540,7 +732,7 @@ class Advisor:
                     x["kind"] == "uncertain" for s in scans for x in s["paper_checks"]
                 )
                 context["paper_reference"] = self.paper.reference_sha
-            if self.live:
+            if self.live and automatic is None:
                 latest = read_json(self.path / "latest_detection.json", {}).get(
                     "bundle"
                 )
@@ -551,6 +743,28 @@ class Advisor:
                     newer = self.scans(latest)
                     stable([scans[-1], newer[-2], newer[-1]], self.layout)
                     stable(newer, self.layout)
+            if automatic is not None:
+                rec = self.checked_discard(automatic, state, records, scans)
+                newer = read_json(self.path / "latest_detection.json", {}).get("bundle")
+                if newer != key:
+                    if not newer or int(newer) < int(key):
+                        raise ValueError("Observation changed")
+                    recent = self.scans(newer)
+                    stable([scans[-1], *recent[-2:]], self.layout)
+                    stable(recent, self.layout)
+                    if any(
+                        s["weights"] != automatic["weights"]
+                        or s.get("twin_version") != automatic["version"]
+                        for s in recent
+                    ):
+                        raise ValueError("Detection settings changed during review")
+                if (
+                    not 0 <= time.monotonic_ns() - int(key) <= 2_000_000_000
+                    or (self.path / "finished.json").exists()
+                ):
+                    raise ValueError("Live evidence expired")
+                publish(self.path, [*records, rec], paper=self.paper)
+                return {"saved": rec["event"]["event_id"]}
             if context is not None and len(scans) == 3:
                 projections = {}
                 for scan in scans:
@@ -567,7 +781,7 @@ class Advisor:
                     "green" if green else "unknown" for green in positive
                 ]
                 visible, items = stable(scans, self.layout)
-                prior = active(records, state) if state else {}
+                prior = active(records, state, self.flow.moves if self.flow else None) if state else {}
                 context.update(
                     ownership=public_ownership(items, prior),
                     observed=visible,
@@ -602,16 +816,22 @@ class Advisor:
                     selection["drawable"],
                     selection,
                     self.layout,
+                    self.flow.moves if self.flow else None,
                 )
                 rec = view["options"].get(selection["action"])
                 if not rec:
                     raise ValueError("Unavailable confirmation")
+                if pending:
+                    bind(state, records[-1]["drawable"], selection, rec)
                 if self.live and time.monotonic_ns() - int(key) > 2_000_000_000:
                     raise ValueError("Live evidence expired")
                 publish(self.path, [*records, rec], paper=self.paper)
                 return {"saved": rec["event"]["event_id"]}
-            view = evaluate(records, state, scans, layout=self.layout)
+            view = evaluate(records, state, scans, layout=self.layout, moves=self.flow.moves if self.flow else None)
             view["actions"] = list(view.pop("options"))
+            view["claim_window"] = pending
+            if pending and "All players passed" in view["actions"]:
+                view["actions"].append("Confirm opponent Hu")
             if view.get("review_claim"):
                 view["actions"] = ["Confirm opponent meld"]
             return dict(

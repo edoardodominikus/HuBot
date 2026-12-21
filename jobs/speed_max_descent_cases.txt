@@ -1,0 +1,17 @@
+# 2026-12-17 one trajectory descents
+draw_right right_100
+draw_right s200
+draw_right s200_d30
+draw_right s200_d40
+discard_right right_100
+discard_right s200
+discard_right s200_d30
+discard_right s200_d40
+draw_left left_now
+draw_left s200
+draw_left s200_d30
+draw_left s200_d40
+discard_left left_now
+discard_left s200
+discard_left s200_d30
+discard_left s200_d40

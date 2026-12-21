@@ -1,0 +1,45 @@
+{
+ "source": "20261216-200948-hu-left-dry (real left arm dry run, wrist camera above each slot)",
+ "arm": "left",
+ "q_raw": {
+  "H03": {
+   "shoulder_pan": 2870,
+   "shoulder_lift": 2830,
+   "elbow_flex": 972,
+   "wrist_flex": 3019,
+   "wrist_roll": 3670
+  },
+  "H02": {
+   "shoulder_pan": 2898,
+   "shoulder_lift": 2875,
+   "elbow_flex": 973,
+   "wrist_flex": 2865,
+   "wrist_roll": 2856
+  },
+  "H01": {
+   "shoulder_pan": 2894,
+   "shoulder_lift": 2935,
+   "elbow_flex": 973,
+   "wrist_flex": 2625,
+   "wrist_roll": 3743
+  },
+  "H17": {
+   "shoulder_pan": 1967,
+   "shoulder_lift": 1600,
+   "elbow_flex": 2406,
+   "wrist_flex": 3078,
+   "wrist_roll": 2854
+  }
+ },
+ "shift_before": {
+  "H03": [
+   -3.0,
+   -0.8
+  ],
+  "H17": [
+   3.0,
+   -3.0
+  ]
+ },
+ "note": "H01: the printed layout alone lined up 11 mm wrong along the row; the tile edges show the neighbours' error. H17: no tile stood there."
+}

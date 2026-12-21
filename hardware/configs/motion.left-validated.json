@@ -1,11 +1,12 @@
 {
+  "_note": "Settings used on the LEFT arm up to 2026-12-21. Every 'approved' flag is switched off on purpose: copy this file to motion.json, review the values on your own arm, then approve each section.",
   "approved": false,
   "calibration_file": "configs/calibration/so101_left.json",
   "specification_source": "FEETECH STS memory table, https://ftservo.github.io/ftservo-wiki/en/reference/parameter/memory-sts/",
-  "reviewed_by": "2026-11-19 supervised shoulder-pan retest only. Operator approved 50-count step, 10-count tolerance, 50-count session window after two 12-count nudges stalled 6 counts short (P=16, I=0). Speed 50, acceleration 1, torque cap 300 unchanged. Live operator confirmation required by controller. 2026-11-19: shoulder_pan 50-count test PASSED. Operator approved wrist_roll cable-safe range [2150, 4000] (cable tight at 2053 and past the 4095/0 seam at 1446; neutral ~2950) for the stage 3 single-joint wrist_roll test. 2026-11-19: wrist_roll test PASSED. Operator approved wrist_flex range [1583, 3130] (calibration range less 50 counts each end) for the stage 4 single-joint test. 2026-11-19: wrist_flex return sagged 14 counts (timeout). Operator approved settle-and-correct: up to 3 Goal_Position corrections, goal at most 40 counts past target, inside the range. 2026-11-19: wrist_flex retest PASSED with one correction. Operator approved elbow_flex range [701, 2841] (bottom 50 counts in; top at the calibrated limit because the rest pose reads 2835) for the stage 5 single-joint test. 2026-11-19: elbow_flex PASSED; settle logic fixed (1.5 s minimum before correcting). Operator approved shoulder_lift range [1015, 3198] (bottom at calibrated limit because rest pose reads 1023; top 50 counts in) for the stage 6 single-joint test. 2026-11-19: shoulder_lift PASSED; all five arm joints passed. Operator approved joint_tests_passed=true, gripper_open_direction=+1 (open 2827, closed 2047 observed), gripper range [2047, 2998], and asked the assistant to run the gripper test ('go gripper') with the operator supervising. 2026-11-19: gripper PASSED (functional). Operator approved whole-arm motion settings (multi_joint) and asked the assistant to run the 10 s hold test with the operator supervising. 2026-11-19: hover_test PASSED (move-20261119T090024Z.json); elbow lagged up to 58 counts lifting the forearm. Operator approved elbow_flex tracking limit 90 (others stay 60). 2026-11-19: operator approved grasp settings (gripper cap 300, descent 12 counts/s, contact delta 20) and asked for the grasp_tile.py dry run. 2026-11-19: operator approved faster whole-arm moves (40 counts/s, servo cap 80) and shoulder_lift tracking limit 75.",
+  "reviewed_by": "2026-11-19 supervised shoulder-pan retest only. Operator approved 50-count step, 10-count tolerance, 50-count session window after two 12-count nudges stalled 6 counts short (P=16, I=0). Speed 50, acceleration 1, torque cap 300 unchanged. Live operator confirmation required by controller. 2026-11-19: shoulder_pan 50-count test PASSED. Operator approved wrist_roll cable-safe range [2150, 4000] (cable tight at 2053 and past the 4095/0 seam at 1446; neutral ~2950) for the stage 3 single-joint wrist_roll test. 2026-11-19: wrist_roll test PASSED. Operator approved wrist_flex range [1583, 3130] (calibration range less 50 counts each end) for the stage 4 single-joint test. 2026-11-19: wrist_flex return sagged 14 counts (timeout). Operator approved settle-and-correct: up to 3 Goal_Position corrections, goal at most 40 counts past target, inside the range. 2026-11-19: wrist_flex retest PASSED with one correction. Operator approved elbow_flex range [701, 2841] (bottom 50 counts in; top at the calibrated limit because the rest pose reads 2835) for the stage 5 single-joint test. 2026-11-19: elbow_flex PASSED; settle logic fixed (1.5 s minimum before correcting). Operator approved shoulder_lift range [1015, 3198] (bottom at calibrated limit because rest pose reads 1023; top 50 counts in) for the stage 6 single-joint test. 2026-11-19: shoulder_lift PASSED; all five arm joints passed. Operator approved joint_tests_passed=true, gripper_open_direction=+1 (open 2827, closed 2047 observed), gripper range [2047, 2998], and asked the assistant to run the gripper test ('go gripper') with the operator supervising. 2026-11-19: gripper PASSED (functional). Operator approved whole-arm motion settings (multi_joint) and asked the assistant to run the 10 s hold test with the operator supervising. 2026-11-19: hover_test PASSED (move-20261119T090024Z.json); elbow lagged up to 58 counts lifting the forearm. Operator approved elbow_flex tracking limit 90 (others stay 60). 2026-11-19: operator approved grasp settings (gripper cap 300, descent 12 counts/s, contact delta 20) and asked for the grasp_tile.py dry run. 2026-11-19: operator approved faster whole-arm moves (40 counts/s, servo cap 80) and shoulder_lift tracking limit 75. 2026-11-23: operator approved 'approve gripper 100 and moves 100' after the first successful stand-ups: multi_joint.max_speed_raw_per_s 70 -> 100 (peak 100, average ~67 counts/s, about 6 deg/s), servo_speed_raw 120 -> 150 (required: peak must not exceed it), grasp.gripper_speed_raw 100 (new; gripper only, single-joint speed_raw stays 50). Tracking limits, torque caps, descent speed 20 and contact delta unchanged. 2026-11-25: streaming step 2 (torque-off bus timing) PASSED: 50 Hz, sync read 1.1 ms mean, tick p99 1.9 ms, no errors (diagnostics/stream-timing-20261125T092154Z.json). Operator approved streaming phase 1 ('approve accel 100, go step 3'): streaming.approved true, max_accel_raw_per_s2 100 (proposal was 300; 100 matches the servo Acceleration register 1), other streaming values as proposed (100 counts/s, track 60 + 0.4 s x speed, overrides lift 100 / elbow 110, watchdog 100 ms), and asked the assistant to run step 3 (small in-air traj/stream test) with the operator supervising. | 2026-11-25 operator approved step 5a: streaming.max_speed_raw_per_s 100 -> 150 and multi_joint.servo_speed_raw 150 -> 180 ('Approve 150 / 180'); hand power cut in reach confirmed. | 2026-11-25 step 5a result: speed 150 not reached (servo top ~117 counts/s); streaming.max_speed_raw_per_s back to 100 and multi_joint.servo_speed_raw back to 150 (the step-4-verified values) so the stand-up cannot plan at 150. | 2026-11-25 operator approved a pan-only in-air diagnostic: streaming.max_speed_raw_per_s 150 with multi_joint.servo_speed_raw 250 ('yes'), to be reverted to 100/150 right after. | 2026-11-25 pan diagnostic run 20261125-201706-air PASSED (pan lag 16 counts at 150 with ceiling 250, peak 158 counts/s; vs 81 with ceiling 180): the Goal_Speed ceiling caused the step 5a shortfall. Reverted to 100/150. | 2026-11-25 operator approved the step 5a --lift in-air run at 150 with ceiling 250 ('we can check speed first'). | 2026-11-25 --lift run 20261125-202146-air (150, ceiling 250) PASSED without a stop but pan lag was 81 again (vs 16 in 201706 with identical settings) and loaded joints reached 77-92% of the stop limit: 150 not repeatable. Reverted to 100/150. | 2026-11-26 operator approved teleop stage 1 ('yes'): streaming.fast for live streams only: 300 counts/s, 600 counts/s^2, servo Goal_Speed 360, Acceleration register 6, restored after each stream. Ordinary streaming (100/100) and multi_joint unchanged. | 2026-11-26 operator approved streaming.fast.max_speed_raw_per_s 300 -> 200 ('approve') after the second fast air test stopped on lift up (wrist_flex +122, limit 119). Acceleration 600, Goal_Speed 360, Acceleration register 6, tracking unchanged. | 2026-11-30: operator approved session servo P 24 on the five arm joints ('yes approve 24'), servo_gains section, in-air test first. | 2026-12-17 00:36 operator approved in the dashboard motion profile editor: 'yes' (2026-12-17 00:36:38). Activated profile 'Website speed edits' v2: multi_joint.servo_speed_raw 150 -> 250, acceleration_raw 1 -> 3, streaming.max_speed_raw_per_s 100 -> 150, streaming.max_accel_raw_per_s2 100 -> 300. Backup motion.json.bak-20261217-003638-profile. | 2026-12-17 02:16 operator approved in the dashboard motion profile editor: 'save the new speed for me (operator in chat 2026-12-17, sim jobs 525 and 527)' (2026-12-17 02:16:21). Activated profile 'Website speed edits' v3: multi_joint.max_speed_raw_per_s 100 -> 150, multi_joint.servo_speed_raw 250 -> 360, acceleration_raw 3 -> 6, streaming.max_speed_raw_per_s 150 -> 200, streaming.max_accel_raw_per_s2 300 -> 600. Backup motion.json.bak-20261217-021621-profile.",
   "joint_tests_passed": true,
   "speed_raw": 50,
-  "acceleration_raw": 1,
+  "acceleration_raw": 6,
   "torque_limit_raw": 300,
   "step_raw": 50,
   "max_step_raw": 50,
@@ -40,11 +41,11 @@
     ]
   },
   "gripper_open_direction": 1,
-  "settle_corrections_max": 3,
-  "settle_correction_max_raw": 40,
+  "settle_corrections_max": 4,
+  "settle_correction_max_raw": 90,
   "multi_joint": {
     "approved": false,
-    "max_speed_raw_per_s": 70,
+    "max_speed_raw_per_s": 150,
     "torque_limit_raw": 300,
     "track_limit_raw": 80,
     "max_move_raw": 800,
@@ -53,14 +54,59 @@
       "elbow_flex": 110,
       "shoulder_lift": 100
     },
-    "servo_speed_raw": 120
+    "servo_speed_raw": 360,
+    "torque_limit_overrides_raw": {
+      "shoulder_lift": 500,
+      "elbow_flex": 450
+    }
   },
   "grasp": {
     "approved": false,
     "gripper_torque_limit_raw": 500,
     "descend_speed_raw_per_s": 20,
     "contact_lag_delta_raw": 20,
-    "note": "Used by arm_server.py (MahjongBot grasp_tile.py). Descent about 1 deg/s with contact stop when a lift/elbow/wrist-flex lag changes by 20 counts; gripper at 30% torque. Approved by the operator 2026-11-19 ('yes approve, go dry run')."
+    "note": "Used by arm_server.py (MahjongBot grasp_tile.py). Descent about 1 deg/s with contact stop when a lift/elbow/wrist-flex lag changes by 20 counts; gripper at 30% torque. Approved by the operator 2026-11-19 ('yes approve, go dry run').",
+    "gripper_speed_raw": 100
   },
-  "_note": "Settings validated on the LEFT arm on 2026-11-19. Every 'approved' flag is switched off on purpose. Copy to motion.json and set approved=true yourself only after reading the ranges and limits, with the arm in front of you."
+  "streaming": {
+    "approved": false,
+    "note": "Phase 1 (docs/STREAMING_MODE_DESIGN.md). Approved 2026-11-25 with acceleration 100 counts/s^2 to match the servo Acceleration register 1. Same peak speed as multi_joint (100 counts/s). Step 5a (2026-11-25): speed 150 counts/s, acceleration unchanged 100; servo ceiling multi_joint.servo_speed_raw 180 (>= 1.2 x 150). Step 5a in-air run 20261125-200808: joints topped out at about 115-118 counts/s with servo ceiling 180 (lag 81-89% of the stop limit); speed returned to the step-4 values 100/150 pending the next decision.",
+    "rates_hz": [
+      30,
+      50
+    ],
+    "max_speed_raw_per_s": 200,
+    "max_accel_raw_per_s2": 600,
+    "track_base_raw": 60,
+    "track_per_speed_s": 0.4,
+    "track_limit_overrides_raw": {
+      "shoulder_lift": 100,
+      "elbow_flex": 110
+    },
+    "watchdog_ms": 100,
+    "max_points": 3000,
+    "max_duration_s": 60,
+    "tick_miss_stop": 3,
+    "fast": {
+      "approved": false,
+      "max_speed_raw_per_s": 200,
+      "max_accel_raw_per_s2": 600,
+      "servo_speed_raw": 360,
+      "acceleration_raw": 6,
+      "note": "Teleoperation stage 1, approved 2026-11-26 ('yes'). Live streams with fast=true only (stream_start); trajectories and the stand-up keep the ordinary streaming limits. The server sets Goal_Speed 360 and Acceleration 6 (600 counts/s^2) on the arm joints for the stream, brakes with them on a stop, then restores multi_joint.servo_speed_raw and acceleration_raw. Tracking rule unchanged (base + 0.4 s x speed). 2026-11-26: lowered to 200 counts/s (approved 'approve') after air run 20261126-125238-air-fast stopped on lift up (wrist_flex lag 122 > 119: elbow/wrist torque-limited lifting at 300, ~146 counts/s actual); acceleration, servo registers and tracking unchanged."
+    }
+  },
+  "servo_gains": {
+    "approved": false,
+    "p_coefficient_raw": {
+      "shoulder_pan": 24,
+      "shoulder_lift": 24,
+      "elbow_flex": 24,
+      "wrist_flex": 24,
+      "wrist_roll": 24
+    },
+    "servo_default_p_raw": 16,
+    "note": "APPROVED by the operator 2026-11-30 (see reviewed_by), switched on after the baseline. Session-only servo position-loop P (arm_server.py + scripts/servo_gains.py): read, write and read back before torque on, restored after torque off on exit. Read-only preflight 2026-11-30: all six motors P 16, I 0, D 32, dead zone 1/1. Reason: in 50 Hz streams the slow joints stick then jump (MahjongBot logs: shoulder_pan still on 92% of ticks), the elbow lags up to 84 counts, moves stop 1.5-3 mm short. Gripper left at 16 (the ball pinch force and the 2256 grip limit were set at 16). I and D unchanged. Contact detection (lag change of 20 counts) was tuned at P 16: a stiffer joint needs more force for the same lag, so re-check contact stops before table work. Test first in the air: stream_air_test.py --lift at P 16, then at P 24.",
+    "reviewed_by": "2026-11-30 operator: 'yes approve 24' (P 24 on shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll; gripper stays 16; session only). Held off (approved false) only until the P 16 baseline run A of stream_air_test.py --lift is done, then set true for run B. | 2026-11-30: baseline run A done (stream_tests/20261130-215618-air, all steps ok); switched on for run B."
+  }
 }

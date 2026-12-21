@@ -16,6 +16,23 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+TILE_PICTURES = ROOT / "assets/textures/mahjong_scanned"
+_tile_pictures = {}
+
+
+def tile_picture(face, height=120):
+    """JPEG bytes of the scanned picture of one tile face (1m .. 9s, 1z .. 7z, 1f .. 8f), None when there is none."""
+    if face not in _tile_pictures:
+        import cv2
+        path = TILE_PICTURES / f"{face}.png"
+        image = cv2.imread(str(path), cv2.IMREAD_COLOR) if path.is_file() else None
+        body = None
+        if image is not None:
+            small = cv2.resize(image, (round(image.shape[1] * height / image.shape[0]), height), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", small, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            body = buf.tobytes() if ok else None
+        _tile_pictures[face] = body
+    return _tile_pictures[face]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 from xlerobot_mahjong.player_table import PlayerTable, TableError, face  # noqa: E402
@@ -787,18 +804,26 @@ class CameraDebugHandler(GameHandler):
         planning = desk is not None and self.route() == "plan-grasp"
         supervisor = getattr(self.server, "supervisor", None)
         execution = supervisor is not None and self.route() == "execution"
-        if not execution and not planning and (not advisor or self.route() != "confirm-observation"):
+        web_motion = getattr(self.server, "web_motion", None)
+        if self.route() == "profiles":
+            return self._profiles_post()
+        motion = web_motion is not None and self.route() == "motion"
+        if not motion and not execution and not planning and (not advisor or self.route() != "confirm-observation"):
             return self.send_error(405)
         if (
             self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}"
             or self.headers.get("Content-Type") != "application/json"
         ):
             return self.send_error(403)
+        request = None
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 1024:
                 raise ValueError("Invalid confirmation")
             request = json.loads(self.rfile.read(size))
+            if motion:
+                result = web_motion.command(request)
+                return self.reply(200, "application/json", json.dumps(result, allow_nan=False).encode())
             if execution:
                 result = supervisor.command(request)
                 return self.reply(200, "application/json", json.dumps(result, allow_nan=False).encode())
@@ -811,15 +836,85 @@ class CameraDebugHandler(GameHandler):
                 or not re.fullmatch("[0-9]{1,25}", request["bundle"])
             ):
                 raise ValueError("Select an observation")
-            result = advisor.inspect(request["bundle"], request)
+            if request.get("flow") is not None:
+                if getattr(advisor, "flow", None) is None or not isinstance(request["flow"], dict):
+                    raise ValueError("Start the dashboard with --auto-turns")
+                result = advisor.flow.command(request["flow"])
+            else:
+                result = advisor.inspect(request["bundle"], request)
             return self.reply(200, "application/json", json.dumps(result).encode())
         except (KeyError, TypeError, ValueError, OSError) as exc:
+            if motion:
+                web_motion.refused(request, exc)
             return self.reply(
                 409, "application/json", json.dumps(dict(error=str(exc))).encode()
             )
 
+    def _profiles_post(self):
+        """Motion profile editor (scripts/motion_profiles.py). Writes its own files under outputs/. Only "activate" writes
+        an arm's motion.json: an operator approved version, with a backup, refused while a dashboard run is active or any
+        arm process runs (web_motion is only read for that). Never sends anything to an arm."""
+        if (self.headers.get("Origin") != f"http://127.0.0.1:{self.server.server_port}"
+                or self.headers.get("Content-Type") != "application/json"):
+            return self.send_error(403)
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 65536:
+                raise ValueError("Request too large")
+            from scripts import motion_profiles
+            result = motion_profiles.command(motion_profiles.service(), json.loads(self.rfile.read(size)),
+                                             getattr(self.server, "web_motion", None))
+            return self.reply(200, "application/json", json.dumps(result, allow_nan=False).encode())
+        except (KeyError, TypeError, ValueError, OSError) as exc:
+            return self.reply(409, "application/json", json.dumps(dict(error=str(exc))).encode())
+
     def do_GET(self):
         route = self.route()
+        if route in ("profiles", "profiles/bench"):     # read only; does not count as the control heartbeat
+            from scripts import motion_benchmark, motion_profiles
+            try:
+                if route == "profiles":
+                    body = motion_profiles.view(motion_profiles.service(),
+                                                motion_profiles.telemetry(getattr(self.server, "web_motion", None)))
+                else:
+                    b = motion_benchmark.bench()
+                    if b.state.get("state") == "idle" or (b.state.get("state") in ("ready", "error")
+                                                          and "refresh=1" in urlsplit(self.path).query):
+                        b.refresh()
+                    body = b.view()
+            except (OSError, ValueError, KeyError) as exc:
+                return self.reply(409, "application/json", json.dumps(dict(error=str(exc))).encode())
+            return self.reply(200, "application/json", json.dumps(body, allow_nan=False, default=str).encode())
+        if route == "twin.js":
+            return self.reply(200, "text/javascript; charset=utf-8", (ROOT/"scripts/dashboard/twin.js").read_bytes())
+        if re.fullmatch(r"tiles/(?:[1-9][mps]|[1-7]z|[1-8]f)\.jpg", route or ""):
+            # 2026-12-19, operator: the website shows our own scanned tile pictures (assets/textures/mahjong_scanned)
+            # next to every tile name. Small JPEGs made once from the PNGs, kept in memory.
+            body = tile_picture(Path(route).stem)
+            if body is None:
+                return self.send_error(404)
+            return self.reply(200, "image/jpeg", body)
+        if re.fullmatch(r"audio/[a-z_]{1,24}\.(?:mp3|flac)", route or ""):
+            # call voices (scripts/clean_call_audio.py) and effects (scripts/make_sound_effects.py); no folders, so raw/ stays private
+            path = ROOT / "assets/audio" / Path(route).name
+            if path.is_file():
+                return self.reply(200, "audio/flac" if path.suffix == ".flac" else "audio/mpeg", path.read_bytes())
+            return self.send_error(404)
+        if re.fullmatch(r"twin/(?:index|arms|live|fusion|audit|frame(?:/[0-9]{1,25})?|run/[0-9]{1,5}/[0-9]{1,7}|(?:cloud|rgb|left|right)/[0-9a-f]{24})", route or ""):
+            if not hasattr(self.server, "twin"):
+                return self.send_error(404)
+            try:
+                mime, data = self.server.twin.get(route[5:])
+            except (IndexError, KeyError, TypeError, ValueError, OSError, RuntimeError, StopIteration) as exc:
+                return self.reply(409, "application/json", json.dumps(dict(error=str(exc) or "Incomplete evidence")).encode())
+            return self.reply(200, mime, data)
+        if route == "motion" and getattr(self.server, "web_motion", None) is not None:
+            return self.reply(200, "application/json", json.dumps(self.server.web_motion.status(), allow_nan=False).encode())
+        if route == "motion/wrist" and getattr(self.server, "web_motion", None) is not None:
+            body = self.server.web_motion.wrist_view()   # display only; never sends anything to the arm
+            if body is None:
+                return self.send_error(404)
+            return self.reply(200, "image/jpeg", body)
         if route == "execution" and hasattr(self.server, "supervisor"):
             result = dict(self.server.supervisor.status())
             if hasattr(self.server, "feedback"):
@@ -850,6 +945,14 @@ class CameraDebugHandler(GameHandler):
                 "application/json",
                 json.dumps(self.server.live_yolo.read()).encode(),
             )
+        if route == "hand":   # tiles HuBot still needs to win, from the live rack, read only
+            watch = getattr(self.server, "hand_watch", None)
+            body = watch.view() if watch is not None else dict(state="off", text="Start the dashboard with --live-yolo")
+            return self.reply(200, "application/json", json.dumps(body, allow_nan=False).encode())
+        if route == "perception":   # D435i + MoGe-2 height maps and SAM 3 outlines, read only
+            ov = getattr(self.server, "overhead", None)
+            body = ov.view() if ov is not None else dict(state="off", error="Start the dashboard with --live-yolo and --pickup-check")
+            return self.reply(200, "application/json", json.dumps(body, allow_nan=False).encode())
         if route == "diagnostics" or (route and route.startswith("diagnostics/")):
             from scripts.player_debug import status
 
@@ -946,6 +1049,12 @@ def main():
         type=Path,
         help="New directory for timestamped four camera bundles.",
     )
+    parser.add_argument(
+        "--no-record-video",
+        dest="record_video",
+        action="store_false",
+        help="With --record-session: do not write MP4 video of the four cameras (default: written to <session>/video).",
+    )
     evidence.add_argument(
         "--review-session",
         type=Path,
@@ -976,8 +1085,14 @@ def main():
     parser.add_argument(
         "--live-yolo",
         action="store_true",
-        help="Enable the private RGB feed for jobs/live_yolo.sh",
+        help="Enable the private RGB feed for jobs/live_yolo.sh and queue that job automatically",
     )
+    parser.add_argument("--no-yolo-job", dest="yolo_job", action="store_false",
+                        help="With --live-yolo: open the socket but do not queue jobs/live_yolo.sh")
+    parser.add_argument("--yolo-gpu", choices=("any", "0", "1"), default="any",
+                        help="GPU for the automatic live YOLO job: any (tspgpu), 0 (tsp0) or 1 (tsp1)")
+    parser.add_argument("--yolo-seconds", type=int, default=14400,
+                        help="Longest live YOLO session; the job also ends when the dashboard closes")
     parser.add_argument("--pickup-check", nargs=2, type=Path, metavar=("POSE", "REGISTRATION"),
                         help="Read only RGBD surface check using a candidate pose and D435i factory geometry")
     parser.add_argument(
@@ -987,14 +1102,49 @@ def main():
         metavar=("SURVEY", "AUDIT_DIR"),
         help="Display nominal transforms and timestamped joint snapshots only",
     )
+    parser.add_argument("--web-motion", action="store_true",
+                        help="Let the website run supervised picks with the left or right arm (dry run first). Needs --arm-snapshot")
+    parser.add_argument("--two-arm-coordinator", action="store_true",
+                        help="WebMotion only, off by default. Check every motion command of every run against the other "
+                             "arm (scripts/arm_coordinator.py) and stop both arms when one stops. Not a go for any run: "
+                             "two runs at once need the MAHJONG_DUAL_ARM_ARCHITECTURE.md 6.4 entry tests first")
+    parser.add_argument("--start-at-default", action="store_true",
+                        help="WebMotion only. When the website is first opened, both arms go to their saved default "
+                             "positions by themselves (left, then right, each after a 3 s countdown that Cancel stops) "
+                             "and stay held there, ready for Next action. Once per start")
+    parser.add_argument("--twin-feedback", action="store_true",
+                        help="WebMotion only. Read both arms for the twin with exclusive serial handoff")
     parser.add_argument("--joint-feedback", action="store_true",
                         help="Read torque off encoder streams from both audited controllers")
     parser.add_argument("--empty-grid", type=Path,
                         help="RGB reference with empty public marks for advisor paper checks")
     parser.add_argument("--grid-registration", type=Path, help="Recorded depth registration for printed grid review")
+    parser.add_argument("--twin-perception", type=Path, help="Saved frame keyed MoGe and SAM output for recorded review")
+    parser.add_argument("--twin-run", type=Path, action="append", default=[], help="Separate calibrated controller events.json for recorded review")
+    parser.add_argument("--twin-profile", nargs=2, action="append", metavar=("ARM", "FILE"), help="Archived motion profile for matching replay evidence only")
+    parser.add_argument("--auto-human-discards", action="store_true", help="Record verified human discards in assigned rows and open claim review")
+    parser.add_argument("--auto-turns", action="store_true",
+                        help="Follow the whole hand: draws, discards, claims and HuBot's own tiles. People still answer for every claim. "
+                             "Includes --auto-human-discards, keeps 90 s of frames, allows --seconds up to 14400")
+    parser.add_argument("--twin-tcp", type=Path, help="Reviewed TCP validation report for this recording")
     args = parser.parse_args()
+    if (args.twin_perception or args.twin_run or args.twin_tcp or args.twin_profile) and not (args.review_session and args.grid_registration):
+        parser.error("Twin archives require --review-session and --grid-registration")
+    if args.auto_turns and args.auto_human_discards:
+        parser.error("--auto-turns already includes --auto-human-discards")
+    if (args.auto_human_discards or args.auto_turns) and not (args.advisor and args.record_session and args.live_yolo
+                                        and args.pickup_check and args.empty_grid and not args.review_session):
+        parser.error("--auto-human-discards and --auto-turns require --advisor, --record-session, --live-yolo, --pickup-check and --empty-grid in live mode")
     if args.empty_grid and not (args.advisor and (args.pickup_check or (args.review_session and args.grid_registration))):
         parser.error("--empty-grid requires an advisor and either live pickup registration or review registration")
+    if args.two_arm_coordinator and not args.web_motion:
+        parser.error("--two-arm-coordinator requires --web-motion")
+    if args.start_at_default and not args.web_motion:
+        parser.error("--start-at-default requires --web-motion")
+    if args.twin_feedback and not args.web_motion:
+        parser.error("--twin-feedback requires --web-motion with live cameras and an arm snapshot")
+    if args.web_motion and (not args.arm_snapshot or args.joint_feedback or args.review_session):
+        parser.error("--web-motion needs --arm-snapshot and live cameras, and cannot share the bus with --joint-feedback")
     if args.joint_feedback and not args.arm_snapshot:
         parser.error("--joint-feedback requires --arm-snapshot")
     if args.arm_snapshot and not args.pickup_check:
@@ -1019,8 +1169,8 @@ def main():
         not args.camera_debug or args.record_session or args.review_session
     ):
         parser.error("Camera subsets require live preview without recording.")
-    if bool(args.record_session) != bool(args.pose) or not 1 <= args.seconds <= 600:
-        parser.error("Pair --record-session with --pose and choose 1 to 600 seconds.")
+    if bool(args.record_session) != bool(args.pose) or not 1 <= args.seconds <= (14400 if args.auto_turns else 600):
+        parser.error("Pair --record-session with --pose and choose 1 to 600 seconds (14400 with --auto-turns).")
     if args.camera_debug:
         if (
             args.host != "127.0.0.1"

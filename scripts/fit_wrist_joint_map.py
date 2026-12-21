@@ -18,6 +18,7 @@ roughly +X (into the table), as both arms do on the shared edge.
 
 import os
 import argparse
+import hashlib
 import itertools
 import json
 from pathlib import Path
@@ -167,10 +168,15 @@ def main():
     print(f"Arm {a.arm}: poses {a.poses.name}, calibration {a.calibration.name}, lens {a.intrinsics.name}, "
           f"base {a.base_mm} mm ({'fitted from there' if a.fit_base else 'fixed'}), output {a.output.name}", flush=True)
 
-    calib = json.loads(a.calibration.read_text())
+    calibration_bytes = a.calibration.read_bytes()
+    cal_hash = hashlib.sha256(calibration_bytes).hexdigest()
+    calib = json.loads(calibration_bytes)
     cam = json.loads(a.intrinsics.read_text())
     K, dist = np.array(cam["camera_matrix"]), np.array(cam["distortion_coefficients"])
     records = [json.loads(line) for line in a.poses.read_text().splitlines() if line.strip()]
+    if any("calibration_sha256" in r for r in records) and any(
+            r.get("arm") != a.arm or r.get("calibration_sha256") != cal_hash for r in records):
+        raise SystemExit("Wrist records do not match this arm and calibration")
     if len(records) < 15:
         raise SystemExit(f"Need at least 15 captures, have {len(records)} (30-40 recommended)")
     arm = ArmCamera(np.array(a.base_mm) / 1000)
@@ -268,6 +274,7 @@ def main():
         "method": "wrist camera views of table ArUco marker",
         "source_poses": str(a.poses),
         "calibration": str(a.calibration),
+        "calibration_sha256": cal_hash if "calibration_sha256" in records[0] else None,
         "wrist_intrinsics": str(a.intrinsics),
         "base_position_m": [round(float(v), 5) for v in base_m] if a.fit_base else (np.array(a.base_mm) / 1000).tolist(),
         "base_fitted": bool(a.fit_base),

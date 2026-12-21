@@ -1,0 +1,2 @@
+# 2026-12-17 combined run with the website real arm check (whole paths)
+demos.web_dual_hu_sim run --seed 0 --untimed --video

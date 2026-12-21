@@ -22,6 +22,9 @@ SRC = np.array([MARKER_TILE["x_mm"], MARKER_TILE["y_mm"]]) / 1000 + OV_TO_ARM
 
 def run_flip(keys, grip_on_tile=2330, mode="arc", auto=False, streaming=None, stop_after=None, client_hook=None, back=0.92,
              **extra):
+    # These tests carry the tile to the old far flip spot (y 210 mm). The wrist roll can not follow a drag that
+    # far (its range ends), so they keep the 6 cm lift carry. The drag is tested in test_web_flip.py.
+    extra.setdefault("no_drag", True)
     model = reference_arm_model()
     ov = cv2.imread(str(ROOT / "tests/fixtures/overhead.png")); wr = cv2.imread(str(ROOT / "tests/fixtures/wrist.png"))
     args = types.SimpleNamespace(tile=[30.0, 22.0, 14.0], spot=None, hold_torque=34.0, dry_run=False, grasp=True,
@@ -52,8 +55,9 @@ def run_flip(keys, grip_on_tile=2330, mode="arc", auto=False, streaming=None, st
     job.test_back = back            # wrist face check: share of the tile top that looks like its green back
     orig_fetch = job.fetch
 
-    def fetch(q, spot):           # the wrist camera then sees the tile where it was set down
-        ok = orig_fetch(q, spot)
+    def fetch(q, spot, **kw):     # the wrist camera then sees the tile where it was set down
+        job.test_spot = np.asarray(spot, float)     # (set first: with then= the arm goes on above it at once)
+        ok = orig_fetch(q, spot, **kw)
         job.test_spot = np.asarray(spot, float)
         return ok
     job.fetch = fetch

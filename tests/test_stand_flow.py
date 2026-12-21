@@ -13,7 +13,7 @@ import stand_tile as st
 import grasp_tile as gt
 from detect_tile import TableView
 from real_arm_model import RealArmModel, ARM, detect_tile_wrist
-from test_grasp_flow import REFERENCE_HARDWARE, FakeClient, FakeFeed, reference_arm_model
+from test_grasp_flow import FakeClient, FakeFeed, reference_arm_model
 
 m0 = reference_arm_model()
 TOWARD_MM = [-106.0, 0.0]   # the test tile's spot is passed as --target, so the outline and planning offset match it

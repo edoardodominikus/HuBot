@@ -37,7 +37,23 @@ def proposed_rows():
             yield f"M{i}{j + 1}", start + j * (23 if i == 3 else 25), depth, 22, 30
 
 
-def marks(public=exposed):
+# Which print is on the real table. 2026-12-16: the overhead camera shows the meld and flower rows of the SLIDE sheet
+# (proposed_rows, HUBOT_SLIDE_A4: 0.5 mm from the printed lines) and not the exposed() rows (2.7 mm at best).
+# Walls, racks, discards, B and T are the same on both. Change this if the sheet is replaced.
+TABLE_SHEET = "slide"
+
+
+def table_rows():
+    """HuBot's meld and flower cells as printed on the sheet that is on the table."""
+    yield from (proposed_rows if TABLE_SHEET == "slide" else exposed)()
+
+
+def marks(public=None):
+    from scripts.layout_variant import apply
+    yield from apply(_marks(public or table_rows))
+
+
+def _marks(public=exposed):
     with (ROOT / "HUBOT_MARKS.csv").open() as f:
         for row in csv.DictReader(f):
             if not row["ID"].startswith("W"):

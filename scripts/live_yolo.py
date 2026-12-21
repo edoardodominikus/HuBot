@@ -20,6 +20,7 @@ from scripts.physical_session import read_json
 from scripts.session_scan import CHECKPOINT, WEIGHTS, analyze, save_result
 
 SHAPE = (720, 1280, 3)
+LINE_LIMIT = 8_000_000    # a result row with a MoGe-2 depth map (1280 x 720 float16, compressed) is about 2.5 MB
 HEADER = struct.Struct("!QI")
 
 
@@ -88,10 +89,11 @@ class Exchange(socketserver.StreamRequestHandler):
     timeout = 3
 
     def handle(self):
-        line = self.rfile.readline(2_000_000)
+        line = self.rfile.readline(LINE_LIMIT)
         if not line.endswith(b"\n"):
             return
         hub = self.server
+        overhead = getattr(hub, "overhead", None)
         if hub.error:
             self.wfile.write(HEADER.pack(0, 0))
             return
@@ -101,6 +103,10 @@ class Exchange(socketserver.StreamRequestHandler):
             hub.recorded.pending = None
         if line != b"\n":
             result = json.loads(line)
+            perception = result.pop("perception", None)
+            hub.perception_status = result.pop("perception_status", None)
+            if perception and overhead is not None:
+                overhead.received(perception)
             if result["stamp"] == hub.sent and hub.sent:
                 if hub.recorded:
                     try:
@@ -111,6 +117,10 @@ class Exchange(socketserver.StreamRequestHandler):
                         return
                 if not hub.latest or result["stamp"] > hub.latest["stamp"]:
                     hub.latest = result
+                    if hasattr(overhead, "detected"):
+                        overhead.detected(result)
+                    if getattr(hub, "first_row", None) is None:
+                        hub.first_row = time.monotonic()     # the page counts down the model loading from here
         if hub.recorded:
             try:
                 recorded = hub.recorded.next()
@@ -139,6 +149,8 @@ class Exchange(socketserver.StreamRequestHandler):
         self.wfile.write(HEADER.pack(stamp, frame.nbytes))
         self.wfile.write(frame.tobytes())
         hub.sent = stamp
+        if overhead is not None:
+            overhead.sent(stamp, frame, t)
 
 
 class LiveView:
@@ -151,6 +163,8 @@ class LiveView:
         self.server.latest = None
         self.server.error = None
         self.server.recorded = RecordedFrames(recording) if recording else None
+        self.server.overhead = None          # scripts/overhead_perception.Overhead, attached by the dashboard
+        self.server.perception_status = None
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -197,7 +211,7 @@ def wall_projection(survey):
     return survey.project(points).round().astype(int).reshape(-1, 2, 2).tolist()
 
 
-def run(path, pose, seconds):
+def run(path, pose, seconds, perception=True):
     from xlerobot_mahjong.yolo import YoloPerception
 
     survey = Survey(pose)
@@ -205,6 +219,11 @@ def run(path, pose, seconds):
     if digest(WEIGHTS) != CHECKPOINT:
         raise ValueError("Unexpected checkpoint")
     model = YoloPerception(WEIGHTS, confidence=0.25, image_size=1280, agnostic_nms=True)
+    extra = None
+    if perception:   # MoGe-2 depth and SAM 3 outlines in a background thread (scripts/live_perception.py)
+        from scripts.live_perception import Perception
+        extra = Perception(survey)
+        extra.start()
     packet = b"\n"
     count = 0
     start = last = time.monotonic()
@@ -234,6 +253,8 @@ def run(path, pose, seconds):
                 time.sleep(0.01)
                 continue
             last = time.monotonic()
+            if extra is not None:
+                extra.offer(stamp, frame)
             output = model.observe(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             ms = round(1000 * (time.monotonic() - last), 2)
             boxes = [
@@ -268,6 +289,11 @@ def run(path, pose, seconds):
                 inference_ms=ms,
                 jpeg=base64.b64encode(jpeg).decode("ascii"),
             )
+            if extra is not None:
+                row["perception_status"] = dict(extra.status)
+                done = extra.take()
+                if done is not None:
+                    row["perception"] = done
             packet = json.dumps(row, allow_nan=False).encode() + b"\n"
         if i % 10 == 0:
             print(f"Processed {count} fresh frames", flush=True)
@@ -278,7 +304,8 @@ if __name__ == "__main__":
     p.add_argument("socket_path", type=Path)
     p.add_argument("pose", type=Path)
     p.add_argument("--seconds", type=int, default=900)
+    p.add_argument("--no-perception", action="store_true", help="YOLO only: skip MoGe-2 depth and SAM 3 outlines")
     args = p.parse_args()
     if not 1 <= args.seconds <= 14400:
         p.error("Use 1 to 14400 seconds")
-    run(args.socket_path, args.pose, args.seconds)
+    run(args.socket_path, args.pose, args.seconds, perception=not args.no_perception)

@@ -18,6 +18,11 @@ class EventType(StrEnum):
     PONG_CONFIRMED = "PONG_CONFIRMED"
     KONG_CONFIRMED = "KONG_CONFIRMED"
     REPLACEMENT_DRAW_CONFIRMED = "REPLACEMENT_DRAW_CONFIRMED"
+    # 2026-12-16: a human took one more tile from the wall tail during their own turn. The camera sees the tile
+    # leave, not why (an exposed flower or a Kong from the hand), so neither a face nor a meld is recorded.
+    REPLACEMENT_TAKEN_CONFIRMED = "REPLACEMENT_TAKEN_CONFIRMED"
+    # The operator corrects the face of a human's tile while it is still on offer. The wrong event stays in the history.
+    DISCARD_CORRECTED = "DISCARD_CORRECTED"
 
 
 CLAIM_TYPES = (
@@ -227,6 +232,16 @@ class GameStateTracker:
                 sequence=event.sequence,
             )
 
+        if event.event_type == EventType.REPLACEMENT_TAKEN_CONFIRMED:
+            if (
+                event.seat != state.current_seat
+                or event.seat == state.robot_seat
+                or state.phase != Phase.AWAITING_DISCARD
+                or event.tile_type is not None
+            ):
+                raise ValueError("Only a human about to discard can take a replacement")
+            return replace(state, last_draw=event, sequence=event.sequence)
+
         expected = {
             Phase.AWAITING_DRAW: EventType.DRAW_CONFIRMED,
             Phase.AWAITING_REPLACEMENT_DRAW: EventType.REPLACEMENT_DRAW_CONFIRMED,
@@ -272,6 +287,15 @@ class GameStateTracker:
     def _resolve(state: GameSnapshot, event: GameEvent) -> GameSnapshot:
         if state.phase == Phase.AWAITING_RESPONSE:
             source = state.last_discard
+            if event.event_type == EventType.DISCARD_CORRECTED:
+                if event.seat != state.current_seat or event.seat == state.robot_seat:
+                    raise ValueError("Only a human discard on offer can be corrected")
+                if event.source_event_id != source.event_id:
+                    raise ValueError("The correction must reference the tile on offer")
+                fixed = replace(source, tile_type=_require_face(event.tile_type))
+                discards = list(state.discards)
+                discards[event.seat] = (*discards[event.seat][:-1], fixed)
+                return replace(state, discards=tuple(discards), last_discard=fixed, sequence=event.sequence)
             if event.event_type == EventType.NO_CLAIM_CONFIRMED:
                 if event.seat != state.current_seat:
                     raise ValueError(

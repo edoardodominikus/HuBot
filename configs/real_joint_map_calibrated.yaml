@@ -1,0 +1,76 @@
+method: automatic calibration sweep (scripts/calib_sweep.py, calib_fit.py)
+source_poses: hardware/diagnostics/wrist_marker_poses.jsonl
+calibration: hardware/configs/calibration/so101_left.json
+wrist_intrinsics: configs/wrist_camera.json
+base_position_m:
+- -0.25579
+- 0.18865
+- 0.01011
+wrist_camera_mount:
+  turn_about_optical_axis_deg: 0
+  rotation_correction_rotvec:
+  - 0.1323
+  - -0.02888
+  - 0.00516
+  translation_correction_m:
+  - 0.00749
+  - 0.00591
+  - -0.04625
+fit:
+  model: M3 balanced (marker corners + one vote per low frame)
+  validation_mm:
+    marker_mm:
+      n: 38
+      mean: 2.9
+      median: 2.5
+      p95: 5.08
+      max: 11.56
+    low_heldout_mm:
+      n: 6
+      mean: 2.4
+      median: 2.53
+      p95: 3.84
+      max: 4.12
+    wall_mm:
+      n: 1
+      mean: 5.0
+      median: 5.0
+      p95: 5.0
+      max: 5.0
+  report: outputs/calibration/left/fit_20261216-132738-dry/report.json
+  installed: '2026-12-16 14:00:04'
+joints:
+  shoulder_pan:
+    sign: 1
+    raw_at_zero: 2029.97
+    range_min: 814
+    range_max: 3379
+  shoulder_lift:
+    sign: 1
+    raw_at_zero: 2187.69
+    range_min: 1015
+    range_max: 3248
+  elbow_flex:
+    sign: 1
+    raw_at_zero: 1807.86
+    range_min: 651
+    range_max: 2841
+  wrist_flex:
+    sign: 1
+    raw_at_zero: 2047.68
+    range_min: 1533
+    range_max: 3180
+  wrist_roll:
+    sign: 1
+    raw_at_zero: 3871.9
+    range_min: 0
+    range_max: 4095
+  gripper:
+    sign: 1
+    raw_at_zero: 2053
+    range_min: 2047
+    range_max: 3048
+base_fitted: true
+servo_calibration: hardware/configs/calibration/so101_left.json
+servo_calibration_sha256: bc6e90535b4b4c3046794ce86d5864e841ce68b7ba42e59075bec16f932d671d
+calibrated_from: configs/real_joint_map.yaml

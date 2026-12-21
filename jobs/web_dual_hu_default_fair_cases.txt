@@ -1,0 +1,9 @@
+# 2026-12-19: like for like with cases 5 and 6 of web_dual_hu_default_cases.txt (folded start, same lag model), more seeds
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --sag --real-lag 1
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --sag --real-lag 1.3 --row 2 0.7
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --start-default --sag --real-lag 1
+demos.web_dual_hu_sim run --seed 3 --untimed --fast --start-default --sag --real-lag 0.7 --row -2 0.6
+demos.web_dual_hu_sim run --seed 4 --untimed --fast --start-default --real-lag 1 --blind 2
+# claims with the left arm alone, from its default pose
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --start-default --real-lag 1 --only H08 H09 H14
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --start-default --real-lag 1.3 --only H07 H15

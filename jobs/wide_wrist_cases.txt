@@ -1,0 +1,7 @@
+# 2026-12-17: right wrist_flex top 2790 (today) against 3092 (proposed, calibration less 50), same code
+demos.dual_hu parallel --seed 0
+demos.dual_hu parallel --seed 0 --right-wrist-flex-max 3092
+demos.dual_hu parallel --seed 1 --right-wrist-flex-max 3092
+demos.web_dual_hu_sim run --seed 0 --untimed
+demos.web_dual_hu_sim run --seed 0 --untimed --right-wrist-flex-max 3092
+demos.web_dual_hu_sim run --seed 1 --untimed --right-wrist-flex-max 3092

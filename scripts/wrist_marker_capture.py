@@ -5,10 +5,11 @@ completely, the arm has been still for a moment and the pose differs enough
 from earlier captures, the encoder readings and the four marker corners are
 saved. Aim for 30+ captures covering many different arm shapes and wrist rolls.
 
-Keys: SPACE capture now   U undo last   Q / Esc quit
+Keys: U undo last   Q / Esc quit
 """
 
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -25,6 +26,21 @@ from wrist_intrinsics import SIZE, find_wrist_camera, wrist_stream  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
+
+
+def marker_corners(detector, frame):
+    """Recover ID 0 against printed grid lines, refining only on original pixels."""
+    corners, ids, _ = detector.detectMarkers(frame)
+    if ids is not None and np.any(ids == 0):
+        return corners, ids
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    mask = cv2.threshold(gray, 70, 255, cv2.THRESH_BINARY)[1]
+    corners, ids, _ = detector.detectMarkers(mask)
+    if ids is not None and np.count_nonzero(ids == 0) == 1:
+        pts = corners[int(np.flatnonzero(ids.ravel() == 0)[0])].reshape(4, 2)
+        cv2.cornerSubPix(gray, pts, (4, 4), (-1, -1),
+                         (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 30, 0.01))
+    return corners, ids
 
 
 def main():
@@ -56,10 +72,16 @@ def main():
     params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
     detector = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), params)
 
-    joints = Joints(a.no_arm or a.snapshot is not None, arm=a.arm)
+    offline = a.no_arm or a.snapshot is not None
+    cal_path = SO101 / f"configs/calibration/so101_{a.arm}.json"
+    cal_hash = None if offline else hashlib.sha256(cal_path.read_bytes()).hexdigest()
     saved = []
     if a.output.exists():
         saved = [json.loads(line) for line in a.output.read_text().splitlines() if line.strip()]
+    if not offline and any(r.get("calibration_sha256") != cal_hash or r.get("arm") != a.arm
+                           or r.get("device") != a.device for r in saved):
+        raise SystemExit("Use a new output file for this calibration and wrist camera")
+    joints = Joints(offline, arm=a.arm)
     shots = a.output.parent / f"wrist_captures{suffix}"
     msg = f"{len(saved)} captures already in {a.output.name}" if saved else ""
     frames = 0
@@ -70,7 +92,7 @@ def main():
                 frames += 1
                 joints.poll()
                 img = frame.copy()
-                corners, ids, _ = detector.detectMarkers(frame)
+                corners, ids = marker_corners(detector, frame)
                 pts = None
                 if ids is not None and np.count_nonzero(ids == 0) == 1:
                     pts = corners[int(np.flatnonzero(ids.ravel() == 0)[0])].reshape(4, 2)
@@ -100,10 +122,15 @@ def main():
                         else:
                             ready, reason = True, "capturing"
                 key = (cv2.waitKey(1) & 0xFF) if a.snapshot is None else 255
-                if pts is not None and not joints.error and joints.latest and (ready or key == ord(" ")):
+                if joints.latest and time.monotonic() - joints.latest_t > 0.25:
+                    reason, ready = "stale joint feedback", False
+                    joints.buffer.clear()
+                if pts is not None and not joints.error and joints.latest and ready:
+                    if hashlib.sha256(cal_path.read_bytes()).hexdigest() != cal_hash:
+                        raise RuntimeError("Calibration changed during capture")
                     raw = {k: int(np.median([r[k] for r in joints.buffer[-6:]])) for k in joints.latest}
                     stamp = datetime.now(timezone.utc).isoformat()
-                    rec = {"kind": "wrist_marker", "timestamp_utc": stamp, "raw": raw,
+                    rec = {"arm": a.arm, "device": a.device, "calibration_sha256": cal_hash, "kind": "wrist_marker", "timestamp_utc": stamp, "raw": raw,
                            "corners_px": pts.tolist(), "marker_mm": a.marker_mm,
                            "rvec": rvec.ravel().tolist(), "tvec_m": tvec.ravel().tolist(), "reproj_px": reproj}
                     a.output.parent.mkdir(parents=True, exist_ok=True)

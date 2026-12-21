@@ -11,6 +11,7 @@ from copy import deepcopy
 from scripts.connected_wall import stacks
 from scripts.flower_row import flowers
 from scripts.table_advisor import active, draw_hint, evaluate, stable
+from xlerobot_mahjong.claim_review import bind
 from xlerobot_mahjong.commissioning import Coordinator, replay
 from xlerobot_mahjong.engine_player import ENGINE_FACES
 
@@ -279,11 +280,13 @@ class CollaborativeTurn:
         )
         action = confirmation["action"]
         require(
-            action in ("All players passed", "Confirm opponent meld")
+            action
+            in ("All players passed", "Confirm opponent meld", "Confirm opponent Hu")
             and action in view["options"],
             "Invalid claim review",
         )
         records = [*self.records, view["options"][action]]
+        bind(self.state, self.records[-1]["drawable"], confirmation, records[-1])
         records[-1].update(confirmed_by="offline claim review", source="offline")
         self.state = replay(records)
         self.records = deepcopy(records)

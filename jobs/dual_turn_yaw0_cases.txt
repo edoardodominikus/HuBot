@@ -1,0 +1,4 @@
+# 2026-12-17 turn with the left place angle 0 (flip ready), and the stop test
+demos.dual_turn sequential --seed 0
+demos.dual_turn parallel --seed 0 --video
+demos.dual_turn stop --seed 0

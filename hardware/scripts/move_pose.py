@@ -105,6 +105,9 @@ def check_profile(profile, calibration):
     return mj, ranges
 
 
+START_TOLERANCE_RAW = 5  # counts a resting joint may read past its reviewed range at torque on
+
+
 class Arm:
     def __init__(self, bus, profile, mj, ranges, clock=time.monotonic, sleep=time.sleep):
         self.bus, self.profile, self.mj, self.ranges = bus, profile, mj, ranges
@@ -148,10 +151,18 @@ class Arm:
             if read_status(bus, j, "Operating_Mode") != 0:
                 raise RuntimeError(f"{j} is not in position mode. Do not reconfigure automatically.")
         pos = self.positions()
+        hold = {}
         for j in ARM:
             lo, hi = self.ranges[j]
-            if not lo <= pos[j] <= hi:
+            # 2026-12-14 (operator: "change 831 to be safe also"): a joint resting on its mechanical stop can
+            # read a few counts past the calibrated end. Hold such a joint just inside its range (it moves at most
+            # START_TOLERANCE_RAW counts, away from the stop). Anything further out is refused as before.
+            if not lo - START_TOLERANCE_RAW <= pos[j] <= hi + START_TOLERANCE_RAW:
                 raise RuntimeError(f"{j} at {pos[j]} is outside its reviewed range [{lo}, {hi}]. No torque applied.")
+            hold[j] = min(max(pos[j], lo), hi)
+            if hold[j] != pos[j]:
+                print(f"{j} at {pos[j]} rests {abs(pos[j] - hold[j])} counts past its range end; holding at {hold[j]}.",
+                      file=sys.stderr, flush=True)  # stderr: arm_server speaks JSON on stdout
         self.original = {j: {r: read_status(bus, j, r) for r in ("Torque_Limit", "Acceleration", "Goal_Speed")} for j in ARM}
         self.torque_may_be_on = True
         caps = self.mj.get("torque_limit_overrides_raw") or {}
@@ -162,14 +173,14 @@ class Arm:
                 write_reg(bus, j, reg, value)
                 if read_status(bus, j, reg) != int(value):
                     raise RuntimeError(f"{j} {reg} readback failed")
-        self.command(pos)  # an STS Goal_Position write may itself enable torque
+        self.command(hold)  # an STS Goal_Position write may itself enable torque
         for j in ARM:
             if read_status(bus, j, "Torque_Enable") == 0:
                 bus.enable_torque([j])
             if read_status(bus, j, "Torque_Enable") != 1:
                 raise RuntimeError(f"{j} torque did not enable as expected")
         self.holding = True
-        return pos
+        return hold  # the in-range start pose: moves back to it stay inside the reviewed range
 
     def normal_servo_limits(self):
         """(Goal_Speed, Acceleration) set on the arm joints at enable."""
@@ -264,7 +275,12 @@ class Arm:
         return self.settle(target, operator, contact=contact)
 
     def settle(self, target, operator, contact=None):
-        tol = self.profile["tracking_tolerance_raw"]
+        # 2026-12-15 (operator approved 10 -> 4 for the right arm's settling): an optional, tighter settle
+        # tolerance for whole-arm moves; the gripper wait and the single-joint tool keep tracking_tolerance_raw.
+        base_tol = self.profile["tracking_tolerance_raw"]
+        st = (self.profile.get("multi_joint") or {}).get("settle_tolerance_raw", base_tol)
+        # an int for every joint, or {joint: tolerance} with the others at tracking_tolerance_raw
+        tols = {j: int(st.get(j, base_tol)) if isinstance(st, dict) else int(st) for j in ARM}
         timeout = self.profile["settle_timeout_seconds"]
         n_max = int(self.profile.get("settle_corrections_max", SETTLE_CORRECTIONS_MAX))
         off_max = int(self.profile.get("settle_correction_max_raw", SETTLE_CORRECTION_MAX_RAW))
@@ -281,12 +297,12 @@ class Arm:
                 if base is None:
                     base = lag
                 check_contact({j: lag[j] - base[j] for j in contact["joints"]}, contact["delta"], "while settling ")
-            if all(abs(pos[j] - target[j]) <= tol for j in ARM):
+            if all(abs(pos[j] - target[j]) <= tols[j] for j in ARM):
                 return pos
             self.track(pos, target, self.mj["track_limit_raw"])
             for j in ARM:
                 recent[j] = (recent[j] + [pos[j]])[-STILL_SAMPLES:]
-                if abs(pos[j] - target[j]) <= tol:
+                if abs(pos[j] - target[j]) <= tols[j]:
                     continue
                 stopped = len(recent[j]) == STILL_SAMPLES and max(recent[j]) - min(recent[j]) <= STILL_SPREAD_RAW
                 if stopped and self.clock() - started[j] >= MIN_MOVE_SECONDS and corrections[j] < n_max:
@@ -303,7 +319,7 @@ class Arm:
                         deadline = self.clock() + timeout
             if self.clock() >= deadline:
                 raise Stop("did not settle within tolerance: " + ", ".join(
-                    f"{j} {pos[j] - target[j]:+d}" for j in ARM if abs(pos[j] - target[j]) > tol))
+                    f"{j} {pos[j] - target[j]:+d}" for j in ARM if abs(pos[j] - target[j]) > tols[j]))
             if operator.pressed():
                 raise Stop("operator pressed Enter")
             self.sleep(TICK)

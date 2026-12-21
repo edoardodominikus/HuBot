@@ -127,7 +127,14 @@ def test_public_collaborative_turn(flowers):
     with pytest.raises(ValueError, match="review"):
         rig.turn.review_response(rig.n, views, dict(action="All players passed"))
     state = rig.turn.review_response(
-        rig.n, views, dict(action="All players passed", reviewed=True)
+        rig.n,
+        views,
+        dict(
+            action="All players passed",
+            reviewed=True,
+            discard=rig.turn.state["last_discard"]["event_id"],
+            responses={"1": "PASS", "2": "PASS", "3": "PASS"},
+        ),
     )["state"]
     assert state["phase"] == "awaiting_draw" and state["current_seat"] == 1
 

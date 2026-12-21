@@ -6,7 +6,8 @@ from pathlib import Path
 
 from scripts.commission_table import digest
 from scripts.physical_session import atomic, log, read_json
-from xlerobot_mahjong.commissioning import Coordinator, replay
+from xlerobot_mahjong.claim_review import resolve, verify_result
+from xlerobot_mahjong.commissioning import Coordinator, Replay
 
 
 def publish(path, records, *, paper=None):
@@ -19,6 +20,7 @@ def publish(path, records, *, paper=None):
     if previous == records:
         return
     game = []
+    run = Replay()
     coord = Coordinator()
     timeline = []
     last = -1
@@ -56,7 +58,11 @@ def publish(path, records, *, paper=None):
                     or scan["calibration"] != meta["calibration"]
                 ):
                     raise ValueError("Need detection from this frame")
-                if [t for t in scan["rack"] if t] != rec.get("rack"):
+                # rack_covered (turn_flow, 2026-12-19): slots a lying meld tile half hides keep their last clear face
+                seen = list(scan["rack"])
+                for k, t in (rec.get("rack_covered") or {}).items():
+                    seen[int(k[1:]) - 1] = t
+                if [t for t in seen if t] != rec.get("rack"):
                     raise ValueError("Rack mismatch")
                 if event["event_type"] in ("FLOWER_CONFIRMED", "HAND_STARTED"):
                     from scripts.flower_row import flowers
@@ -71,8 +77,16 @@ def publish(path, records, *, paper=None):
                             scan["paper_reference"] != rec["paper_reference"]
                             or scan["paper_registration"] != rec["paper_registration"]
                             or scan["paper_checks"] != rec["paper_checks"][-1]
+                            # Only the cells this event reads: the flower row, and at the start every cell.
+                            # A dark tile elsewhere is often "uncertain" and says nothing about a flower.
                             or any(
-                                c["kind"] == "uncertain" for c in scan["paper_checks"]
+                                c["kind"] == "uncertain"
+                                and (
+                                    c["slot"].startswith("FL")
+                                    or event["event_type"] == "HAND_STARTED"
+                                    and "flow_evidence" not in rec
+                                )
+                                for c in scan["paper_checks"]
                             )
                         ):
                             raise ValueError("Printed grid proof changed or uncertain")
@@ -86,8 +100,28 @@ def publish(path, records, *, paper=None):
                         raise ValueError(
                             "Flower row disagrees with the recorded observation"
                         )
+            if (
+                state
+                and state["phase"] == "awaiting_response"
+                and event["event_type"] != "DISCARD_CORRECTED"
+            ):
+                result = rec.get("claim_resolution")
+                if result is not None:
+                    verified = resolve(
+                        state,
+                        game[-1]["drawable"],
+                        result["discard"],
+                        result["responses"],
+                    )
+                    verify_result(verified, event)
+                    if result != verified:
+                        raise ValueError("Claim resolution changed")
+                elif len(timeline) >= len(previous):
+                    raise ValueError(
+                        "Missing explicit responses for the pending discard"
+                    )
             game.append(rec)
-            state = replay(game)
+            state = run.add(rec)
             label = event["event_type"]
         elif rec.get("type") == "begin":
             coord.begin(
@@ -123,6 +157,9 @@ def publish(path, records, *, paper=None):
                         "outcome",
                         "reason",
                         "confirmed_by",
+                        "claim_resolution",
+                        "row_evidence",
+                        "flow_evidence",
                         "evidence_frames",
                     )
                     if k in rec

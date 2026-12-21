@@ -59,7 +59,31 @@ def test_recheck_and_reject_changed_target(monkeypatch):
         desk.request(server, body)
 
 
-def test_real_model_screen():
+def archived_calibration(monkeypatch, tmp_path, arm, audit):
+    """Replay the motor registers from capture time, independent of live hardware."""
+    import hashlib
+    import json
+    from scripts import real_arm_model as ram
+
+    # The captures predate the right servo recalibration and both automatic fits.
+    # Replay matching zeros and limits rather than mixing old counts with today's FK.
+    name = "real_joint_map.yaml" if arm == "left" else "real_joint_map_right.yaml.bak-20261214-195333"
+    model = ram.RealArmModel(arm=arm, map_path=ram.ROOT/"configs"/name)
+    model.ranges = {n: tuple(audit["limits"][n]) for n in ram.ARM}
+    monkeypatch.setattr(ram, "RealArmModel", lambda arm: model)
+
+    folder = tmp_path / "configs/calibration"
+    folder.mkdir(parents=True)
+    raw = json.dumps({k: dict(range_min=v["Min_Position_Limit"],
+                              range_max=v["Max_Position_Limit"],
+                              homing_offset=v["Homing_Offset"])
+                      for k, v in audit["motors"].items()}).encode()
+    (folder / f"so101_{arm}.json").write_bytes(raw)
+    monkeypatch.setattr(web, "read_calibration", lambda side: (folder / f"so101_{side}.json").read_bytes())
+    return hashlib.sha256(raw).hexdigest()
+
+
+def test_real_model_screen(monkeypatch, tmp_path):
     import json
     from pathlib import Path
 
@@ -87,6 +111,7 @@ def test_real_model_screen():
             blocks=[],
         )
     }
+    audit["left"]["calibration_sha256"] = archived_calibration(monkeypatch, tmp_path, "left", data)
     result = web.plan(check, audit, obs, "left", "auto", [690, 380])
     assert not result["motion_allowed"]
     assert "Possible finger overlap" in result["blocks"]
@@ -102,7 +127,7 @@ def test_real_model_screen():
     assert all(len(s["uv"]) == len(s["xyz"]) == 21 for s in result["path"])
 
 
-def test_shifted_wall_keeps_clearance_flags():
+def test_shifted_wall_keeps_clearance_flags(monkeypatch, tmp_path):
     import json
     from pathlib import Path
     from scripts.pickup_check import PickupCheck
@@ -120,8 +145,30 @@ def test_shifted_wall_keeps_clearance_flags():
         positions={k: v["Present_Position"] for k, v in audit["motors"].items()},
         blocks=["elbow margin"],
     )
+    snap["calibration_sha256"] = archived_calibration(monkeypatch, tmp_path, "right", audit)
     row = web.plan(check, {"right": snap}, obs, "right", "auto", None)
     assert row["motion_allowed"] is False and "elbow margin" in row["blocks"]
     assert "Possible finger overlap" in row["blocks"]
     assert len(row["alternatives"]) == 2
     assert any(x["width"] == 30 and x["hover_mm"] == 45 for x in row["alternatives"])
+
+
+def test_joint_map_after_recalibration():
+    import hashlib
+
+    data = b'{"lift":{"range_min":832,"range_max":3017}}'
+    snapshot = dict(calibration_sha256=hashlib.sha256(data).hexdigest())
+    mapping = dict(joints=dict(lift=dict(range_min=921, range_max=2346)))
+    with pytest.raises(ValueError, match="fresh joint audit"):
+        web.check_joint_map("right", {}, mapping, data)
+    with pytest.raises(ValueError, match="new wrist joint map"):
+        web.check_joint_map("right", snapshot, mapping, data)
+    mapping["joints"]["lift"].update(range_min=832, range_max=3017)
+    mapping["calibration_sha256"] = "old"
+    with pytest.raises(ValueError, match="new wrist joint map"):
+        web.check_joint_map("right", snapshot, mapping, data)
+    mapping.update(snapshot)
+    web.check_joint_map("right", snapshot, mapping, data)
+    mapping["servo_calibration_sha256"] = "different"
+    with pytest.raises(ValueError, match="new wrist joint map"):
+        web.check_joint_map("right", snapshot, mapping, data)

@@ -1,0 +1,8 @@
+# 2026-12-17 dual arm turn: sequential against overlapped, 3 seeds, and the stop both test
+sequential --seed 0
+parallel --seed 0 --video
+stop --seed 0
+sequential --seed 1
+parallel --seed 1
+sequential --seed 2
+parallel --seed 2

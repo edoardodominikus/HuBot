@@ -1,0 +1,6 @@
+# 2026-12-17: fast pushes (scripts/hu_fast), no cameras, real sag, told tile places with an error, the real squeezed row
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --blind 2 --sag
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --blind 2 --sag --row 2 0.7 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --blind 2 --sag --row -3 0.7 --x-err 3
+demos.web_dual_hu_sim run --seed 3 --untimed --fast --blind 2 --sag --row 5 0.5 --x-err -3 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 4 --untimed --fast --sag --row 1 0.6 --right-rest-sunk

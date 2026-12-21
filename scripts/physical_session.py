@@ -93,7 +93,8 @@ def synchronized(feeds, keys, previous):
 class Session:
     """Samples the latest decoded frames. Depth remains native 16 bit, never aligned by resizing."""
 
-    def __init__(self, path, pose, source="live", device_map=None):
+    def __init__(self, path, pose, source="live", device_map=None, keep_s=None):
+        """keep_s: drop frames older than this, except the ones the confirmed game refers to (about 30 MB each second)."""
         self.path = Path(path)
         self.survey = Survey(pose)
         self.path.mkdir(parents=True, exist_ok=False)
@@ -117,8 +118,24 @@ class Session:
         self.worker = None
         self.accepted = 0
         self.rejected = 0
+        self.twin_calibration = None
+        self.feedback_at = None
+        self.keep_s = keep_s
+        self.pruned = 0
+        self.prune_at = 0
+
+    def bind_calibration(self, calibration):
+        """Attach to a new recording only, before starting the collector."""
+        if self.worker or self.accepted or calibration.hash("pose") != self.survey.version:
+            raise ValueError("Calibration must match the new recording")
+        self.twin_calibration = calibration
+        self.meta["twin_version"] = calibration.version
+        atomic(self.path / "twin_calibration.json", calibration.info)
+        atomic(self.path / "session.json", self.meta)
 
     def collect(self, feeds):
+        if self.twin_calibration:
+            self.twin_calibration.verify()
         samples = synchronized(feeds, CHANNELS, self.last)
         issues = {}
         for key in CHANNELS:
@@ -144,6 +161,7 @@ class Session:
             self.status = dict(state="unsynchronized", skew_ms=skew)
             return
         key = str(times["rgb"])
+        feedback = self.feedback_at(times["rgb"]) if self.feedback_at else {}
         folder = self.path / "frames" / key
         folder.mkdir()
         for k, (image, t) in samples.items():
@@ -164,6 +182,14 @@ class Session:
             image_sha256=hashes,
             saved_ns=time.time_ns(),
         )
+        if self.twin_calibration:
+            meta["twin_version"] = self.twin_calibration.version
+            if feedback:
+                atomic(folder / "feedback.json", dict(
+                    bundle=key, session=self.id, version=self.twin_calibration.version,
+                    rgb_sha256=hashes["rgb"], arms=feedback,
+                ))
+                meta["feedback_sha256"] = digest(folder / "feedback.json")
         atomic(folder / "bundle.json", meta)
         atomic(self.path / "latest.json", meta)
         log(self.path / "events.jsonl", event="observation", **meta)
@@ -176,6 +202,24 @@ class Session:
             skew_ms=skew,
         )
 
+    def prune(self, now_ns=None):
+        """Delete this recording's own old frames and detections. Evidence named in turn.json always stays."""
+        from scripts.turn_flow import referenced
+
+        edge = (time.monotonic_ns() if now_ns is None else now_ns) - round(self.keep_s * 1e9)
+        old = [p for p in (self.path / "frames").iterdir() if p.name.isdecimal() and int(p.name) < edge]
+        keep = referenced(self.path)
+        for folder in old:
+            if folder.name in keep or folder.is_symlink():
+                continue
+            # The detection goes first, so nothing offers a frame that is already gone.
+            (self.path / "detections" / (folder.name + ".json")).unlink(missing_ok=True)
+            (self.path / "detections" / (folder.name + ".jpg")).unlink(missing_ok=True)
+            for f in folder.iterdir():
+                f.unlink()
+            folder.rmdir()
+            self.pruned += 1
+
     def start(self, feeds, seconds):
         def loop():
             try:
@@ -183,6 +227,9 @@ class Session:
                 while not self.stop.is_set() and time.monotonic() < deadline:
                     start = time.monotonic()
                     self.collect(feeds)
+                    if self.keep_s and start >= self.prune_at:
+                        self.prune_at = start + 5
+                        self.prune()
                     self.stop.wait(max(0, 0.2 - (time.monotonic() - start)))
                 self.status = dict(state="stopped", last=self.status)
             except Exception as e:

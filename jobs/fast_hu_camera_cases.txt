@@ -1,0 +1,7 @@
+# 2026-12-17: fast pushes with the simulated wrist cameras, real sag, the real squeezed row, and a fault on the right arm
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --sag --right-rest-sunk
+demos.web_dual_hu_sim run --seed 1 --untimed --fast --sag --row 2 0.5 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --sag --row -2 0.6 --video
+demos.web_dual_hu_sim run --seed 3 --untimed --fast --sag
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --sag --stop-at 30
+demos.web_dual_hu_sim run --seed 0 --untimed --fast --blind 1 --sag --stop-at 44

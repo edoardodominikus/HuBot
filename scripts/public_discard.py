@@ -5,13 +5,13 @@ from collections import Counter
 from pathlib import Path
 
 from scripts.commission_table import digest
-from scripts.discard_layout import positions
+from scripts.discard_layout import DISCARD_SEATS, positions
 from scripts.physical_session import atomic, read_json
 from xlerobot_mahjong.commissioning import DiscardEvidence
 from xlerobot_mahjong.engine_player import ENGINE_FACES
 
 
-def slot_items(boxes, seat):
+def slot_items(boxes, seat=None):
     """Only accept unambiguous flat centers within 8 mm of a proposed mark."""
     marks = [(key, y - 275, 275 - x) for key, x, y, _, _ in positions()]
     occupied = {}
@@ -29,7 +29,7 @@ def slot_items(boxes, seat):
             or box["tile"] not in ENGINE_FACES[:34]
         ):
             raise ValueError("Uncertain or duplicate discard at mark")
-        occupied[near[0]] = dict(box, seat=seat, slot=near[0])
+        occupied[near[0]] = dict(box, seat=DISCARD_SEATS[near[0]], slot=near[0])
     return occupied
 
 
@@ -42,7 +42,7 @@ def check_row(prior, current, seat):
     if len(extra) != 1:
         raise ValueError("Need exactly one new occupied mark")
     key = next(iter(extra))
-    if key[1] not in ("HRFL"[seat], "X"):
+    if key not in DISCARD_SEATS or DISCARD_SEATS[key] not in (seat, None):
         raise ValueError("Unexpected player's discard row")
     return key
 
@@ -114,6 +114,10 @@ def propose(path, baseline, frames, zone):
                 if slot and slot != new:
                     raise ValueError("New discard changed slots")
                 slot = new
+                if DISCARD_SEATS[slot] is None:
+                    raise ValueError(
+                        "Shared overflow requires manual player confirmation"
+                    )
         if key == baseline:
             prior = items
         else:

@@ -1,0 +1,9 @@
+# 2026-12-17 final check on the final code: the website's combined run with the real arm check, and both simulator collaborations
+demos.web_dual_hu_sim run --seed 0 --untimed
+demos.web_dual_hu_sim run --seed 0 --untimed --right-parked
+demos.web_dual_hu_sim run --seed 0 --untimed --stop-at 250
+demos.dual_turn sequential --seed 0
+demos.dual_turn parallel --seed 0
+demos.dual_turn stop --seed 0
+demos.dual_hu sequential --seed 0
+demos.dual_hu parallel --seed 0

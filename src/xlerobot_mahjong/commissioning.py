@@ -118,6 +118,10 @@ def decision(tracker, remaining, *, passed_hu=False, passed_pon=False):
             )
             s.after_call = (kind, called)
     choices = get_legal_actions(s, 0)
+    if not response:
+        # 2026-12-16: a Kong from HuBot's own hand is optional and has no recorded event or arm task. Offering it
+        # would stop the hand, so HuBot keeps the four tiles and discards.
+        choices = [a for a in choices if a.type != ActionType.KONG]
     if not choices:
         raise ValueError("No legal action")
     report = dict(
@@ -137,12 +141,23 @@ def decision(tracker, remaining, *, passed_hu=False, passed_pon=False):
     return report
 
 
-def replay(records):
-    tracker = GameStateTracker()
-    seen = {}
-    answer = None
-    passed_hu = passed_pon = False
-    for record in records:
+class Replay:
+    """The same checks as replay(), one record at a time. Saving a hand would otherwise replay it once per record."""
+
+    def __init__(self):
+        self.tracker = GameStateTracker()
+        self.seen = {}
+        self.answer = None
+        self.passed_hu = self.passed_pon = False
+
+    def state(self):
+        return dict(**asdict(self.tracker.snapshot()), decision=self.answer)
+
+    def add(self, record):
+        self.step(record)
+        return self.state()
+
+    def step(self, record):
         raw = record["event"]
         event = GameEvent(
             **{
@@ -153,10 +168,10 @@ def replay(records):
                 "event_type": E(raw["event_type"]),
             }
         )
-        if event.event_id in seen:
-            if seen[event.event_id] != record:
+        if event.event_id in self.seen:
+            if self.seen[event.event_id] != record:
                 raise ValueError("Conflicting observation retry")
-            continue
+            return
         if not record.get("observation"):
             raise ValueError("An observation reference is required")
         if event.seat == 0 and event.event_type in (
@@ -166,7 +181,7 @@ def replay(records):
             E.KONG_CONFIRMED,
             E.CHI_CONFIRMED,
         ):
-            if not answer:
+            if not self.answer:
                 raise ValueError("No pending decision")
             allowed = {
                 E.DISCARD_CONFIRMED: ["DISCARD"],
@@ -176,37 +191,56 @@ def replay(records):
                 E.CHI_CONFIRMED: ["CHI_LOW", "CHI_MID", "CHI_HIGH"],
             }[event.event_type]
             if event.meld_tiles and sorted(event.meld_tiles) != sorted(
-                answer.get("selected_meld", [])
+                self.answer.get("selected_meld", [])
             ):
                 raise ValueError("Meld differs from selected action")
-            if answer["action"] not in allowed or (
+            if self.answer["action"] not in allowed or (
                 event.event_type == E.DISCARD_CONFIRMED
-                and event.tile_type != answer["tile"]
+                and event.tile_type != self.answer["tile"]
             ):
                 raise ValueError("Confirmation differs from selected action")
-        if answer and tracker.snapshot().phase == Phase.AWAITING_RESPONSE:
-            offered = {row["action"] for row in answer["candidates"]}
-            passed_hu |= "HU" in offered and event.event_type != E.HU_CONFIRMED
-            passed_pon |= "PON" in offered and (
+        if (
+            self.answer
+            and self.tracker.snapshot().phase == Phase.AWAITING_RESPONSE
+            and event.event_type != E.DISCARD_CORRECTED
+        ):
+            offered = {row["action"] for row in self.answer["candidates"]}
+            self.passed_hu |= "HU" in offered and event.event_type != E.HU_CONFIRMED
+            self.passed_pon |= "PON" in offered and (
                 event.seat != 0 or event.event_type == E.NO_CLAIM_CONFIRMED
             )
         if event.seat == 0:
             if event.event_type == E.FLOWER_CONFIRMED and record["drawable"] <= 0:
                 raise ValueError("Last drawable flower requires end of hand review")
             if event.event_type in (E.DRAW_CONFIRMED, E.FLOWER_CONFIRMED):
-                passed_pon = False
+                self.passed_pon = False
             if event.event_type == E.DISCARD_CONFIRMED:
-                passed_hu = False
-        tracker.apply_event(event)
-        if "rack" in record and Counter(tracker.snapshot().robot_hand) != Counter(
-            record["rack"]
+                self.passed_hu = False
+        # 2026-12-17: a tile HuBot's arms drew stands behind the hand, not in the rack, until it is discarded
+        held = record.get("held")
+        if held is not None and (
+            "rack" not in record
+            or event.seat != 0
+            or event.event_type not in (E.DRAW_CONFIRMED, E.REPLACEMENT_DRAW_CONFIRMED)
+            or held != event.tile_type
         ):
+            raise ValueError("Only the tile HuBot just drew can be outside its rack")
+        self.tracker.apply_event(event)
+        if "rack" in record and Counter(self.tracker.snapshot().robot_hand) != Counter(
+            record["rack"]
+        ) + Counter([held] if held else []):
             raise ValueError("Observed rack disagrees with confirmed history")
-        seen[event.event_id] = record
-        answer = decision(
-            tracker, record["drawable"], passed_hu=passed_hu, passed_pon=passed_pon
+        self.seen[event.event_id] = record
+        self.answer = decision(
+            self.tracker, record["drawable"], passed_hu=self.passed_hu, passed_pon=self.passed_pon
         )
-    return dict(**asdict(tracker.snapshot()), decision=answer)
+
+
+def replay(records):
+    run = Replay()
+    for record in records:
+        run.step(record)
+    return run.state()
 
 
 class DiscardEvidence:

@@ -1,17 +1,16 @@
 """Read only preflight for both controllers. Produces snapshots, never motion permission."""
 
+import os
 import hashlib
 import json
-import os
 import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))
 
 
-def compare(motors, profile):
+def compare(motors, profile, *, passive=False):
     limits = profile["validated_ranges_raw"]
     problems = []
     if not all(
@@ -19,15 +18,29 @@ def compare(motors, profile):
             profile["approved"],
             profile["joint_tests_passed"],
             profile["multi_joint"]["approved"],
-            profile["grasp"]["approved"],
+            profile["grasp"]["approved"] is (not passive),
         )
     ):
         problems.append("Profile approvals incomplete")
+    if passive:
+        stream = profile["streaming"]
+        if (
+            stream["approved"] is not True
+            or stream.get("fast", {}).get("approved", False) is not False
+            or not 0 < stream["max_speed_raw_per_s"] <= 20
+            or not 0 < profile["multi_joint"]["max_speed_raw_per_s"] <= 20
+        ):
+            problems.append("Passive jaw stream settings not verified")
     if len(motors) != 6 or set(motors) != set(limits):
         problems.append("Joint inventory mismatch")
     for name, row in motors.items():
         lo, hi = limits[name]
         pos = row["Present_Position"]
+        if passive:
+            if not row["Min_Position_Limit"] <= lo < hi <= row["Max_Position_Limit"]:
+                problems.append(f"{name} profile exceeds calibrated travel")
+            if name != "gripper" and min(pos - lo, hi - pos) < 30:
+                problems.append(f"{name} below 30 count planning margin")
         if not lo <= pos <= hi:
             problems.append(f"{name} {pos} outside approved [{lo}, {hi}]")
         if (
@@ -93,6 +106,8 @@ def audit(side):
         motors=motors,
         limits=profile["validated_ranges_raw"],
         blocks=compare(motors, profile),
+        passive_joint_blocks=compare(motors, profile, passive=True),
+        gripper_enabled_in_profile=profile["grasp"]["approved"],
         motion_allowed=False,
     )
 
@@ -108,5 +123,12 @@ if __name__ == "__main__":
         print(
             side, row["blocks"], [v["Present_Position"] for v in row["motors"].values()]
         )
+        if not row["gripper_enabled_in_profile"]:
+            print(
+                side,
+                "passive joint checks",
+                row["passive_joint_blocks"],
+                "grasp disabled, no motion authorization",
+            )
         blocked |= bool(row["blocks"])
     sys.exit(2 if blocked else 0)

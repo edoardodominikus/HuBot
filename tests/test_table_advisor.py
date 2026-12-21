@@ -65,7 +65,9 @@ class TestTable:
                     boxes.append(
                         box(survey.project([[x, y, 14]])[0], self.discards[name])
                     )
-            save_result(self.path, meta, self.image, boxes, 32, "test")
+            save_result(
+                self.path, meta, self.image, boxes, 32, getattr(self, "weights", "test")
+            )
             self.key = meta["bundle"]
         return self.advisor.inspect(self.key)
 
@@ -178,7 +180,11 @@ class TestTable:
         self.hand.remove("1z")
         self.hand.remove("1z")
         assert "Verify HuBot meld" in self.frame(3)["actions"]
-        self.confirm("Verify HuBot meld")
+        self.confirm(
+            "Verify HuBot meld",
+            discard="table-3",
+            responses={"0": "PON", "2": "PASS", "3": "PASS"},
+        )
         result = self.frame()
         assert result["target"]["slot"].startswith("H") and result["history"] == []
         assert result["target"]["tile"] == result["decision"]["tile"]
@@ -189,7 +195,11 @@ class TestTable:
         self.frame(3)
         self.confirm("Confirm discard")
         assert self.frame()["target"] is None
-        self.confirm("All players passed")
+        self.confirm(
+            "All players passed",
+            discard="table-3",
+            responses={"0": "PASS", "2": "PASS", "3": "PASS"},
+        )
         self.frame()
         self.confirm("Confirm draw")
         self.discards["DF01"] = "2z"
@@ -210,6 +220,27 @@ class TestTable:
         with pytest.raises(ValueError, match="changed"):
             self.advisor.inspect(self.key)
 
+    def test_opponent_hu_priority(self):
+        self.start()
+        self.discards["DR01"] = "1z"
+        self.frame(3)
+        self.confirm("Confirm discard")
+        view = self.frame()
+        assert view["claim_window"]["options"]["0"] == ["PASS", "PON"]
+        with pytest.raises(ValueError, match="discard"):
+            self.confirm("All players passed")
+        choices = {"0": "PON", "2": "HU", "3": "HU"}
+        with pytest.raises(ValueError, match="priority"):
+            self.confirm("All players passed", discard="table-3", responses=choices)
+        self.confirm(
+            "Confirm opponent Hu", claimant=2, discard="table-3", responses=choices
+        )
+        turn = read_json(self.path / "turn.json")
+        assert turn["state"]["win"]["seat"] == 2
+        assert (
+            turn["timeline"][-1]["evidence"]["claim_resolution"]["responses"] == choices
+        )
+
     def test_opponent_claim(self):
         self.start()
         self.discards["DR01"] = "2z"
@@ -217,7 +248,13 @@ class TestTable:
         self.confirm("Confirm discard")
         self.discards.clear()
         assert self.frame(3)["review_claim"]
-        self.confirm("Confirm opponent meld", claimant=2, tiles="2z 2z 2z")
+        self.confirm(
+            "Confirm opponent meld",
+            claimant=2,
+            tiles="2z 2z 2z",
+            discard="table-3",
+            responses={"0": "PASS", "2": "PON", "3": "PASS"},
+        )
         assert self.frame()["seat"] == 2
         self.discards["DF01"] = "9p"
         assert self.frame(3)["latest"]["seat"] == 2
@@ -228,7 +265,11 @@ class TestTable:
         assert self.frame(3)["decision"]["action"] == "PON"
         self.confirm("Confirm discard")
         self.frame()
-        self.confirm("All players passed")
+        self.confirm(
+            "All players passed",
+            discard="table-3",
+            responses={"0": "PASS", "2": "PASS", "3": "PASS"},
+        )
         self.frame()
         self.confirm("Confirm draw")
         self.discards["DF01"] = "1m"
@@ -278,3 +319,119 @@ class TestTable:
         result = self.frame(3)
         assert "KONG" in {c["action"] for c in result["decision"]["candidates"]}
         json.dumps(result)
+
+    @pytest.mark.parametrize("seat,slot", [(1, "DR08"), (2, "DF16"), (3, "DL01")])
+    def test_automatic_row_opens_claims_once(self, seat, slot):
+        from scripts.physical_session import atomic
+        from scripts.session_scan import CHECKPOINT
+        from scripts.turn_watch import TurnWatch
+
+        self.weights = CHECKPOINT
+        self.session.meta["twin_version"] = "test-version"
+        atomic(self.path / "session.json", self.session.meta)
+        # Recorded test doubles only. Real calibrated image checks have separate fixtures.
+        self.session.twin_calibration = SimpleNamespace(
+            version="test-version", verify=lambda: None
+        )
+        self.frame(3)
+        self.confirm("Start hand", dealer=seat)
+        self.frame()
+        self.confirm("Confirm draw")
+        self.frame(3)
+        self.discards[slot] = "1z"
+        view = self.frame(3)
+        assert "Confirm discard" in view["actions"]
+        keys = sorted(int(f.stem) for f in (self.path / "detections").glob("*.json"))[
+            -6:
+        ]
+        watch = TurnWatch()
+        state = read_json(self.path / "turn.json")["state"]
+        item = dict(
+            zone=slot,
+            face="1z",
+            confidence=0.92,
+            point_mm=[20, 10, 14],
+            depth=dict(spread_mm=2),
+        )
+        for i, stamp in enumerate(keys):
+            proposal = watch.observe(
+                stamp,
+                [item] if i >= 3 else [],
+                {slot: int(i >= 3)},
+                {},
+                state,
+                [],
+                CHECKPOINT,
+            )
+        scene = dict(
+            stamp_ns=keys[-1],
+            session=self.session.id,
+            version="test-version",
+            marker=dict(rms_px=0.25, survey_rms_px=0.25),
+            mode="live",
+            proposal=proposal,
+            weights=CHECKPOINT,
+        )
+        assert self.advisor.observe_discard(scene) is None
+        self.advisor = Advisor(self.path, True)
+        self.advisor.auto_discards = True
+
+        def paper(scan, meta):
+            return dict(
+                scan,
+                paper_checks=[dict(slot=slot, kind="raised")]
+                if int(scan["bundle"]) >= keys[3]
+                else [],
+            )
+
+        self.advisor.paper = SimpleNamespace(review=paper)
+        for changed in [
+            dict(mode="replay"),
+            dict(version="bad"),
+            dict(marker={}),
+            dict(stamp_ns=keys[2]),
+            *[
+                dict(proposal=dict(proposal, **change))
+                for change in [
+                    dict(slot="DX01"),
+                    dict(slot="DH01"),
+                    dict(slot="DF01" if seat != 2 else "DL01"),
+                    dict(sequence=30),
+                    dict(face="9s"),
+                    dict(support=keys[:3]),
+                    dict(seat=0),
+                ]
+            ],
+        ]:
+            assert self.advisor.observe_discard(dict(scene, **changed)) is None
+            assert (
+                read_json(self.path / "turn.json")["state"]["phase"]
+                == "awaiting_discard"
+            )
+        assert self.advisor.observe_discard(scene) == {"saved": "table-3"}, (
+            self.advisor.auto_status
+        )
+        assert self.advisor.observe_discard(scene) is None
+        turn = read_json(self.path / "turn.json")
+        assert len(turn["records"]) == 3
+        assert turn["state"]["phase"] == "awaiting_response"
+        assert turn["state"]["last_discard"]["seat"] == seat
+        assert turn["timeline"][-1]["evidence"]["row_evidence"]["support"] == keys[-3:]
+        from xlerobot_mahjong.claim_review import window
+
+        claims = window(turn["state"], turn["records"][-1]["drawable"])
+        assert claims["origin"] == seat and claims["discard"] == "table-3"
+        assert claims["options"]["0"] == ["PASS", "PON"]
+        self.seq = 3
+        self.frame()
+        with pytest.raises(ValueError, match="explicit response"):
+            self.confirm("All players passed", discard="table-3", responses={})
+        self.confirm(
+            "All players passed",
+            discard="table-3",
+            responses={k: "PASS" for k in claims["options"]},
+        )
+        assert (
+            read_json(self.path / "turn.json")["state"]["current_seat"]
+            == (seat + 1) % 4
+        )

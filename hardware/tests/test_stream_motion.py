@@ -366,6 +366,46 @@ class TrajectoryTests(unittest.TestCase):
         self.assertAlmostEqual(sorted(dts)[len(dts) // 2], DT, places=3)
 
 
+class RangeEdgeTests(unittest.TestCase):
+    """2026-12-17 21:14: the right arm's way home ended 1 count inside the shoulder_lift range. A settle correction had
+    left the goal 31 counts ahead of the arm, the limiter passed the end by 4 counts, and the hu stopped."""
+    FAST = dict(PROFILE, multi_joint=dict(PROFILE["multi_joint"], servo_speed_raw=300),
+                streaming=dict(STREAMING, max_speed_raw_per_s=200, max_accel_raw_per_s2=600))
+
+    def home(self, ahead):
+        j = "shoulder_lift"
+        way = 1 if REST[j] > HOVER[j] else -1
+        start = dict(REST, **{j: REST[j] - way * 600})      # the lift alone, at full speed most of the way
+        rig = Rig(profile=self.FAST, bus=GripBus(start, gripper=2058))
+        rig.run([{"cmd": "enable"}])
+        lo, hi = rig.arm.ranges[j]
+        rig.arm.ranges[j] = (REST[j] - 1, hi) if way < 0 else (lo, REST[j] + 1)
+        rig.arm.goal = dict(rig.arm.goal, **{j: start[j] + way * ahead})
+        return rig, rig.run([traj(pts(plan(start, REST, v=200, acc=600)), log_dir=rig.logdir, settle=True)])[0]
+
+    def test_the_goal_is_held_at_the_range_end_and_the_arm_gets_home(self):
+        held = 0
+        for ahead in (0, 10, 18, 31, 60):
+            rig, r = self.home(ahead)
+            self.assertTrue(r["ok"], (ahead, r))
+            lo, hi = rig.arm.ranges["shoulder_lift"]
+            self.assertTrue(all(lo <= g <= hi for g in rig.goal_series("shoulder_lift")), ahead)
+            self.assertLessEqual(abs(r["pos"]["shoulder_lift"] - REST["shoulder_lift"]), 10)
+            held += bool(r["summary"].get("clamped"))
+        self.assertGreater(held, 0)                # the case really happened
+
+    def test_a_goal_far_outside_still_stops(self):
+        rig = Rig()
+        rig.run([{"cmd": "enable"}])
+        core = sm.Core(rig.motion, DT, rig.arm.goal)
+        lo, hi = rig.arm.ranges["shoulder_lift"]
+        core.x["shoulder_lift"] = lo - 40.0
+        n = len(rig.bus.writes)
+        with self.assertRaisesRegex(mp.Stop, "outside reviewed range"):
+            core.step(rig.arm.goal)
+        self.assertEqual(len(rig.bus.writes), n)
+
+
 class StreamTests(unittest.TestCase):
     def stream_lines(self, targets, t0=0.0, dt=1 / 30, end=True, g=None):
         out = [(t0, json.dumps({"id": 2, "cmd": "stream_start", "dt": dt, "gripper": g is not None}) + "\n")]

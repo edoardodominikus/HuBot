@@ -1,0 +1,3 @@
+# 2026-12-20: H07 with both neighbours down is planned like the sweep (hu_push.SWEEP_ROOM). Two of the 12-19 seeds.
+demos.web_dual_hu_sim run --seed 2 --untimed --fast --start-default --sag --real-lag 1
+demos.web_dual_hu_sim run --seed 3 --untimed --fast --start-default --sag --real-lag 0.7 --row -2 0.6

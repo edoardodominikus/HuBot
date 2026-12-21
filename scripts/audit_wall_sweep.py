@@ -14,7 +14,7 @@ from scripts.web_grasp import solve
 from demos.lack_replay_layout import PLAYER_BUFFER
 
 
-def scene(model, inset, thin, first_x=-53):
+def scene(model, inset, thin, first_x=-53, *, intact=False):
     spec = mj.MjSpec.from_file(str(ROOT / "assets/robots/robotstudio_so101/so101.xml"))
 
     def box(name, xyz, size):
@@ -28,8 +28,8 @@ def scene(model, inset, thin, first_x=-53):
     for i in range(12):
         box(
             f"W{i + 1:02}",
-            [first_x + 22 * i, -185 + inset, 7 if i == 0 else 14],
-            [22, 30, 14 if i == 0 else 28],
+            [first_x + 22 * i, -185 + inset, 7 if i == 0 and not intact else 14],
+            [22, 30, 14 if i == 0 and not intact else 28],
         )
     for i in range(16):
         box(f"H{i + 1:02}", [-104, -184 + 23 * i, 15], [14, 22, 30])
@@ -65,7 +65,7 @@ def sweep(
     def opening(mm):
         return 2 * np.arcsin(mm / diameter)
 
-    f, p = model.jaw_tips(start, 2053 + CPR)
+    f, p = model.jaw_tips(start, model.gripper_zero + model.gripper_sign * CPR)
     diameter = np.linalg.norm(f - p) * 1000 / np.sin(0.5)
     gap = opening(width + 12)
     closed = opening(width)

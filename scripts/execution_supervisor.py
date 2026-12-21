@@ -12,6 +12,8 @@ import math
 import secrets
 import threading
 import time
+from collections import deque
+from copy import deepcopy
 from pathlib import Path
 
 ARMS = ("left", "right")
@@ -39,6 +41,66 @@ CHECKS = (
     "gripper_geometry_verified",
     "camera_alignment_verified",
 )
+# One locally reviewed trajectory per commissioning authorization. In particular,
+# hovering commits neither a descent nor a return path through an unseen area.
+ACTION_CHECKS = {
+    "joint": ("joint_mapping_verified", "supported_free_space"),
+    "park": ("joint_mapping_verified", "park_endpoint_verified"),
+    "cartesian": ("cartesian_verified", "free_space_verified"),
+    "approach": ("cartesian_verified", "target_registered", "hover_clear"),
+    "descent": (
+        "cartesian_verified",
+        "hover_verified",
+        "wrist_alignment",
+        "finger_clearance",
+        "contact_monitor",
+    ),
+    "closure": (
+        "descent_verified",
+        "wrist_alignment",
+        "finger_clearance",
+        "jaw_limits_verified",
+        "grip_feedback",
+    ),
+    "lift": ("cartesian_verified", "grip_verified", "payload_clear"),
+    "retreat": ("cartesian_verified", "payload_accounted", "retreat_clear"),
+}
+
+
+def required_checks(action):
+    if action is None:
+        return CHECKS
+    # For an isolated joint test, the measured joint and conservative whole
+    # robot envelope replace a fitted Cartesian camera transform. The observer,
+    # peer, stop, load, tracking, watchdog and full swept clearance remain mandatory.
+    base = tuple(
+        k
+        for k in CHECKS
+        if k
+        not in (
+            "both_pose_surveys_verified",
+            "transforms_verified",
+            "gripper_geometry_verified",
+            "camera_alignment_verified",
+        )
+    )
+    geometry = (
+        ("bounded_envelope_verified",)
+        if action == "joint"
+        else (
+            "transforms_verified",
+            "gripper_geometry_verified",
+            "camera_alignment_verified",
+        )
+    )
+    return (
+        base
+        + geometry
+        + ("start_survey_verified", "independent_stop_tested", "action_path_verified")
+        + ACTION_CHECKS[action]
+    )
+
+
 clock = time.monotonic_ns
 
 
@@ -64,7 +126,9 @@ def limits(q, profile):
             f"{joint} {v} outside [{lo}, {hi}]",
         )
         if joint in AXES:
-            require(min(v-lo, hi-v) >= 30, f"{joint} lacks 30 count planning margin")
+            require(
+                min(v - lo, hi - v) >= 30, f"{joint} lacks 30 count planning margin"
+            )
 
 
 def validate(plan, profiles):
@@ -73,19 +137,37 @@ def validate(plan, profiles):
     Segments are exact arm_server traj payloads at ordinary streaming rates.
     A descent is always contact monitored and never mixed with jaw closure.
     """
+    action = plan.get("commission")
+    require(action is None or action in ACTION_CHECKS, "Unknown commissioning action")
+    stages = (action,) if action else STAGES
     require(
-        plan["arm"] in ARMS and set(plan["stages"]) == set(STAGES), "Missing stages"
+        plan["arm"] in ARMS and set(plan["stages"]) == set(stages), "Missing stages"
     )
     for k in ("calibration", "observation", "decision", "run_id", "target"):
         require(isinstance(plan[k], str) and plan[k], f"Missing {k}")
     for side in ARMS:
         profile = profiles[side]
+        # arm_server advertises grasp=None when the gripper is disabled.
+        # Only a noncontact commissioning path may use that server mode.
+        passive = (
+            action in ("joint", "park", "cartesian", "approach")
+            and profile.get("grasp", {}).get("approved") is False
+        )
+        if passive:
+            require(
+                profile["streaming"]["max_speed_raw_per_s"] <= 20,
+                "Passive jaw commissioning needs a bounded stream",
+            )
         require(
             profile["approved"] is True
             and profile["joint_tests_passed"] is True
             and all(
                 profile[k]["approved"] is True
-                for k in ("grasp", "streaming", "multi_joint")
+                for k in (
+                    ("streaming", "multi_joint")
+                    if passive
+                    else ("grasp", "streaming", "multi_joint")
+                )
             ),
             f"{side} profile not approved",
         )
@@ -93,15 +175,20 @@ def validate(plan, profiles):
 
     profile = profiles[plan["arm"]]
     stream, grasp = profile["streaming"], profile["grasp"]
-    require(grasp["gripper_speed_raw"] <= 50, "Gripper profile exceeds 50")
+    if action in (None, "closure"):
+        require(0 < grasp["gripper_speed_raw"] <= 50, "Gripper profile exceeds 50")
     cap = min(
         20,
         stream["max_speed_raw_per_s"],
-        grasp["descend_speed_raw_per_s"],
+        grasp["descend_speed_raw_per_s"] if grasp["approved"] else 20,
         profile["multi_joint"]["max_speed_raw_per_s"],
     )
     last = plan["park"][plan["arm"]]
-    for stage in STAGES:
+    origin = last
+    if action == "joint":
+        require(len(plan["stages"][action]) == 1, "One joint test segment only")
+        require(plan["joint"] in AXES, "Select one arm joint")
+    for stage in stages:
         segments = plan["stages"][stage]
         require(isinstance(segments, list) and segments, f"Empty {stage}")
         for seg in segments:
@@ -118,6 +205,8 @@ def validate(plan, profiles):
                 "Invalid trajectory length",
             )
             require(pts[0] == last, "Discontinuous path")
+            if action:
+                require(seg["descent"] == (action == "descent"), "Wrong contact mode")
             if seg["descent"]:
                 require((len(pts) - 2) * dt >= 1.5, "Contact segment too short")
                 require(
@@ -126,6 +215,48 @@ def validate(plan, profiles):
                 )
             for p in pts:
                 limits(p, profile)
+                if action and action != "closure":
+                    require(
+                        p["gripper"] == origin["gripper"],
+                        "No gripper motion authorized",
+                    )
+                if action == "joint":
+                    j = plan["joint"]
+                    require(
+                        all(p[k] == origin[k] for k in AXES if k != j),
+                        "Multiple joints in single joint test",
+                    )
+                    require(
+                        abs(p[j] - origin[j])
+                        <= min(
+                            12,
+                            profile["max_step_raw"],
+                            profile["max_session_displacement_raw"],
+                        ),
+                        "Joint test displacement",
+                    )
+                if action == "closure":
+                    require(
+                        all(p[k] == origin[k] for k in AXES), "Arm moved during closure"
+                    )
+            if action == "joint":
+                j = plan["joint"]
+                step = pts[-1][j] - origin[j]
+                require(
+                    step != 0
+                    and all((b[j] - a[j]) * step >= 0 for a, b in zip(pts, pts[1:])),
+                    "One directional joint test only",
+                )
+            if action == "closure":
+                direction = profile["gripper_open_direction"]
+                require(
+                    direction in (-1, 1)
+                    and all(
+                        direction * (b["gripper"] - a["gripper"]) <= 0
+                        for a, b in zip(pts, pts[1:])
+                    ),
+                    "Wrong closure direction",
+                )
             for j in JOINTS:
                 v0 = 0
                 for a, b in zip(pts, [*pts[1:], pts[-1]]):
@@ -141,7 +272,12 @@ def validate(plan, profiles):
             require(
                 any(seg["descent"] for seg in segments), "Missing monitored descent"
             )
-    require(last == plan["park"][plan["arm"]], "Must end parked")
+    if not action:
+        require(last == origin, "Must end parked")
+    elif action == "park":
+        require(last == plan["park_endpoint"], "Wrong park endpoint")
+    elif action == "closure":
+        require(last["gripper"] != origin["gripper"], "Empty closure")
 
 
 class SO101Adapter:
@@ -169,22 +305,31 @@ class SO101Adapter:
     def check_server(self, arm):
         profile = self.profiles[arm]
         hello = self.clients[arm].hello
+        expected_grasp = profile["grasp"]
+        if expected_grasp.get("approved") is False:
+            expected_grasp = None
         require(
             hello.get("ready") is True
             and hello.get("ok") is True
             and hello.get("ranges") == profile["validated_ranges_raw"]
-            and hello.get("grasp") == profile["grasp"]
+            and "grasp" in hello
+            and hello["grasp"] == expected_grasp
             and hello.get("streaming") == profile["streaming"],
             f"{arm} server settings differ from reviewed profile",
         )
 
-    def execute(self, arm, segment, cancelled):
+    def execute(self, arm, segment, cancelled, *, send_jaw=True):
         c = self.clients[arm]
+        if self.profiles[arm]["grasp"].get("approved") is not True:
+            require(not send_jaw and not segment["descent"], "Gripper disabled")
         msg = dict(
             cmd="traj",
             dt=segment["dt"],
             points=[
-                dict(q={j: p[j] for j in AXES}, g=p["gripper"])
+                dict(
+                    q={j: p[j] for j in AXES},
+                    **({"g": p["gripper"]} if send_jaw else {}),
+                )
                 for p in segment["points"]
             ],
         )
@@ -220,13 +365,64 @@ class SO101Adapter:
 
 
 class Supervisor:
-    def __init__(self, log_path, controller=None):
+    def __init__(
+        self,
+        log_path,
+        controller=None,
+        *,
+        park_reference=None,
+        commissioning_reference=None,
+    ):
+        # Supplied by the trusted local integration after a physical survey.
+        # Never derive a default from a plan, a browser or the current readings.
+        self._commission = None
+        self._commission_limits = {}
+        if commissioning_reference is not None:
+            ref = json.loads(encoded(commissioning_reference))
+            require(
+                controller is not None
+                and ref.get("verified") is True
+                and ref["profiles_digest"] == digest(controller.profiles)
+                and set(ref["positions"]) == set(ARMS),
+                "Invalid commissioning survey",
+            )
+            for side in ARMS:
+                profile = controller.profiles[side]
+                ranges = ref["reviewed_ranges"][side]
+                for j in JOINTS:
+                    lo, hi = profile["validated_ranges_raw"][j]
+                    a, b = ranges[j]
+                    require(
+                        type(a) is int and type(b) is int and lo <= a < b <= hi,
+                        "Commissioning cannot expand limits",
+                    )
+                self._commission_limits[side] = dict(
+                    profile, validated_ranges_raw=ranges
+                )
+                limits(ref["positions"][side], self._commission_limits[side])
+            self._commission = ref
+        self._park = None
+        if park_reference is not None:
+            ref = json.loads(encoded(park_reference))
+            require(
+                controller is not None
+                and ref.get("verified") is True
+                and isinstance(ref.get("calibration"), str)
+                and ref["calibration"]
+                and set(ref["positions"]) == set(ARMS)
+                and ref["profiles_digest"] == digest(controller.profiles),
+                "Invalid parking survey",
+            )
+            for side in ARMS:
+                limits(ref["positions"][side], controller.profiles[side])
+            self._park = ref
         self.path = Path(log_path)
         self.controller = controller
         self.lock = threading.RLock()
         self.state = "locked"
         self.last_event = self.verification = self.plan = self.token = self.fault = None
         self.joints = {}
+        self._feedback = {side: deque(maxlen=192) for side in ARMS}
         self.used = set()
         self.cancelled = threading.Event()
         self.busy = False
@@ -270,6 +466,58 @@ class Supervisor:
                     blocks=list(blocks_list),
                     stamp_ns=monotonic_ns,
                 )
+                self._feedback[arm].append(self.joints[arm])
+
+    def feedback_at(self, stamp_ns):
+        """Copy actual replies at or before camera arrival without touching the lease."""
+        with self.lock:
+            out = {}
+            for side, rows in self._feedback.items():
+                for row in reversed(rows):
+                    if row["stamp_ns"] <= stamp_ns:
+                        out[side] = deepcopy(row)
+                        break
+            return out
+
+    def turn_start(self):
+        """Read only planning precondition. No automatic recovery or motion."""
+        with self.lock:
+            return self._parking_check()
+
+    def _parking_check(self, reserving=False):
+        blocks = []
+        if (
+            self.closed
+            or self.fault
+            or self.busy
+            or (self.plan is not None and not reserving)
+        ):
+            blocks.append("Supervisor unavailable or workspace reserved")
+        if not self._park:
+            blocks.append("No surveyed parking reference for both arms")
+        elif digest(self.controller.profiles) != self._park["profiles_digest"]:
+            blocks.append("Parking survey profile mismatch")
+        for side in ARMS:
+            row = self.joints.get(side)
+            if not row or clock() - row["stamp_ns"] >= 100_000_000:
+                blocks.append(f"{side} needs fresh feedback")
+                continue
+            blocks.extend(f"{side} {b}" for b in row["blocks"])
+            if self._park:
+                q = row["positions"]
+                try:
+                    limits(q, self.controller.profiles[side])
+                except (ValueError, TypeError, KeyError) as exc:
+                    blocks.append(f"{side} {exc}")
+                    continue
+                for joint, target in self._park["positions"][side].items():
+                    if abs(q[joint] - target) > 3:
+                        blocks.append(f"{side} {joint} outside parking tolerance")
+        return dict(
+            ready=not blocks,
+            blocks=blocks,
+            calibration=self._park["calibration"] if self._park else None,
+        )
 
     def _blocks(self):
         if self.fault:
@@ -293,7 +541,7 @@ class Supervisor:
     def status(self):
         with self.lock:
             blocks = self._blocks()
-            allowed = [] if blocks else [STAGES[self.index]]
+            allowed = [] if blocks else [self.stages[self.index]]
             arms = {
                 a: dict(row, age_ms=round((clock() - row["stamp_ns"]) / 1e6))
                 for a, row in self.joints.items()
@@ -302,6 +550,7 @@ class Supervisor:
                 encoded(
                     dict(
                         mode=self.mode,
+                        turn_start=self.turn_start(),
                         state=self.state,
                         blocks=blocks,
                         allowed=allowed,
@@ -322,10 +571,13 @@ class Supervisor:
     def _check(self, evidence, expected=None):
         now = clock()
         require(evidence["digest"] == self.key, "Evidence for a different plan")
+        checks = required_checks(self.plan.get("commission"))
+        if self.controller.profiles[self.plan["arm"]]["grasp"].get("approved") is False:
+            checks += ("gripper_torque_off",)
         require(
-            all(evidence.get(k) is True for k in CHECKS),
+            all(evidence.get(k) is True for k in checks),
             "Interlock missing or unsafe: "
-            + ", ".join(k for k in CHECKS if evidence.get(k) is not True),
+            + ", ".join(k for k in checks if evidence.get(k) is not True),
         )
         stamp = evidence["stamp_ns"]
         require(
@@ -339,6 +591,8 @@ class Supervisor:
         for side in ARMS:
             pos = evidence["positions"][side]
             limits(pos, self.controller.profiles[side])
+            if self.plan.get("commission"):
+                limits(pos, self._commission_limits[side])
             target = self.plan["park"][side] if side != self.plan["arm"] else expected
             if target is not None:
                 require(
@@ -360,6 +614,32 @@ class Supervisor:
             )
             plan = json.loads(encoded(plan))
             validate(plan, self.controller.profiles)
+            action = plan.get("commission")
+            self.stages = (action,) if action else STAGES
+            ref = self._commission if action else self._park
+            if action:
+                require(
+                    approval.get("action") == action,
+                    "Specific local action approval required",
+                )
+            if action == "park":
+                require(
+                    self._park
+                    and self._park["calibration"] == plan["calibration"]
+                    and self._park["profiles_digest"]
+                    == digest(self.controller.profiles)
+                    and self._park["positions"][plan["arm"]] == plan["park_endpoint"],
+                    "No surveyed park endpoint",
+                )
+            require(
+                ref is not None
+                and plan["calibration"] == ref["calibration"]
+                and plan["park"] == ref["positions"]
+                and digest(self.controller.profiles) == ref["profiles_digest"],
+                "Missing or mismatched parking survey",
+            )
+            if action:
+                validate(plan, self._commission_limits)
             self.key = digest(plan)
             self.profile_key = digest(self.controller.profiles)
             require(
@@ -387,9 +667,30 @@ class Supervisor:
             self.plan = plan
             try:
                 stamp = self._check(evidence, plan["park"][plan["arm"]])
-                self._event("reserved", plan=plan, approval=approval, feedback=evidence)
                 for side in ARMS:
                     self.observe(side, evidence["positions"][side], [], stamp)
+                for side in ARMS:
+                    row = self.joints[side]
+                    require(
+                        row["stamp_ns"] == stamp
+                        and not row["blocks"]
+                        and row["positions"] == evidence["positions"][side],
+                        "Conflicting parking feedback",
+                    )
+                # _check matches both arms against the independent start survey.
+                parking = (
+                    dict(ready=True, blocks=[], commission=action)
+                    if action
+                    else self._parking_check(reserving=True)
+                )
+                require(parking["ready"], ", ".join(parking["blocks"]))
+                self._event(
+                    "reserved",
+                    plan=plan,
+                    approval=approval,
+                    feedback=evidence,
+                    turn_start=parking,
+                )
             except Exception:
                 self.plan = None
                 raise
@@ -448,7 +749,7 @@ class Supervisor:
                 ).start()
         self._event("stop_requested", reason=why, confirmed=False)
 
-    def command(self, body):
+    def command(self, body, *, local=False):
         with self.lock:
             require(type(body) is dict, "Invalid request")
             if body == {"action": "stop"}:
@@ -460,8 +761,9 @@ class Supervisor:
             )
             require(
                 not self._blocks()
+                and (not self.plan.get("commission") or local is True)
                 and self.token == body["plan_id"]
-                and body["action"] == STAGES[self.index],
+                and body["action"] == self.stages[self.index],
                 "Unauthorized, stale or out of order",
             )
             stage = body["action"]
@@ -499,7 +801,12 @@ class Supervisor:
                         clock() < min(self.lease, self.deadline, self.stage_deadline),
                         "Interlock expired before submission",
                     )
-                reply = self.controller.execute(arm, segment, self.cancelled)
+                if self.plan.get("commission") and stage != "closure":
+                    reply = self.controller.execute(
+                        arm, segment, self.cancelled, send_jaw=False
+                    )
+                else:
+                    reply = self.controller.execute(arm, segment, self.cancelled)
                 end = clock()
                 with self.lock:
                     require(
@@ -509,6 +816,8 @@ class Supervisor:
                     )
                     self._event("reply", action=stage, feedback=reply)
                     limits(reply["pos"], self.controller.profiles[arm])
+                    if self.plan.get("commission"):
+                        limits(reply["pos"], self._commission_limits[arm])
                     target = segment["points"][-1]
                     require(
                         all(abs(reply["pos"][k] - target[k]) <= 3 for k in JOINTS),
@@ -530,6 +839,11 @@ class Supervisor:
                     and evidence["observation"],
                     "Postcondition failed",
                 )
+                if self.plan.get("commission"):
+                    require(
+                        evidence.get("physical_pose_verified") is True,
+                        "Missing independent physical pose verification",
+                    )
                 self._event("verified", action=stage, evidence=evidence)
                 for side in ARMS:
                     self.observe(side, evidence["positions"][side], [], stamp)
@@ -537,7 +851,7 @@ class Supervisor:
                 self.stage_deadline = float("inf")
                 self.verification = json.loads(encoded(evidence))
                 self.index += 1
-                if self.index == len(STAGES):
+                if self.index == len(self.stages):
                     self.cancelled.set()
                     self.plan = None
                     self.state = "complete"

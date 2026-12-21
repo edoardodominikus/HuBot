@@ -6,9 +6,9 @@ Raw joint values are LeRobot encoder counts; world is the table frame in metres
 (+X away from the player, +Y to the player's left, +Z up) unless named _mm.
 """
 
+import os
 import functools
 import json
-import os
 import threading
 from pathlib import Path
 
@@ -21,6 +21,19 @@ from scipy.spatial.transform import Rotation
 
 ROOT = Path(__file__).resolve().parents[1]
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))
+ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
+CPR = 4096 / (2 * np.pi)
+MJ_TO_CV = np.diag([1.0, -1.0, -1.0])
+JAW_TIP = np.array([-0.0081, 0.0, -0.1018])  # fixed-jaw tip in the gripper body frame
+RANGE_MARGIN = 30
+GRIPPER_RAW_ZERO = 2053  # real_joint_map.yaml gripper raw_at_zero (jaws just closed)
+# Image region covered by the jaws in the wrist camera (excluded from detection).
+# Traced from the 2026-11-19 hover frame (closed jaws), padded by the detector's 9 px dilation.
+FINGER_MASK_PX = np.array([[300, 720], [300, 650], [420, 640], [600, 452], [690, 452], [860, 610], [960, 650], [960, 720]], np.int32)
+# 2026-12-15: the right wrist camera's jaws, fitted on grasp_runs/20261215-000211-dry hover frames (jaws closed).
+# The left mask starts 45 px above the right jaw tips and hid the tile right under the jaws.
+FINGER_MASK_PX_RIGHT = np.array([[360, 720], [360, 700], [628, 500], [714, 500], [930, 665], [960, 690], [960, 720]], np.int32)
+FINGER_MASK_BY_ARM = {"left": FINGER_MASK_PX, "right": FINGER_MASK_PX_RIGHT}
 
 
 def motion_settings(ws=None, motion_file="configs/motion.json"):
@@ -36,15 +49,6 @@ def motion_settings(ws=None, motion_file="configs/motion.json"):
         if candidate.exists():
             return json.loads(candidate.read_text())
     raise FileNotFoundError(f"No motion settings at {path}")
-ARM = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
-CPR = 4096 / (2 * np.pi)
-MJ_TO_CV = np.diag([1.0, -1.0, -1.0])
-JAW_TIP = np.array([-0.0081, 0.0, -0.1018])  # fixed-jaw tip in the gripper body frame
-RANGE_MARGIN = 30
-GRIPPER_RAW_ZERO = 2053  # real_joint_map.yaml gripper raw_at_zero (jaws just closed)
-# Image region covered by the jaws in the wrist camera (excluded from detection).
-# Traced from the 2026-11-19 hover frame (closed jaws), padded by the detector's 9 px dilation.
-FINGER_MASK_PX = np.array([[300, 720], [300, 650], [420, 640], [600, 452], [690, 452], [860, 610], [960, 650], [960, 720]], np.int32)
 
 
 def _locked(fn):
@@ -62,17 +66,49 @@ ARM_FILES = {  # per arm: joint map, wrist lens, motion profile (so101_workspace
 }
 
 
+def calibrated_map(arm):
+    """configs/real_joint_map[_right]_calibrated.yaml when it exists and was fitted on the servo calibration that
+    is installed now; else None (the original map is used). A changed servo calibration (offsets, homing)
+    invalidates it: re-run the calibration sweep."""
+    import hashlib
+    import sys
+    p = ROOT / ARM_FILES[arm][0].replace(".yaml", "_calibrated.yaml")
+    if not p.exists():
+        return None
+    try:
+        cal = yaml.safe_load(p.read_text())
+        servo = ROOT / cal["servo_calibration"]
+        ok = hashlib.sha256(servo.read_bytes()).hexdigest() == cal["servo_calibration_sha256"]
+    except (OSError, KeyError, TypeError, ValueError):
+        ok = False
+    if not ok:
+        print(f"WARNING: {p.name} was fitted on another servo calibration; using the original map. "
+              "Re-run the calibration sweep.", file=sys.stderr, flush=True)
+        return None
+    return p
+
+
 class RealArmModel:
     def __init__(self, map_path=None, lens=None, arm="left"):
         if arm not in ARM_FILES:
             raise ValueError(f"arm must be one of {list(ARM_FILES)}")
         self.arm = arm
+        self.finger_mask = FINGER_MASK_BY_ARM[arm]
         map_default, lens_default, motion_file, corrections = ARM_FILES[arm]
+        self.calibration_file = None
+        if map_path is None:
+            cal = calibrated_map(arm)
+            if cal is not None:          # automatic calibration (scripts/calib_fit.py --install): a complete set
+                map_path, corrections = cal, False
+                self.calibration_file = str(cal)
         map_path = map_path or ROOT / map_default
+        self.map_path = Path(map_path)
         lens = lens or ROOT / lens_default
         self._lock = threading.RLock()
         cfg = yaml.safe_load(Path(map_path).read_text())
         j = cfg["joints"]
+        self.gripper_zero = j["gripper"]["raw_at_zero"]
+        self.gripper_sign = j["gripper"]["sign"]
         self.sign = np.array([j[n]["sign"] for n in ARM], float)
         self.zero = np.array([j[n]["raw_at_zero"] for n in ARM], float)
         self.base = np.array(cfg["base_position_m"], float)
@@ -163,7 +199,7 @@ class RealArmModel:
             return (self.d.xpos[self.gripper] + Rg @ JAW_TIP, self.d.xpos[mj].copy(), self.d.xmat[mj].reshape(3, 3).copy())
         f0, p0, R0 = at(0.0)
         local = R0.T @ (f0 - p0)  # at zero the tips meet, so this point rides on the moving jaw's tip
-        f, p, R = at((grip_raw - GRIPPER_RAW_ZERO) / CPR)
+        f, p, R = at(self.gripper_sign * (grip_raw - self.gripper_zero) / CPR)
         return f + self.base, p + R @ local + self.base
 
     @_locked
@@ -226,16 +262,18 @@ class RealArmModel:
         """Wrist roll (rad) nearest the current one that closes the jaws across the tile's short side."""
         want = np.deg2rad(tile_yaw_deg + 90.0)  # closing direction along the tile's short axis
         lim = self.limits()[4]
-        best = None
-        for r in np.linspace(lim[0], lim[1], 721):
-            qq = np.r_[q[:4], r]
-            c = self.closing_dir(qq)
-            ang = np.arctan2(c[1], c[0])
-            diff = abs(((ang - want) + np.pi / 2) % np.pi - np.pi / 2)
-            score = diff + 0.05 * abs(r - q[4])
-            if best is None or score < best[0]:
-                best = (score, r, diff)
-        return best[1], float(np.degrees(best[2]))
+        rolls = np.linspace(lim[0], lim[1], 721)
+        # The roll joint turns the jaws rigidly about its own axis, so one pose gives the closing direction at every
+        # roll (2026-12-16, same answers as the old loop over closing_dir: tests/test_roll_for_yaw.py).
+        self._fk(np.r_[q[:4], rolls[0]])
+        tip = self.d.xpos[self.gripper] + self.d.xmat[self.gripper].reshape(3, 3) @ JAW_TIP
+        v = np.cross(self.d.xaxis[self.jaw_joint], tip - self.d.xanchor[self.jaw_joint])
+        k = self.d.xaxis[self.m.joint("wrist_roll").id]
+        turn = (rolls - rolls[0])[:, None]
+        c = v * np.cos(turn) + np.cross(k, v) * np.sin(turn) + k * (k @ v) * (1 - np.cos(turn))
+        diff = np.abs(((np.arctan2(c[:, 1], c[:, 0]) - want) + np.pi / 2) % np.pi - np.pi / 2)
+        i = int(np.argmin(diff + 0.05 * np.abs(rolls - q[4])))
+        return float(rolls[i]), float(np.degrees(diff[i]))
 
     # Wrist camera ----------------------------------------------------------------
     @_locked
@@ -274,7 +312,8 @@ class RealArmModel:
         und = cv2.undistort(frame, self.K, self.dist)
         view = cv2.warpPerspective(und, H, (size, size))
         valid = np.full(frame.shape[:2], 255, np.uint8)
-        cv2.fillPoly(valid, [FINGER_MASK_PX], 0)
+        # extra_mask_px: other image polygons that are not table (e.g. a held tile, layout_register.place_check)
+        cv2.fillPoly(valid, [getattr(self, "finger_mask", FINGER_MASK_PX), *getattr(self, "extra_mask_px", [])], 0)
         valid = cv2.warpPerspective(valid, H, (size, size), flags=cv2.INTER_NEAREST)
         to_world = lambda u, v: np.array([cx + half_mm - v, cy + half_mm - u, z * 1000]) / 1000
         return view, valid > 0, to_world
@@ -339,6 +378,94 @@ def detect_tile_wrist(model, frame, q, z=0.014, half_mm=100, *, tile_size_mm=Non
             candidates, _ = detect(view, ignore=(~valid) | observed_marker, to_world=to_world)
             size_mm = np.asarray(tile_size_mm)
             tiles = [t for t in candidates if np.all(np.abs(t["size_mm"] / size_mm - 1) <= 0.30)]
+    return tiles, view, valid
+
+
+FIT_YAWS_DEG = np.arange(0.0, 180.0, 2.0)
+FIT_MIN_VISIBLE = 0.35    # fraction of the 30 x 22 mm rectangle that must be on visible table
+FIT_MIN_AREA = 0.6        # (green - not green) / visible pixels inside the rectangle
+FIT_MIN_EDGE = 0.6        # fraction of the visible rectangle border on an edge
+FIT_NMS_MM = 15.0         # two fits closer than this are the same tile (wall neighbours are 22 mm apart)
+
+
+FIT_WALL_YAW_TOL_DEG = 20.0   # wall stacks: only angles this close to the slot's (model error plus a crooked stack)
+
+
+def fit_tile_wrist(model, frame, q, z=0.014, half_mm=100, *, tile_size_mm=(30.0, 22.0), search_mm=None,
+                   yaw_deg=None, yaw_tol_deg=FIT_WALL_YAW_TOL_DEG, min_area=None, min_edge=None):
+    """Known-size fit of tile backs in a wrist frame, for tiles partly hidden by the jaws.
+
+    2026-12-15: on the right arm the target sits against the jaw tips at hover and is half hidden once
+    centred. detect_tile_wrist drops the jaw mask plus 9 mm and everything within 12 mm of the black
+    jaw edges, so it lost the tile or measured a clipped piece (centre 5 mm too far forward). Here a
+    30 x 22 mm rectangle is slid over the top-down view at every angle: pixels hidden by the jaws are
+    neutral, the visible part must be green inside, and the visible border must lie on edges (between
+    touching wall tiles the border is only a thin dark line). Positions are in the model's world.
+
+    yaw_deg (2026-12-15, real run 20261215-211704 W04: the stack under the jaws was mostly hidden and the box
+    was fitted turned 90 deg): when the tile's angle is known (a wall slot), only angles within yaw_tol_deg
+    of it are tried.
+
+    min_area, min_edge: other limits than FIT_MIN_AREA and FIT_MIN_EDGE (stand_tile.washed_tile).
+    """
+    min_area = FIT_MIN_AREA if min_area is None else min_area
+    min_edge = FIT_MIN_EDGE if min_edge is None else min_edge
+    search_mm = WRIST_SEARCH_MM if search_mm is None else search_mm
+    centre = model.tip(q)[:2]
+    view, valid, to_world = model.topdown(frame, q, centre, z, half_mm)
+    hsv = cv2.cvtColor(view, cv2.COLOR_BGR2HSV)
+    green = cv2.inRange(hsv, (30, 40, 30), (90, 255, 255)) > 0
+    vis = cv2.erode(valid.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    gray = cv2.cvtColor(view, cv2.COLOR_BGR2GRAY)
+    edge = cv2.Canny(cv2.GaussianBlur(gray, (3, 3), 0), 20, 60) | cv2.Canny(green.astype(np.uint8) * 255, 50, 150)
+    E = ((cv2.dilate(edge, np.ones((3, 3), np.uint8)) > 0) & vis).astype(np.float32)
+    A = np.where(vis, np.where(green, 1.0, -1.0), 0.0).astype(np.float32)
+    V = vis.astype(np.float32)
+    L, S = tile_size_mm
+    size = 2 * half_mm
+    vv, uu = np.mgrid[0:size, 0:size]
+    near = np.hypot(uu - half_mm, vv - half_mm) <= search_mm
+    best = np.full((size, size), -9.0, np.float32)
+    parts = np.zeros((size, size, 4), np.float32)   # yaw, area, edge, visible
+    r = int(np.ceil(np.hypot(L, S) / 2)) + 2
+    yaws = FIT_YAWS_DEG if yaw_deg is None else \
+        [y for y in FIT_YAWS_DEG if abs((y - yaw_deg + 90) % 180 - 90) <= yaw_tol_deg]
+    for yaw in yaws:
+        a = np.deg2rad(yaw)
+        du, dv = -np.sin(a), -np.cos(a)            # long axis in the view (u = -y, v = -x)
+        pu, pv = -dv, du
+        poly = np.round(np.array([(r + s1 * L / 2 * du + s2 * S / 2 * pu, r + s1 * L / 2 * dv + s2 * S / 2 * pv)
+                                  for s1, s2 in ((1, 1), (1, -1), (-1, -1), (-1, 1))]) * 8).astype(np.int32)
+        k = np.zeros((2 * r + 1, 2 * r + 1), np.uint8)
+        b = np.zeros_like(k)
+        cv2.fillPoly(k, [poly], 1, shift=3)
+        cv2.polylines(b, [poly], True, 1, 2, shift=3)
+        kf, bf = k.astype(np.float32), b.astype(np.float32)
+        f = lambda img, ker: cv2.filter2D(img, -1, ker, borderType=cv2.BORDER_CONSTANT)
+        avis = f(V, kf)
+        frac = avis / kf.sum()
+        sa = f(A, kf) / np.maximum(avis, 1)
+        se = f(E, bf) / np.maximum(f(V, bf), 1)
+        score = np.where((frac >= FIT_MIN_VISIBLE) & (sa >= min_area) & (se >= min_edge) & near, sa + se, -9.0)
+        better = score > best
+        best[better] = score[better]
+        parts[better] = np.stack([np.full_like(sa, yaw), sa, se, frac], -1)[better]
+    tiles = []
+    order = np.argsort(best, axis=None)[::-1]
+    for idx in order:
+        j, i = divmod(int(idx), size)
+        if best[j, i] <= 0:
+            break
+        if any(np.hypot(i - t["view_px"][0], j - t["view_px"][1]) < FIT_NMS_MM for t in tiles):
+            continue
+        yaw, sa, se, frac = parts[j, i]
+        x, y = to_world(i, j)[:2] * 1000
+        tiles.append(dict(x_mm=round(float(x), 1), y_mm=round(float(y), 1), z_top_mm=z * 1000,
+                          yaw_deg=round(float((yaw + 90) % 180 - 90), 1), size_mm=[L, S],
+                          fill=round(float(sa), 2), edge=round(float(se), 2), visible=round(float(frac), 2),
+                          view_px=[float(i), float(j)], method="size_fit"))
+        if len(tiles) >= 6:
+            break
     return tiles, view, valid
 
 
@@ -421,7 +548,7 @@ def detect_tile_on_marker_wrist(model, frame, q, tile_size_mm=(30.0, 22.0), thic
     Hinv = np.linalg.inv(Ht)
     top = cv2.warpPerspective(und, Hinv, size)
     valid = np.full(frame.shape[:2], 255, np.uint8)
-    cv2.fillPoly(valid, [FINGER_MASK_PX], 0)
+    cv2.fillPoly(valid, [getattr(model, "finger_mask", FINGER_MASK_PX)], 0)
     valid = cv2.warpPerspective(valid, Hinv, size, flags=cv2.INTER_NEAREST) > 0
     MARG = 30.0
     can = cv2.aruco.generateImageMarker(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50), 0, int(MARKER_BLACK_MM * PX))

@@ -1,0 +1,19 @@
+{
+  "approved": true,
+  "two_arm_approved": true,
+  "flows": [
+    "Grasp",
+    "WebGrasp",
+    "HuPush",
+    "WebHuPush",
+    "GatedWebHuPush",
+    "ParkArm",
+    "WebParkArm",
+    "Flip",
+    "WebFlip",
+    "TurnPush",
+    "TurnMove"
+  ],
+  "note": "Settle recovery (scripts/grasp_tile.py, Grasp.recover_settle). flows: run classes that may use it. Plain pick: Grasp, WebGrasp. Hu: HuPush, WebHuPush, GatedWebHuPush, ParkArm, WebParkArm. Flip: Flip, WebFlip. Full turn: TurnPush, TurnMove (its draw is WebGrasp, its flip WebFlip). Only a plain settle miss is recovered. A joint more than 20 counts off always stops. Else settle again at the same target and the same server limits, at most 2 times, then stop. Within 10 counts it may continue where the wrist camera measures next: at once at the hover of a pick or flip, elsewhere only when the retries are used. Never recovered: contact checked moves (every lowering or push next to a tile), the fast hu trajectories (no settle check), the flip moves where the held tile touches the table, and contact, tracking limit, operator, temperature and bus stops. two_arm_approved: GatedWebHuPush (hu with both arms at once) needs this too, because the other arm then keeps working while this one settles again. If the recovery fails both arms stop. Set it to false to stop both arms at every settle miss again.",
+  "reviewed_by": "2026-12-17 operator approved in chat: 'yes approve, turn on settle recovery for both arms' (asked: settle recovery for the plain tile pick on both arms, including accepting up to 10 counts above the tile instead of 4 for the right base joint). Not yet run on the real arm. | 2026-12-17 operator in chat: 'add settle recovery to hu, flip and full turn too' (two_arm_approved was asked after this). Not yet run on the real arm. | 2026-12-17 operator approved in chat: 'yes approve, turn it on for both arms hu too' (asked: settle recovery for hu with both arms at once, where the other arm keeps working while one arm settles again). two_arm_approved false -> true. Not yet run on the real arm."
+}

@@ -35,7 +35,8 @@ import smooth_path  # noqa: E402
 from camera_feeds import overhead_feed, wrist_feed  # noqa: E402
 from detect_tile import TableView, detect_on_marker  # noqa: E402
 from episode_recorder import TASK, EpisodeRecorder  # noqa: E402
-from real_arm_model import ARM, RealArmModel, detect_tile_edges_wrist, detect_tile_on_marker_wrist  # noqa: E402
+from real_arm_model import ARM, RealArmModel, detect_tile_edges_wrist, detect_tile_on_marker_wrist, fit_tile_wrist  # noqa: E402
+from tile_back_fit import fit_back_wrist  # noqa: E402
 
 GRAB_DIST = 0.265         # tile centre distance from the arm base when grabbed, m (sim: 0.26-0.27 work, 0.25 fails)
 LIFT_HEIGHT = 0.06        # lift after gripping, m (was 4 cm; operator: too low)
@@ -45,6 +46,9 @@ YAW_TOL_DEG = 12
 FETCH_ANG_TOL = 6.0       # deg the fingers may sit off vertical in the relocate pick/place (5 joints: jaws square to the tile costs 2-4 deg)
 FETCH_DROP = 0.003        # release the relocated tile this far above the table; it drops flat
 AUTO_STEADY = 5          # --auto: overhead frames the tile must hold still for before acting
+LIMIT_REACH_RAW = 10      # the motor server calls a gripper goal reached this far from it, and empty jaws settle 7 to 10
+                          # counts short (real runs 11-30 to 12-16). So a close that "reached" the width limit may hold a
+                          # tile or nothing: ask, never call it a miss (2026-12-17, run 20261217-161848, 2266 for 2256)
 FETCH_GRIP_PCT = 30.0     # relocate close: torque cap, percent (carrying a flat tile needs little; 50% squeezed it)
 HOLD_SQUEEZE = 10         # relocate hold: gripper goal this many counts past the contact point
 FETCH_MEASURE_ITERS = 4
@@ -55,6 +59,13 @@ FETCH_JAW_TOL = 8.0
 FETCH_TILT_MAX = 15.0     # relocate pick/place: fingers within this of vertical, deg       # jaws must close within this of square to the tile, deg
 FETCH_POS_TOL = 0.004     # plan within this of the wrist-measured tile centre, m
 FETCH_YAW_TOL = 5.0       # ... and this of its measured angle, deg
+# 2026-12-17 (run 20261217-210909): a lamp washed the green out of a third of the tile, so every detector passed it over
+# and the green tops of the standing hand were measured instead, 32 mm away. No reading on the hand row counts any more,
+# and a washed out tile counts only with a nearly whole outline (it had 0.97) where the overhead camera saw it.
+HAND_ROW_X_MM, HAND_ROW_HALF_MM = (-125.0, -85.0), 205.0      # no tile can lie with its centre in here while the hand stands
+WASHED_MIN_AREA, WASHED_MIN_EDGE, WASHED_NEAR_MM = 0.25, 0.85, 12.0
+FETCH_READ_KEEP_MM = 12.0 # wrist reads this far from the median position are another tile (run 20261216-202150: 40 mm)
+FETCH_SPREAD_MAX_DEG = 20.0  # reads whose angles disagree more than this do not give the angle (same run: -24 to 45)
 SPOT_TOL = 0.020          # tile centre to the outline centre: the planning direction is found for the outline's spot
 OPEN_RAW = 2494           # 55 mm jaws
 JAW_CLEAR = 0.006         # fixed jaw to tile edge before closing
@@ -75,6 +86,29 @@ MOVE_SPEED = 60           # counts/s for the fast part of descents toward the ta
 NEAR_SPEED = 40           # counts/s for the first BACK_SLOW of the back-away, next to the standing tile
 FALSE_CONTACT_GAP = 0.015 # a contact signal with the jaw tip still this far above the goal is the arm's own load, m
 FALSE_CONTACT_RETRIES = 3 # (2026-11-23: at 332 mm reach the shoulder lag tripped 80 mm up); retry this many times
+# 2026-12-18 16:32 (real run 20261218-160457 and 20261218-163159-flip): held at the jaws' width limit, a tile lifted 6 cm
+# turned about 15 deg in the jaws, and once rolled over on the balls and landed FACE UP, its face shown to the table.
+# Operator: "use drag to move it to the proper space first then flip it. dont pull it too high". Drag mode (self.drag):
+# lift DRAG_LIFT only, then a straight line at that height through waypoints DRAG_STEP apart, the wrist turning a little
+# at each, at DRAG_SPEED. That close to the table the tile can not roll over (its ends meet the table first).
+DRAG_LIFT = 0.004         # m, held tile about 5 mm above the table on the way
+DRAG_STEP = 0.008         # m between drag waypoints
+DRAG_SPEED = 60           # counts/s cap on the drag
+DRAG_JAW_TOL = 20.0       # deg off square allowed at the middle waypoints (the held tile only turns that much on the way;
+                          # the last one, the grab and the set down keep FETCH_JAW_TOL)
+DRAG_ROLL_STEP_DEG = 25.0 # a bigger wrist turn between two waypoints means the wrist would turn over: refuse
+# 2026-12-19: every real drag from B to F (69 mm) left the tile short of the planned spot, as the flip's wrist camera
+# measured it before the pinch: 20261218-175741 (-4, -8), -185347 (-4, -8), -192116 (-3, -8), 20261219-140454 (-3, -8) mm.
+# That is 8 mm short along the drag and 3.4 mm to its side, the same each time, and the flip then stood the tile where it
+# lay (14.5 mm from where the turn looked for it on 12-19). The drag now aims that much further, so the tile lies on the
+# spot. Only for drags at least DRAG_AIM_MIN long (the measured ones were 69 mm). Every leg is still checked as before.
+# The 3.4 mm to the side is not corrected: it lies along the turn's push, and moving the tile that way would make the
+# push (32 mm beyond the standing tile, onto DH01) miss more on the three real stands (12-19 check: 4.5, 16.9, 14.6 mm
+# with it, 2.9, 13.4, 11.6 without, 5.1, 14.7, 17.3 before). The flips also scatter about 13 mm along the push by
+# themselves, which no drag aim fixes.
+DRAG_SHORT_ALONG = 0.0080 # m the tile ends short along the drag direction
+DRAG_SHORT_SIDE = 0.0     # m to the side (+ is to the left of the drag direction): measured 3.4 mm, left uncorrected
+DRAG_AIM_MIN = 0.030      # m
 CARRY_CLEAR = 0.030       # held tile above the table while carrying and tilting, m (2026-11-23: 7 mm planned -> tile dragged on the table)
 CARRY_VIA_RISE = (0.03, 0.05, 0.08)   # if the direct joint path dips, go via a half-tilted pose this much higher, m
 # The tile is grabbed on the line from the arm base toward this point: 26.5 cm out that is about
@@ -295,6 +329,15 @@ class Stand(gt.Grasp):
         return min((c + su * u * self.L / 2 + sn * n * self.T / 2 + sw * w * self.W / 2)[2]
                    for su in (-1, 1) for sn in (-1, 1) for sw in (-1, 1))
 
+    def tile_points(self, q, n=5):
+        """Points (m) on the held tile's bottom face, an n x n grid, for joint angles q."""
+        p, R = self.model.gripper_pose(q)
+        c, u, w = p + R @ self.held[0], R @ self.held[1], R @ self.held[2]
+        n_ = np.cross(u, w)
+        n_ = n_ if n_[2] <= 0 else -n_            # the face nearer the table
+        s = np.linspace(-1, 1, n)
+        return np.array([c + su * u * self.L / 2 + sw * w * self.W / 2 + n_ * self.T / 2 for su in s for sw in s])
+
     def elevation(self, q):
         _, R = self.model.gripper_pose(q)
         u = R @ self.held[1]
@@ -397,21 +440,23 @@ class Stand(gt.Grasp):
             return None
         return self.client.hello.get("streaming")
 
-    def flow(self, legs, what, gripper=None, gripper_from=0):
+    def flow(self, legs, what, gripper=None, gripper_from=0, near_ok=False, recover=True):
         """Move through the chain of legs as ONE continuous trajectory (arm_server `traj`): no stop between the
         waypoints. Every leg gets the same clearance check as its stop-and-go move, and the smoothed path is
         checked again at its 50 Hz samples. Falls back to the stop-and-go moves when streaming is unavailable,
         the smoothed path fails a check, or the server refuses the trajectory (then nothing has moved).
-        gripper: gripper goal from leg gripper_from on (rate-limited by the server)."""
+        gripper: gripper goal from leg gripper_from on (rate-limited by the server).
+        near_ok, recover: grasp_tile's settle recovery at the end. recover=False where the held tile touches the
+        table: a miss there can be the table pushing back, so it stops."""
         s = self.streaming()
         if s:
             try:
-                return self._flow(legs, what, s, gripper, gripper_from)
+                return self._flow(legs, what, s, gripper, gripper_from, near_ok, recover)
             except FlowFallback as exc:
                 self.log({"flow_fallback": what, "why": str(exc)})
         r = None
         for k, lg in enumerate(legs):
-            kw = {"settle": lg["settle"]}
+            kw = {"settle": lg["settle"], "recover": recover, "near_ok": near_ok if k == len(legs) - 1 else False}
             if lg["cap"] is not None:
                 kw["speed"] = lg["cap"]
             r = self.go(lg["q"], what, clear=lg["clear"], tile=lg["tile"], goal_margin=lg["margin"],
@@ -420,7 +465,7 @@ class Stand(gt.Grasp):
                 return r
         return r
 
-    def _flow(self, legs, what, s, gripper, gripper_from):
+    def _flow(self, legs, what, s, gripper, gripper_from, near_ok=False, recover=True):
         if self.stop_requested:
             raise gt.Halt("stop pressed")
         prev = self.q
@@ -464,8 +509,12 @@ class Stand(gt.Grasp):
                 pt["g"] = int(gripper)
             points.append(pt)
         self.log({"flow": what, "legs": len(legs), "points": len(points), "seconds": round(T, 2)})
-        r = self.client.call("traj", dt=dt, points=points, label=what.replace(" ", "_")[:40],
-                             settle=bool(legs[-1]["settle"]), log_dir=str(self.out))
+        call = dict(dt=dt, points=points, label=what.replace(" ", "_")[:40], settle=bool(legs[-1]["settle"]),
+                    log_dir=str(self.out))
+        if recover and legs[-1]["settle"]:
+            r = self._settled("traj", points[-1]["q"], what, near_ok, points[-1].get("g"), **call)
+        else:
+            r = self.client.call("traj", **call)
         if not r.get("ok") and not r.get("stop") and not r.get("contact") \
                 and str(r.get("error", "")).startswith("ValueError"):
             raise FlowFallback(f"server refused: {r['error']}")
@@ -700,11 +749,19 @@ class Stand(gt.Grasp):
             q_g = need("grab", self.topdown(src, close_pick, tip_z, q_h, open_half))
             self.check_leg(q_h, q_g, NEAR_CLEAR, "relocate: descend to the tile")
             self.held = self.held_flat(q_g, src, a)
-            q_l = need("lift", self.topdown(src, close_pick, tip_z + LIFT_HEIGHT, q_g, open_half), pos_tol=0.010)
+            drag = bool(getattr(self, "drag", False))
+            lift = DRAG_LIFT if drag else LIFT_HEIGHT
+            q_l = need("lift", self.topdown(src, close_pick, tip_z + lift, q_g, open_half), pos_tol=0.003 if drag else 0.010)
             self.check_leg(q_g, q_l, NEAR_CLEAR, "relocate: lift", tile=True)
             # held: the tile sits against the fixed jaw, so the fixed-jaw tip is `half` from its centre
-            q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_l, half))
-            self.check_leg(q_l, q_c, 0.010, "relocate: carry", tile=True)
+            path = []
+            if drag:
+                spot = self.drag_aim(src, spot)
+                path = self.drag_path(src, spot, close_pick, close_place, self.fetch_drop + tip_z + lift, q_l, half, need)
+                q_c = path[-1]
+            else:
+                q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + lift, q_l, half))
+                self.check_leg(q_l, q_c, 0.010, "relocate: carry", tile=True)
             q_p = need("set-down", self.topdown(spot, close_place, self.fetch_drop + tip_z, q_c, half))
             self.check_leg(q_c, q_p, NEAR_CLEAR, "relocate: set down", tile=True)
             if self.tile_lowest(q_p) < -0.001:
@@ -712,10 +769,50 @@ class Stand(gt.Grasp):
             self.held = None
             q_up = need("rise", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_p, half), pos_tol=0.010)
             self.check_leg(q_p, q_up, NEAR_CLEAR, "relocate: rise")
-            return dict(hover=q_h, grab=q_g, lift=q_l, carry=q_c, place=q_p, rise=q_up, axis=a, mode=mode)
+            return dict(hover=q_h, grab=q_g, lift=q_l, carry=q_c, place=q_p, rise=q_up, axis=a, mode=mode, path=path,
+                        held=self.held_flat(q_g, src, a),
+                        drag=dict(src=np.asarray(src, float), close_pick=close_pick, close_place=close_place) if drag else None)
         finally:
             self.held = held0
             self.jaw_half = half0
+
+    @staticmethod
+    def drag_aim(src, spot):
+        """Where the drag sets the tile down so that it ends on spot (DRAG_SHORT_ALONG, DRAG_SHORT_SIDE)."""
+        src, spot = np.asarray(src, float), np.asarray(spot, float)
+        d = float(np.linalg.norm(spot - src))
+        if d < DRAG_AIM_MIN:
+            return spot
+        u = (spot - src) / d
+        side = np.array([-u[1], u[0]])
+        return spot + u * DRAG_SHORT_ALONG - side * DRAG_SHORT_SIDE
+
+    def drag_path(self, src, spot, close_pick, close_place, z, seed, half, need):
+        """Waypoints of the drag: the held tile's centre on the straight line src -> spot at jaw tip height z, the
+        jaws' closing direction turned a little at each one (the shorter way, closing directions are the same both
+        ways round). Every leg is checked with the tile held (it must stay off the table). Halt when the wrist would
+        turn over between two waypoints."""
+        src, spot = np.asarray(src, float), np.asarray(spot, float)
+        a0 = np.arctan2(close_pick[1], close_pick[0])
+        d = (np.arctan2(close_place[1], close_place[0]) - a0 + np.pi / 2) % np.pi - np.pi / 2
+        n = max(4, int(np.ceil(np.linalg.norm(spot - src) / DRAG_STEP)))
+        path, prev = [], np.asarray(seed, float)
+        for k in range(1, n + 1):
+            s_ = k / n
+            ang = a0 + d * s_
+            q, err, tilt, jaw = self.topdown(src + (spot - src) * s_, np.array([np.cos(ang), np.sin(ang)]), z, prev, half)
+            if k < n:
+                if jaw > DRAG_JAW_TOL:
+                    raise gt.Halt(f"jaws {jaw:.0f} deg off square at the drag waypoint {k}/{n} pose")
+                jaw = 0.0
+            q = need(f"drag waypoint {k}/{n}", (q, err, tilt, jaw))
+            if abs(np.degrees(q[4] - prev[4])) > DRAG_ROLL_STEP_DEG:
+                raise gt.Halt(f"relocate: the wrist roll would have to swing {abs(np.degrees(q[4] - prev[4])):.0f} deg at drag "
+                              f"waypoint {k}/{n} (end of its range), spinning the tile near the table")
+            self.check_leg(prev, q, NEAR_CLEAR, "relocate: drag", tile=True)
+            path.append(q)
+            prev = q
+        return path
 
     def held_flat(self, q, xy, a):
         """Held-tile model for a flat tile at xy (long axis a) gripped at pose q. The moving jaw pushes it
@@ -724,6 +821,24 @@ class Stand(gt.Grasp):
         p, R = self.model.gripper_pose(q)
         centre = np.r_[np.asarray(xy) - c[:2] * (JAW_CLEAR - self.jaw_pin_m), self.T / 2]
         return (R.T @ (centre - p), R.T @ np.r_[a, 0.0], R.T @ np.r_[-a[1], a[0], 0.0])
+
+    def off_the_hand(self, tiles):
+        """Without the readings on HuBot's standing hand: its green tops look like lying tiles from above. All of them when
+        the tile to fetch itself was seen there (no hand stands then)."""
+        lo, hi = HAND_ROW_X_MM
+        there = lambda x, y: lo < x < hi and abs(y) < HAND_ROW_HALF_MM
+        src = getattr(self, "fetch_from", None)
+        if src is not None and there(*np.asarray(src[0])[:2] * 1000):
+            return list(tiles or [])
+        return [t for t in tiles or [] if not there(t["x_mm"], t["y_mm"])]
+
+    def washed_tile(self, frame, size):
+        """The tile to fetch when a lamp washes out its green: a nearly whole 30 x 22 mm outline, mostly green, where the
+        overhead camera saw it. [] otherwise."""
+        src = np.asarray(self.fetch_from[0]) * 1000
+        tiles = fit_tile_wrist(self.model, frame, self.q, z=self.T, tile_size_mm=size, min_area=WASHED_MIN_AREA,
+                               min_edge=WASHED_MIN_EDGE)[0]
+        return [t for t in self.off_the_hand(tiles) if np.hypot(t["x_mm"] - src[0], t["y_mm"] - src[1]) <= WASHED_NEAR_MM][:1]
 
     def measure_wrist(self):
         """Tile under the wrist camera, in the model's world (consistent with the jaws). Each of several frames
@@ -742,14 +857,25 @@ class Stand(gt.Grasp):
             frame = self.wrist.wait_newer(t0, timeout=5)
             t0 = time.monotonic()
             first = frame if first is None else first
-            tiles, vis = detect_tile_on_marker_wrist(self.model, frame, self.q, size, self.T * 1000)
-            how = "marker"
+            # 2026-12-15: the known-size fit first (the right arm's fix; in simulation the marker method jumped
+            # 8 to 30 mm and 88 deg between frames over B, next to the marker). The others stay as fallbacks.
+            tiles, vis = self.off_the_hand(fit_tile_wrist(self.model, frame, self.q, z=self.T, tile_size_mm=size)[0]), None
+            how = "size_fit"
+            if not tiles and getattr(self, "fetch_from", None) is not None:      # 2026-12-17: a lamp reflection on the back
+                tiles, how = fit_back_wrist(self.model, frame, self.q, np.asarray(self.fetch_from[0]) * 1000), "back_fit"
+                tiles = self.off_the_hand(tiles)
+                if not tiles:
+                    tiles, how = self.washed_tile(frame, size), "washed"
+            if not tiles:
+                tiles, vis = detect_tile_on_marker_wrist(self.model, frame, self.q, size, self.T * 1000)
+                how, tiles = "marker", self.off_the_hand(tiles)
             if not tiles:
                 tiles, vis = detect_tile_edges_wrist(self.model, frame, self.q, size, self.T * 1000)
                 how = tiles[0]["method"] if tiles else how
+                tiles = self.off_the_hand(tiles)
             if not tiles:
                 tiles, _, _ = gt.detect_tile_wrist(self.model, frame, self.q, tile_size_mm=size)
-                how = "table"
+                how, tiles = "table", self.off_the_hand(tiles)
             if tiles:
                 t = min(tiles, key=lambda t: np.hypot(t["x_mm"] - tip[0], t["y_mm"] - tip[1]))
                 reads.append((t, how))
@@ -763,6 +889,13 @@ class Stand(gt.Grasp):
         if len(reads) < WRIST_MIN_READS:
             return None
         xy = np.median([[t["x_mm"], t["y_mm"]] for t, _ in reads], axis=0)
+        near = [(t, h) for t, h in reads if np.hypot(t["x_mm"] - xy[0], t["y_mm"] - xy[1]) <= FETCH_READ_KEEP_MM]
+        if len(near) < len(reads):
+            self.log({"fetch_reads_dropped": len(reads) - len(near), "keep_mm": FETCH_READ_KEEP_MM})
+        if len(near) < WRIST_MIN_READS:
+            return None
+        reads = near
+        xy = np.median([[t["x_mm"], t["y_mm"]] for t, _ in reads], axis=0)
         ang = np.radians([2 * t["yaw_deg"] for t, _ in reads])           # long axis: 180 deg periodic
         yaw = np.degrees(np.arctan2(np.median(np.sin(ang)), np.median(np.cos(ang)))) / 2
         hows = [h for _, h in reads]
@@ -772,10 +905,15 @@ class Stand(gt.Grasp):
         self.wrist_tiles = [t]
         self.log({"fetch_measure": {k: t.get(k) for k in ("x_mm", "y_mm", "yaw_deg", "fill")}, "method": how,
                   "reads": len(reads), "yaw_spread_deg": round(spread, 1), "tip_mm": tip.round(1).tolist()})
+        if spread > FETCH_SPREAD_MAX_DEG:
+            raise gt.Halt(f"relocate: the wrist camera's angle readings of the tile disagree by up to {spread:.0f} deg "
+                          f"({how} detector); not picking it up at a guessed angle. Turn the tile straight by hand")
         return t, how
 
-    def fetch(self, q_ht, spot):
-        """Pick the tile up where it lies and set it down on the start spot. Returns False if it was missed."""
+    def fetch(self, q_ht, spot, then=None):
+        """Pick the tile up where it lies and set it down on the start spot. Returns False if it was missed.
+        then: pose to go on to after letting go (the flip's hover). With auto and streaming the rise and that move
+        are one motion (2026-12-16 evening), else only the rise."""
         src, yaw = self.fetch_from
         plan = self.plan_fetch(src, yaw, spot, q_ht)
         self.check_route(self.q, plan["hover"], "hover")
@@ -785,7 +923,11 @@ class Stand(gt.Grasp):
                   "then continue with the stand-up. Press c to switch torque on and move above the tile.")
         self.torque_up(q_ht)
         self.say("Moving above the tile")
-        self.travel(plan["hover"], "move above the tile")
+        if getattr(self, "auto", False) and self.streaming() and self.direct_ok(self.q, plan["hover"]):
+            self.log({"route": "move above the tile", "via": None, "auto": "one motion"})
+            self.flow([leg(plan["hover"], settle=True)], "move above the tile", near_ok=True)
+        else:
+            self.travel(plan["hover"], "move above the tile", near_ok=True)
         self.snapshot("fetch_hover")
         # The overhead camera sees only part of a tile lying across the marker, and can be 90 deg off in its
         # angle. Measure it from above with the wrist camera and re-plan until the plan matches what is seen.
@@ -806,7 +948,7 @@ class Stand(gt.Grasp):
                 break
             src, yaw = seen, float(t["yaw_deg"])
             plan = self.plan_fetch(src, yaw, spot, self.q)
-            self.go(plan["hover"], "re-centre above the tile")
+            self.go(plan["hover"], "re-centre above the tile", near_ok="last")
         else:
             raise gt.Halt(f"relocate: the wrist measurement did not settle after {FETCH_MEASURE_ITERS} tries")
         self.fetch_from = (src, yaw)
@@ -825,7 +967,7 @@ class Stand(gt.Grasp):
         floor = self.tile_grip_floor(plan["mode"])
         g = self.gripper(max(lo, floor or lo), "close gripper", torque_limit=cap)
         self.grip_raw = g["pos"]
-        at_floor = floor is not None and not g["stalled"] and g["pos"] <= floor + 5
+        at_floor = floor is not None and not g["stalled"] and g["pos"] <= floor + LIMIT_REACH_RAW
         if at_floor:
             # Reached the width limit before stalling: the tile is held at the reference width (or missed:
             # the gate below shows the wrist camera before the lift).
@@ -849,10 +991,32 @@ class Stand(gt.Grasp):
         self.log({"relocate_grip_mode": plan["mode"]})
         plan = self.replan_set_down(plan, spot)
         self.say(f"Gripping (contact at {g['pos']}, holding {squeeze} counts past it, cap {cap / 10:.0f}%). "
-                 f"Lifting {LIFT_HEIGHT * 100:.0f} cm.")
-        self.go(plan["lift"], "lift", clear=NEAR_CLEAR, tile=True)   # settle: loaded, it stops short (see below)
-        self.gate("Holding the tile. Press c to carry it to the green outline.")
-        self.go(plan["carry"], "carry to the start spot", clear=0.010, tile=True)
+                 + (f"Lifting {DRAG_LIFT * 1000:.0f} mm and dragging it along the table." if plan.get("path") else
+                  f"Lifting {LIFT_HEIGHT * 100:.0f} cm."))
+        if plan.get("path"):
+            # 2026-12-18: drag mode. A 4 mm lift, then the straight line along the table, slow, one motion (or
+            # stop-and-go when streaming is off); the set down below starts right above the spot.
+            self.go(plan["lift"], "lift a little", clear=NEAR_CLEAR, tile=True)
+            if not getattr(self, "auto", False):
+                self.gate("Holding the tile just above the table. Press c to drag it to the green outline.")
+            legs = [leg(q, clear=NEAR_CLEAR, tile=True, cap=DRAG_SPEED) for q in plan["path"]]
+            legs[-1]["settle"] = True
+            self.flow(legs, "drag along the table")
+        elif getattr(self, "auto", False) and self.streaming():
+            # 2026-12-16 evening: carry and the fast part of the set down as ONE motion (no stop above the spot).
+            # Settles only at its end, just above the slow zone, so the contact move starts still.
+            # The loaded lift stays its own settled move (it stopped 21 mm low without the settle, 2026-11-23)
+            self.go(plan["lift"], "lift", clear=NEAR_CLEAR, tile=True)
+            q_mid = self.slow_zone_start(plan["carry"], plan["place"])
+            legs = [leg(plan["carry"], clear=0.010, tile=True, tile_min=CARRY_CLEAR - 0.005)]
+            if q_mid is not None:
+                legs.append(leg(q_mid, clear=NEAR_CLEAR, tile=True, cap=MOVE_SPEED))
+            legs[-1]["settle"] = True
+            self.flow(legs, "carry and lower")
+        else:
+            self.go(plan["lift"], "lift", clear=NEAR_CLEAR, tile=True)   # settle: loaded, it stops short (see below)
+            self.gate("Holding the tile. Press c to carry it to the green outline.")
+            self.go(plan["carry"], "carry to the start spot", clear=0.010, tile=True)
         rr = self.descend(plan["place"], "set it down", clear=NEAR_CLEAR, tile=True, speed=g_cfg["descend_speed_raw_per_s"], contact=contact)
         if rr.get("contact"):
             self.say(f"Tile touched the table: {rr.get('reason')}")
@@ -860,9 +1024,24 @@ class Stand(gt.Grasp):
         self.gate("Tile on the start spot. Press c to let go and rise.")
         self.gripper(OPEN_RAW, "open gripper")
         self.held = None
+        self.fetch_from = None
+        if then is not None and getattr(self, "auto", False) and self.streaming():
+            try:
+                around = getattr(self, "around", None)
+                if around is not None:
+                    around.check([plan["rise"], then], "moving above the set down tile")
+                self.check_leg(plan["rise"], then, TRANSIT_CLEAR, "moving above the set down tile")
+                lo = self.client.hello["ranges"]["gripper"][0]
+                # Straight up beside the tile, then on to the flip's hover, the gripper closing on the way there
+                self.flow([leg(plan["rise"], clear=NEAR_CLEAR), leg(then, settle=True)], "rise and move above it",
+                          gripper=lo, gripper_from=1, near_ok="last")
+                return True
+            except gt.Halt as exc:
+                if self.stop_requested:
+                    raise
+                self.log({"rise_then": "separate moves", "why": str(exc)})
         self.go(plan["rise"], "rise", clear=NEAR_CLEAR, settle=False)
         # The gripper closes during the next move (an open jaw confuses the wrist camera when aligning).
-        self.fetch_from = None
         return True
 
     def replan_set_down(self, plan, spot):
@@ -888,16 +1067,30 @@ class Stand(gt.Grasp):
             return q
         half0, self.jaw_half = getattr(self, "jaw_half", None), half
         try:
-            q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, plan["carry"], half))
+            path, q_l = [], plan["lift"]
+            if plan.get("drag"):
+                # the 4 mm lift is raised by the shortfall too, so the held tile still clears the table on the drag
+                dg = plan["drag"]
+                if short > 0:
+                    q_l = need("lift", self.topdown(dg["src"], dg["close_pick"], tip_z + DRAG_LIFT, plan["lift"],
+                                                    half + JAW_CLEAR + self.jaw_pin_m))
+                    self.check_leg(self.q, q_l, NEAR_CLEAR, "relocate: lift", tile=True)
+                spot = self.drag_aim(dg["src"], spot)
+                path = self.drag_path(dg["src"], spot, dg["close_pick"], dg["close_place"],
+                                      self.fetch_drop + tip_z + DRAG_LIFT, q_l, half, need)
+                q_c = path[-1]
+            else:
+                q_c = need("above-the-start-spot", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, plan["carry"], half))
             q_p = need("set-down", self.topdown(spot, close_place, self.fetch_drop + tip_z, q_c, half))
             q_up = need("rise", self.topdown(spot, close_place, self.fetch_drop + tip_z + LIFT_HEIGHT, q_p, half), pos_tol=0.010)
         finally:
             self.jaw_half = half0
-        self.check_leg(plan["lift"], q_c, 0.010, "relocate: carry", tile=True)
+        if not path:
+            self.check_leg(plan["lift"], q_c, 0.010, "relocate: carry", tile=True)
         self.check_leg(q_c, q_p, NEAR_CLEAR, "relocate: set down", tile=True)
         self.say(f"The tile sits {abs(short) * 1000:.1f} mm {'lower' if short > 0 else 'higher'} in the jaws than planned: "
                  f"setting it down that much {'higher' if short > 0 else 'lower'}.")
-        return dict(plan, carry=q_c, place=q_p, rise=q_up)
+        return dict(plan, lift=q_l, carry=q_c, place=q_p, rise=q_up, **({"path": path} if path else {}))
 
     def torque_up(self, q_ht):
         r_on = self.check(self.client.call("enable"), "torque on")
@@ -1038,7 +1231,9 @@ class Stand(gt.Grasp):
 
     def wait_for_clear_start(self, q_hover):
         while True:
-            self.client = gt.ArmClient(self.log)
+            # holder: a website run may take over an arm the motors hold (default_hold)
+            self.client = self.motor_client() if getattr(self, "twin_feed", None) or getattr(self, "holder", None) \
+                else gt.ArmClient(self.log)
             if not self.client.hello.get("ok"):
                 raise gt.Halt(f"motor server refused: {self.client.hello}")
             self.q = self.model.q(self.client.hello["pos"])
@@ -1047,6 +1242,8 @@ class Stand(gt.Grasp):
                 self.leg_goals(self.q, q_hover)
                 self.leg_goals(q_hover, self.q, goal_margin=0)
             except (gt.Halt, ValueError) as exc:
+                if getattr(self, "taken", None) is not None:     # held by the motors: closing would let it fall
+                    raise gt.Halt(f"Start pose blocked: {exc}") from exc
                 self.client.close()
                 self.client = None
                 self.say(f"Start pose blocked: {exc}")

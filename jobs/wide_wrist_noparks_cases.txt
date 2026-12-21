@@ -1,0 +1,5 @@
+# 2026-12-17: website flow with no park turns (no door), right wrist_flex top 3092 (simulation only)
+demos.web_dual_hu_sim run --seed 0 --untimed --right-wrist-flex-max 3092
+demos.web_dual_hu_sim run --seed 1 --untimed --right-wrist-flex-max 3092
+demos.web_dual_hu_sim run --seed 0 --untimed --right-wrist-flex-max 3092 --right-rest-sunk
+demos.web_dual_hu_sim run --seed 1 --untimed --right-wrist-flex-max 3092 --right-rest-sunk
