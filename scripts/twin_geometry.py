@@ -243,7 +243,7 @@ class Calibration:
             or not cfg["base_fitted"]
             or self.hash(side + "_servo") != cfg["servo_calibration_sha256"]
             or (ROOT / cfg["servo_calibration"]).resolve() != servo.resolve()
-            or Path(cfg["wrist_intrinsics"]).resolve() != (ROOT / lens).resolve()
+            or (ROOT / cfg["wrist_intrinsics"]).resolve() != (ROOT / lens).resolve()
             or hardware["robot_id"] != "so101_" + side
             or wrist["image_size_px"] != [1280, 720]
         ):

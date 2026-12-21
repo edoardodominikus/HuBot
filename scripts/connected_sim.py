@@ -81,6 +81,7 @@ SHEET_PRINT = ROOT / ("outputs/connected_sim/cache/sheet_print" + ("" if TABLE_S
                       (f"_{layout_variant.name()}" if layout_variant.name() else "") + ".png")
 if not SHEET_PRINT.exists():
     import subprocess
+    SHEET_PRINT.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["/usr/bin/python3", "-m", "scripts.render_connected_sheet", str(SHEET_PRINT), "4"],
                    cwd=ROOT, check=True)
 

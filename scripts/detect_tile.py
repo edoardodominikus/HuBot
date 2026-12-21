@@ -25,7 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-CAMERA = ROOT / "outputs/lack_d435i/first_pick_camera/marker_pose.json"
+CAMERA = ROOT / "configs/d435i_marker_pose.json"
 HALF = 275          # table half-size, mm
 TILE_TOP_MM = 14.0  # tile lying flat: top face height (tile measured 30 x 22 x 14 mm, 2026-11-20)
 MARKER_PAPER = 78   # ignore |x|,|y| below this (marker paper and tape), mm

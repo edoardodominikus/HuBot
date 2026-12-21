@@ -1,12 +1,13 @@
 """Read only preflight for both controllers. Produces snapshots, never motion permission."""
 
-import os
 import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 WS = Path(os.environ.get("SO101_HARDWARE", ROOT / "hardware"))
 
 
