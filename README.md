@@ -30,6 +30,7 @@ Mount positions, clamp size and camera pose are documented with their measuremen
 | `tests/` | Simulation test suite (pytest). |
 | `hardware/` | Real-arm control: LeRobot environment, calibration, browser jog panel, arm server, safety checks. Has its own [README](hardware/README.md). |
 | `docs/` | Design notes and results. [docs/simulation.md](docs/simulation.md) is the detailed simulation reference. |
+| `docs/reports/` | [Progress reports, audits and plans](docs/reports/README.md) from the project. |
 | `docs/media/` | A few demo videos. |
 
 ## Quick start: simulation
