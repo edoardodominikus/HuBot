@@ -6,6 +6,7 @@ Working documents from the project, kept as they were written. Each one describe
 | --- | --- |
 | [Progress report, 18 December](HUBOT_PROGRESS_REPORT_2026-12-18.md) | Full status with evidence for each claim. Start here. |
 | [Evidence addendum, 18 December](HUBOT_EVIDENCE_ADDENDUM_2026-12-18.md) | Follow up answers and corrections to the progress report. |
+| [Progress slides, 7 December](HUBOT_PROGRESS_SLIDES_2026-12-07.pdf) | Slides of the earlier progress report. |
 | [Real world progress](HUBOT_REAL_WORLD_PROGRESS.md) | Lab notebook of the real table work. |
 | [Camera runbook](HUBOT_CAMERA_RUNBOOK.md) | Camera setup and checks. |
 | [Testing claims, 17 December](TEST_CLAIMS_20261217.md) | How to test Chi, Pong, Kong and Hu. |
