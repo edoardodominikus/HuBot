@@ -1,0 +1,4450 @@
+{
+  "734_274": [
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792940929517175,
+      "depth_ns": 792940891064669,
+      "skew_ms": 38.45,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 31.36,
+      "spread_mm": 3.28,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        62.82,
+        -54.34,
+        31.36
+      ],
+      "target_id": "dc82e546eb00/792940929517175/734/274/28",
+      "geometry": {
+        "center_mm": [
+          62.82,
+          -52.34,
+          31.36
+        ],
+        "yaw_deg": -6,
+        "edge_support": [
+          1.0,
+          0.9900000095367432,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            716,
+            260
+          ],
+          [
+            747,
+            264
+          ],
+          [
+            747,
+            288
+          ],
+          [
+            715,
+            284
+          ]
+        ],
+        "jaw_axis_deg": 84,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              763,
+              278
+            ],
+            "height_mm": 6.32,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              699,
+              270
+            ],
+            "height_mm": 30.74,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  753,
+                  276
+                ],
+                "samples": 23,
+                "occupied": 5,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  710,
+                  271
+                ],
+                "samples": 19,
+                "occupied": 19,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  731,
+                  289
+                ],
+                "samples": 0,
+                "occupied": 0,
+                "quadrants": 0,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  731,
+                  259
+                ],
+                "samples": 8,
+                "occupied": 8,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792940929517175/734/274/28",
+          "table_center_mm": [
+            62.82,
+            -52.34,
+            24.36
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            315.46,
+            132.66,
+            21.96
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792940929517175/734/274/28",
+          "table_center_mm": [
+            62.82,
+            -52.34,
+            24.36
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            315.46,
+            -237.34,
+            21.96
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792941071625669,
+      "depth_ns": 792941083856518,
+      "skew_ms": 12.23,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.2,
+      "spread_mm": 2.92,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.61,
+        -54.69,
+        30.2
+      ],
+      "target_id": "dc82e546eb00/792941071625669/734/274/28",
+      "geometry": {
+        "center_mm": [
+          66.61,
+          -54.69,
+          30.2
+        ],
+        "yaw_deg": -15,
+        "edge_support": [
+          1.0,
+          0.996999979019165,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            722,
+            258
+          ],
+          [
+            753,
+            264
+          ],
+          [
+            746,
+            287
+          ],
+          [
+            714,
+            281
+          ]
+        ],
+        "jaw_axis_deg": 75,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              765,
+              279
+            ],
+            "height_mm": 7.05,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              703,
+              266
+            ],
+            "height_mm": 30.97,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  755,
+                  277
+                ],
+                "samples": 19,
+                "occupied": 1,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  713,
+                  268
+                ],
+                "samples": 13,
+                "occupied": 13,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  729,
+                  287
+                ],
+                "samples": 24,
+                "occupied": 0,
+                "quadrants": 2,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  738,
+                  258
+                ],
+                "samples": 7,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941071625669/734/274/28",
+          "table_center_mm": [
+            66.61,
+            -54.69,
+            23.2
+          ],
+          "jaw_axis_deg": 75,
+          "nominal_base_center_mm": [
+            319.24,
+            130.31,
+            20.8
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941071625669/734/274/28",
+          "table_center_mm": [
+            66.61,
+            -54.69,
+            23.2
+          ],
+          "jaw_axis_deg": 75,
+          "nominal_base_center_mm": [
+            319.24,
+            -239.69,
+            20.8
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792941595845333,
+      "depth_ns": 792941590521642,
+      "skew_ms": 5.32,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.41,
+      "spread_mm": 3.0,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.28,
+        -54.62,
+        30.41
+      ],
+      "target_id": "dc82e546eb00/792941595845333/734/274/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792941595845333/734/274/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792941595845333/734/274/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792942202715154,
+      "depth_ns": 792942186755011,
+      "skew_ms": 15.96,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.5,
+      "spread_mm": 2.92,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.15,
+        -54.6,
+        30.5
+      ],
+      "target_id": "dc82e546eb00/792942202715154/734/274/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942202715154/734/274/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942202715154/734/274/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792942404676140,
+      "depth_ns": 792942388790954,
+      "skew_ms": 15.89,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.47,
+      "spread_mm": 2.65,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.19,
+        -54.61,
+        30.47
+      ],
+      "target_id": "dc82e546eb00/792942404676140/734/274/28",
+      "geometry": {
+        "center_mm": [
+          65.19,
+          -53.61,
+          30.47
+        ],
+        "yaw_deg": -12,
+        "edge_support": [
+          1.0,
+          0.984000027179718,
+          0.984000027179718,
+          1.0
+        ],
+        "face_uv": [
+          [
+            720,
+            259
+          ],
+          [
+            750,
+            265
+          ],
+          [
+            746,
+            288
+          ],
+          [
+            714,
+            282
+          ]
+        ],
+        "jaw_axis_deg": 78,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              764,
+              279
+            ],
+            "height_mm": 7.18,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              701,
+              268
+            ],
+            "height_mm": 31.72,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  754,
+                  277
+                ],
+                "samples": 23,
+                "occupied": 5,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  711,
+                  269
+                ],
+                "samples": 16,
+                "occupied": 16,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  729,
+                  288
+                ],
+                "samples": 10,
+                "occupied": 0,
+                "quadrants": 2,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  736,
+                  259
+                ],
+                "samples": 8,
+                "occupied": 8,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942404676140/734/274/28",
+          "table_center_mm": [
+            65.19,
+            -53.61,
+            23.47
+          ],
+          "jaw_axis_deg": 78,
+          "nominal_base_center_mm": [
+            317.82,
+            131.39,
+            21.07
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942404676140/734/274/28",
+          "table_center_mm": [
+            65.19,
+            -53.61,
+            23.47
+          ],
+          "jaw_axis_deg": 78,
+          "nominal_base_center_mm": [
+            317.82,
+            -238.61,
+            21.07
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792942737668575,
+      "depth_ns": 792942681374009,
+      "skew_ms": 56.29,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 31.36,
+      "spread_mm": 3.43,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        62.82,
+        -54.34,
+        31.36
+      ],
+      "target_id": "dc82e546eb00/792942737668575/734/274/28",
+      "geometry": {
+        "center_mm": [
+          64.82,
+          -54.34,
+          31.36
+        ],
+        "yaw_deg": -15,
+        "edge_support": [
+          1.0,
+          1.0,
+          0.9929999709129333,
+          1.0
+        ],
+        "face_uv": [
+          [
+            722,
+            258
+          ],
+          [
+            753,
+            264
+          ],
+          [
+            746,
+            287
+          ],
+          [
+            714,
+            281
+          ]
+        ],
+        "jaw_axis_deg": 75,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              765,
+              279
+            ],
+            "height_mm": 6.42,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              703,
+              266
+            ],
+            "height_mm": 30.31,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  755,
+                  277
+                ],
+                "samples": 20,
+                "occupied": 1,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  713,
+                  268
+                ],
+                "samples": 16,
+                "occupied": 16,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  729,
+                  287
+                ],
+                "samples": 17,
+                "occupied": 0,
+                "quadrants": 2,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  738,
+                  258
+                ],
+                "samples": 4,
+                "occupied": 4,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942737668575/734/274/28",
+          "table_center_mm": [
+            64.82,
+            -54.34,
+            24.36
+          ],
+          "jaw_axis_deg": 75,
+          "nominal_base_center_mm": [
+            317.46,
+            130.66,
+            21.96
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942737668575/734/274/28",
+          "table_center_mm": [
+            64.82,
+            -54.34,
+            24.36
+          ],
+          "jaw_axis_deg": 75,
+          "nominal_base_center_mm": [
+            317.46,
+            -239.34,
+            21.96
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792943130465813,
+      "depth_ns": 792943085941936,
+      "skew_ms": 44.52,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.42,
+      "spread_mm": 3.16,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.27,
+        -54.62,
+        30.42
+      ],
+      "target_id": "dc82e546eb00/792943130465813/734/274/28",
+      "geometry": {
+        "center_mm": [
+          64.27,
+          -54.62,
+          30.42
+        ],
+        "yaw_deg": -9,
+        "edge_support": [
+          1.0,
+          0.9869999885559082,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            720,
+            260
+          ],
+          [
+            751,
+            265
+          ],
+          [
+            749,
+            288
+          ],
+          [
+            717,
+            284
+          ]
+        ],
+        "jaw_axis_deg": 81,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              766,
+              279
+            ],
+            "height_mm": 7.64,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              703,
+              269
+            ],
+            "height_mm": 29.93,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  756,
+                  277
+                ],
+                "samples": 21,
+                "occupied": 1,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  713,
+                  271
+                ],
+                "samples": 15,
+                "occupied": 15,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  732,
+                  289
+                ],
+                "samples": 3,
+                "occupied": 0,
+                "quadrants": 2,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  736,
+                  260
+                ],
+                "samples": 5,
+                "occupied": 5,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943130465813/734/274/28",
+          "table_center_mm": [
+            64.27,
+            -54.62,
+            23.42
+          ],
+          "jaw_axis_deg": 81,
+          "nominal_base_center_mm": [
+            316.9,
+            130.38,
+            21.02
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943130465813/734/274/28",
+          "table_center_mm": [
+            64.27,
+            -54.62,
+            23.42
+          ],
+          "jaw_axis_deg": 81,
+          "nominal_base_center_mm": [
+            316.9,
+            -239.62,
+            21.02
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792943463886100,
+      "depth_ns": 792943479272538,
+      "skew_ms": 15.39,
+      "expected_mm": 28,
+      "samples": 42,
+      "height_mm": 30.36,
+      "spread_mm": 3.45,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.35,
+        -54.64,
+        30.36
+      ],
+      "target_id": "dc82e546eb00/792943463886100/734/274/28",
+      "geometry": {
+        "center_mm": [
+          64.35,
+          -52.64,
+          30.36
+        ],
+        "yaw_deg": -6,
+        "edge_support": [
+          1.0,
+          0.996999979019165,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            716,
+            260
+          ],
+          [
+            747,
+            264
+          ],
+          [
+            747,
+            288
+          ],
+          [
+            715,
+            284
+          ]
+        ],
+        "jaw_axis_deg": 84,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              763,
+              278
+            ],
+            "height_mm": 6.81,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              700,
+              270
+            ],
+            "height_mm": 29.66,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  753,
+                  276
+                ],
+                "samples": 22,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  710,
+                  271
+                ],
+                "samples": 18,
+                "occupied": 18,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  731,
+                  289
+                ],
+                "samples": 1,
+                "occupied": 0,
+                "quadrants": 1,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  731,
+                  259
+                ],
+                "samples": 5,
+                "occupied": 5,
+                "quadrants": 2,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943463886100/734/274/28",
+          "table_center_mm": [
+            64.35,
+            -52.64,
+            23.36
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            316.98,
+            132.36,
+            20.96
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943463886100/734/274/28",
+          "table_center_mm": [
+            64.35,
+            -52.64,
+            23.36
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            316.98,
+            -237.64,
+            20.96
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792943798425306,
+      "depth_ns": 792943782028702,
+      "skew_ms": 16.4,
+      "expected_mm": 28,
+      "samples": 43,
+      "height_mm": 30.53,
+      "spread_mm": 2.84,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        64.1,
+        -54.59,
+        30.53
+      ],
+      "target_id": "dc82e546eb00/792943798425306/734/274/28",
+      "geometry": {
+        "center_mm": [
+          64.1,
+          -53.59,
+          30.53
+        ],
+        "yaw_deg": -6,
+        "edge_support": [
+          1.0,
+          0.996999979019165,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            717,
+            260
+          ],
+          [
+            748,
+            264
+          ],
+          [
+            748,
+            288
+          ],
+          [
+            716,
+            284
+          ]
+        ],
+        "jaw_axis_deg": 84,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              764,
+              278
+            ],
+            "height_mm": 5.95,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              701,
+              270
+            ],
+            "height_mm": 30.75,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  754,
+                  276
+                ],
+                "samples": 21,
+                "occupied": 3,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  711,
+                  271
+                ],
+                "samples": 21,
+                "occupied": 21,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  732,
+                  289
+                ],
+                "samples": 1,
+                "occupied": 0,
+                "quadrants": 1,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  733,
+                  259
+                ],
+                "samples": 7,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943798425306/734/274/28",
+          "table_center_mm": [
+            64.1,
+            -53.59,
+            23.53
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            316.74,
+            131.41,
+            21.13
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943798425306/734/274/28",
+          "table_center_mm": [
+            64.1,
+            -53.59,
+            23.53
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            316.74,
+            -238.59,
+            21.13
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        734,
+        274
+      ],
+      "rgb_ns": 792944131263223,
+      "depth_ns": 792944085007771,
+      "skew_ms": 46.26,
+      "expected_mm": 28,
+      "samples": 41,
+      "height_mm": 29.91,
+      "spread_mm": 3.16,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        65.05,
+        -54.77,
+        29.91
+      ],
+      "target_id": "dc82e546eb00/792944131263223/734/274/28",
+      "geometry": {
+        "center_mm": [
+          65.05,
+          -52.77,
+          29.91
+        ],
+        "yaw_deg": -6,
+        "edge_support": [
+          1.0,
+          0.9900000095367432,
+          0.984000027179718,
+          1.0
+        ],
+        "face_uv": [
+          [
+            716,
+            260
+          ],
+          [
+            747,
+            264
+          ],
+          [
+            747,
+            288
+          ],
+          [
+            715,
+            284
+          ]
+        ],
+        "jaw_axis_deg": 84,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              763,
+              278
+            ],
+            "height_mm": 9.12,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              700,
+              270
+            ],
+            "height_mm": 29.52,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  753,
+                  276
+                ],
+                "samples": 22,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  710,
+                  271
+                ],
+                "samples": 18,
+                "occupied": 18,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  731,
+                  289
+                ],
+                "samples": 32,
+                "occupied": 0,
+                "quadrants": 2,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  731,
+                  259
+                ],
+                "samples": 5,
+                "occupied": 5,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944131263223/734/274/28",
+          "table_center_mm": [
+            65.05,
+            -52.77,
+            22.91
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            317.68,
+            132.23,
+            20.51
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944131263223/734/274/28",
+          "table_center_mm": [
+            65.05,
+            -52.77,
+            22.91
+          ],
+          "jaw_axis_deg": 84,
+          "nominal_base_center_mm": [
+            317.68,
+            -237.77,
+            20.51
+          ]
+        }
+      ]
+    }
+  ],
+  "537_298": [
+    {
+      "error": "RGB and depth arrivals differ by more than 80 ms",
+      "motion_allowed": false
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792941202657371,
+      "depth_ns": 792941184883505,
+      "skew_ms": 17.77,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 24.38,
+      "spread_mm": 3.49,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        30.57,
+        78.98,
+        24.38
+      ],
+      "target_id": "dc82e546eb00/792941202657371/537/298/28",
+      "geometry": {
+        "center_mm": [
+          30.57,
+          80.98,
+          24.38
+        ],
+        "yaw_deg": 3,
+        "edge_support": [
+          0.7350000143051147,
+          0.8790000081062317,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            518,
+            284
+          ],
+          [
+            551,
+            285
+          ],
+          [
+            551,
+            312
+          ],
+          [
+            516,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -87,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              567,
+              299
+            ],
+            "height_mm": 7.9,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              297
+            ],
+            "height_mm": 28.57,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 20,
+                "occupied": 3,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  511,
+                  297
+                ],
+                "samples": 11,
+                "occupied": 11,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  533,
+                  315
+                ],
+                "samples": 39,
+                "occupied": 39,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  535,
+                  282
+                ],
+                "samples": 7,
+                "occupied": 7,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941202657371/537/298/28",
+          "table_center_mm": [
+            30.57,
+            80.98,
+            17.38
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            283.2,
+            265.98,
+            14.98
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941202657371/537/298/28",
+          "table_center_mm": [
+            30.57,
+            80.98,
+            17.38
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            283.2,
+            -104.02,
+            14.98
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792941737153836,
+      "depth_ns": 792941789225513,
+      "skew_ms": 52.07,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.13,
+      "spread_mm": 4.57,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        29.51,
+        78.91,
+        25.13
+      ],
+      "target_id": "dc82e546eb00/792941737153836/537/298/28",
+      "geometry": {
+        "center_mm": [
+          29.51,
+          79.91,
+          25.13
+        ],
+        "yaw_deg": 15,
+        "edge_support": [
+          0.7749999761581421,
+          0.7940000295639038,
+          1.0,
+          0.9079999923706055
+        ],
+        "face_uv": [
+          [
+            515,
+            287
+          ],
+          [
+            547,
+            284
+          ],
+          [
+            557,
+            310
+          ],
+          [
+            523,
+            313
+          ]
+        ],
+        "jaw_axis_deg": -75,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              568,
+              295
+            ],
+            "height_mm": 9.89,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              502,
+              301
+            ],
+            "height_mm": 27.43,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  558,
+                  296
+                ],
+                "samples": 19,
+                "occupied": 4,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  513,
+                  300
+                ],
+                "samples": 17,
+                "occupied": 17,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  541,
+                  315
+                ],
+                "samples": 66,
+                "occupied": 21,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  530,
+                  282
+                ],
+                "samples": 12,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941737153836/537/298/28",
+          "table_center_mm": [
+            29.51,
+            79.91,
+            18.13
+          ],
+          "jaw_axis_deg": -75,
+          "nominal_base_center_mm": [
+            282.14,
+            264.91,
+            15.73
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941737153836/537/298/28",
+          "table_center_mm": [
+            29.51,
+            79.91,
+            18.13
+          ],
+          "jaw_axis_deg": -75,
+          "nominal_base_center_mm": [
+            282.14,
+            -105.09,
+            15.73
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792942274214189,
+      "depth_ns": 792942287730645,
+      "skew_ms": 13.52,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 23.95,
+      "spread_mm": 4.15,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792942464304998,
+      "depth_ns": 792942489275736,
+      "skew_ms": 24.97,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 25.14,
+      "spread_mm": 3.95,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        29.5,
+        78.91,
+        25.14
+      ],
+      "target_id": "dc82e546eb00/792942464304998/537/298/28",
+      "geometry": {
+        "center_mm": [
+          29.5,
+          80.91,
+          25.14
+        ],
+        "yaw_deg": 3,
+        "edge_support": [
+          0.7120000123977661,
+          0.9350000023841858,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            518,
+            284
+          ],
+          [
+            551,
+            285
+          ],
+          [
+            551,
+            312
+          ],
+          [
+            516,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -87,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              567,
+              299
+            ],
+            "height_mm": 7.87,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              297
+            ],
+            "height_mm": 28.06,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 22,
+                "occupied": 2,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  511,
+                  297
+                ],
+                "samples": 15,
+                "occupied": 15,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  533,
+                  315
+                ],
+                "samples": 62,
+                "occupied": 39,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  535,
+                  282
+                ],
+                "samples": 9,
+                "occupied": 8,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942464304998/537/298/28",
+          "table_center_mm": [
+            29.5,
+            80.91,
+            18.14
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            282.14,
+            265.91,
+            15.74
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942464304998/537/298/28",
+          "table_center_mm": [
+            29.5,
+            80.91,
+            18.14
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            282.14,
+            -104.09,
+            15.74
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792942871418974,
+      "depth_ns": 792942885232655,
+      "skew_ms": 13.81,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 23.68,
+      "spread_mm": 4.87,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792943200750374,
+      "depth_ns": 792943186601126,
+      "skew_ms": 14.15,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 26.09,
+      "spread_mm": 3.14,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        28.14,
+        78.82,
+        26.09
+      ],
+      "target_id": "dc82e546eb00/792943200750374/537/298/28",
+      "geometry": {
+        "center_mm": [
+          28.14,
+          80.82,
+          26.09
+        ],
+        "yaw_deg": 6,
+        "edge_support": [
+          0.8009999990463257,
+          0.9580000042915344,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            517,
+            285
+          ],
+          [
+            550,
+            285
+          ],
+          [
+            552,
+            311
+          ],
+          [
+            517,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -84,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              567,
+              298
+            ],
+            "height_mm": 7.89,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              298
+            ],
+            "height_mm": 29.13,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 21,
+                "occupied": 2,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  511,
+                  298
+                ],
+                "samples": 16,
+                "occupied": 16,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  535,
+                  315
+                ],
+                "samples": 67,
+                "occupied": 17,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  533,
+                  281
+                ],
+                "samples": 8,
+                "occupied": 7,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943200750374/537/298/28",
+          "table_center_mm": [
+            28.14,
+            80.82,
+            19.09
+          ],
+          "jaw_axis_deg": -84,
+          "nominal_base_center_mm": [
+            280.77,
+            265.82,
+            16.69
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943200750374/537/298/28",
+          "table_center_mm": [
+            28.14,
+            80.82,
+            19.09
+          ],
+          "jaw_axis_deg": -84,
+          "nominal_base_center_mm": [
+            280.77,
+            -104.18,
+            16.69
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792943535090151,
+      "depth_ns": 792943579998120,
+      "skew_ms": 44.91,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.5,
+      "spread_mm": 4.38,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        28.98,
+        78.87,
+        25.5
+      ],
+      "target_id": "dc82e546eb00/792943535090151/537/298/28",
+      "geometry": {
+        "center_mm": [
+          28.98,
+          80.87,
+          25.5
+        ],
+        "yaw_deg": 3,
+        "edge_support": [
+          0.7519999742507935,
+          0.9580000042915344,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            518,
+            284
+          ],
+          [
+            551,
+            285
+          ],
+          [
+            551,
+            312
+          ],
+          [
+            516,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -87,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              567,
+              299
+            ],
+            "height_mm": 8.14,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              297
+            ],
+            "height_mm": 27.4,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 22,
+                "occupied": 2,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  511,
+                  297
+                ],
+                "samples": 17,
+                "occupied": 17,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  533,
+                  315
+                ],
+                "samples": 68,
+                "occupied": 28,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  535,
+                  282
+                ],
+                "samples": 8,
+                "occupied": 6,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943535090151/537/298/28",
+          "table_center_mm": [
+            28.98,
+            80.87,
+            18.5
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.62,
+            265.87,
+            16.1
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943535090151/537/298/28",
+          "table_center_mm": [
+            28.98,
+            80.87,
+            18.5
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.62,
+            -104.13,
+            16.1
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792943868134962,
+      "depth_ns": 792943883528769,
+      "skew_ms": 15.39,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.54,
+      "spread_mm": 4.41,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        28.92,
+        78.87,
+        25.54
+      ],
+      "target_id": "dc82e546eb00/792943868134962/537/298/28",
+      "geometry": {
+        "center_mm": [
+          28.92,
+          80.87,
+          25.54
+        ],
+        "yaw_deg": 3,
+        "edge_support": [
+          0.722000002861023,
+          0.8399999737739563,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            518,
+            284
+          ],
+          [
+            551,
+            285
+          ],
+          [
+            551,
+            312
+          ],
+          [
+            516,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -87,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              567,
+              299
+            ],
+            "height_mm": 8.36,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              297
+            ],
+            "height_mm": 28.18,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 20,
+                "occupied": 2,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  511,
+                  297
+                ],
+                "samples": 15,
+                "occupied": 15,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  533,
+                  315
+                ],
+                "samples": 84,
+                "occupied": 44,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  535,
+                  282
+                ],
+                "samples": 9,
+                "occupied": 7,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943868134962/537/298/28",
+          "table_center_mm": [
+            28.92,
+            80.87,
+            18.54
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.56,
+            265.87,
+            16.14
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943868134962/537/298/28",
+          "table_center_mm": [
+            28.92,
+            80.87,
+            18.54
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.56,
+            -104.13,
+            16.14
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        537,
+        298
+      ],
+      "rgb_ns": 792944204042299,
+      "depth_ns": 792944186174411,
+      "skew_ms": 17.87,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.77,
+      "spread_mm": 3.26,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        28.6,
+        78.85,
+        25.77
+      ],
+      "target_id": "dc82e546eb00/792944204042299/537/298/28",
+      "geometry": {
+        "center_mm": [
+          28.6,
+          80.85,
+          25.77
+        ],
+        "yaw_deg": 3,
+        "edge_support": [
+          0.7319999933242798,
+          0.9079999923706055,
+          1.0,
+          1.0
+        ],
+        "face_uv": [
+          [
+            518,
+            284
+          ],
+          [
+            551,
+            285
+          ],
+          [
+            551,
+            312
+          ],
+          [
+            516,
+            311
+          ]
+        ],
+        "jaw_axis_deg": -87,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              568,
+              299
+            ],
+            "height_mm": 8.0,
+            "obstruction": false
+          },
+          {
+            "pixel": [
+              500,
+              297
+            ],
+            "height_mm": 27.59,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  557,
+                  298
+                ],
+                "samples": 20,
+                "occupied": 2,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  511,
+                  297
+                ],
+                "samples": 16,
+                "occupied": 16,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  533,
+                  315
+                ],
+                "samples": 76,
+                "occupied": 33,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  535,
+                  281
+                ],
+                "samples": 9,
+                "occupied": 9,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944204042299/537/298/28",
+          "table_center_mm": [
+            28.6,
+            80.85,
+            18.77
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.24,
+            265.85,
+            16.37
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944204042299/537/298/28",
+          "table_center_mm": [
+            28.6,
+            80.85,
+            18.77
+          ],
+          "jaw_axis_deg": -87,
+          "nominal_base_center_mm": [
+            281.24,
+            -104.15,
+            16.37
+          ]
+        }
+      ]
+    }
+  ],
+  "541_250": [
+    {
+      "error": "RGB and depth arrivals differ by more than 80 ms",
+      "motion_allowed": false
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792941468680826,
+      "depth_ns": 792941489371285,
+      "skew_ms": 20.69,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.2,
+      "spread_mm": 7.73,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792942000888110,
+      "depth_ns": 792941984797852,
+      "skew_ms": 16.09,
+      "expected_mm": 28,
+      "samples": 41,
+      "height_mm": 21.65,
+      "spread_mm": 11.3,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792942274214189,
+      "depth_ns": 792942287730645,
+      "skew_ms": 13.52,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 26.95,
+      "spread_mm": 8.91,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792942605792623,
+      "depth_ns": 792942580428930,
+      "skew_ms": 25.36,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 22.34,
+      "spread_mm": 4.64,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792942871418974,
+      "depth_ns": 792942885232655,
+      "skew_ms": 13.81,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 27.64,
+      "spread_mm": 4.8,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        84.35,
+        80.02,
+        27.64
+      ],
+      "target_id": "dc82e546eb00/792942871418974/541/250/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942871418974/541/250/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942871418974/541/250/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792943332083118,
+      "depth_ns": 792943287406855,
+      "skew_ms": 44.68,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 23.77,
+      "spread_mm": 5.59,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792943665437600,
+      "depth_ns": 792943680925760,
+      "skew_ms": 15.49,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 20.7,
+      "spread_mm": 8.37,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792943999223946,
+      "depth_ns": 792943984137457,
+      "skew_ms": 15.09,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 21.54,
+      "spread_mm": 7.09,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        541,
+        250
+      ],
+      "rgb_ns": 792944336098194,
+      "depth_ns": 792944277434981,
+      "skew_ms": 58.66,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 17.97,
+      "spread_mm": 6.7,
+      "reason": "Mixed heights or noisy depth",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Mixed heights or noisy depth"
+          ],
+          "target_id": null
+        }
+      ]
+    }
+  ],
+  "756_225": [
+    {
+      "error": "RGB and depth arrivals differ by more than 80 ms",
+      "motion_allowed": false
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792941468680826,
+      "depth_ns": 792941489371285,
+      "skew_ms": 20.69,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 25.78,
+      "spread_mm": 1.54,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        141.1,
+        -79.55,
+        25.78
+      ],
+      "target_id": "dc82e546eb00/792941468680826/756/225/28",
+      "geometry": {
+        "center_mm": [
+          140.1,
+          -78.55,
+          25.78
+        ],
+        "yaw_deg": -36,
+        "edge_support": [
+          0.5260000228881836,
+          0.859000027179718,
+          0.5329999923706055,
+          0.8989999890327454
+        ],
+        "face_uv": [
+          [
+            752,
+            213
+          ],
+          [
+            777,
+            223
+          ],
+          [
+            758,
+            238
+          ],
+          [
+            732,
+            228
+          ]
+        ],
+        "jaw_axis_deg": 54,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              780,
+              236
+            ],
+            "height_mm": 25.73,
+            "obstruction": true
+          },
+          {
+            "pixel": [
+              730,
+              215
+            ],
+            "height_mm": 30.96,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  772,
+                  233
+                ],
+                "samples": 23,
+                "occupied": 23,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  738,
+                  219
+                ],
+                "samples": 6,
+                "occupied": 6,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  742,
+                  235
+                ],
+                "samples": 29,
+                "occupied": 1,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  767,
+                  216
+                ],
+                "samples": 9,
+                "occupied": 9,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941468680826/756/225/28",
+          "table_center_mm": [
+            140.1,
+            -78.55,
+            18.78
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            392.74,
+            106.45,
+            16.38
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792941468680826/756/225/28",
+          "table_center_mm": [
+            140.1,
+            -78.55,
+            18.78
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            392.74,
+            -263.55,
+            16.38
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792942000888110,
+      "depth_ns": 792941984797852,
+      "skew_ms": 16.09,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 28.67,
+      "spread_mm": 3.86,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        136.08,
+        -78.5,
+        28.67
+      ],
+      "target_id": "dc82e546eb00/792942000888110/756/225/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942000888110/756/225/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942000888110/756/225/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792942274214189,
+      "depth_ns": 792942287730645,
+      "skew_ms": 13.52,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 27.66,
+      "spread_mm": 3.73,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        137.83,
+        -78.87,
+        27.66
+      ],
+      "target_id": "dc82e546eb00/792942274214189/756/225/28",
+      "geometry": {
+        "center_mm": [
+          136.83,
+          -77.87,
+          27.66
+        ],
+        "yaw_deg": -36,
+        "edge_support": [
+          0.515999972820282,
+          0.8820000290870667,
+          0.5389999747276306,
+          0.9120000004768372
+        ],
+        "face_uv": [
+          [
+            752,
+            213
+          ],
+          [
+            777,
+            223
+          ],
+          [
+            758,
+            239
+          ],
+          [
+            732,
+            228
+          ]
+        ],
+        "jaw_axis_deg": 54,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              780,
+              236
+            ],
+            "height_mm": 25.88,
+            "obstruction": true
+          },
+          {
+            "pixel": [
+              730,
+              215
+            ],
+            "height_mm": 30.89,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  772,
+                  233
+                ],
+                "samples": 44,
+                "occupied": 25,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  738,
+                  219
+                ],
+                "samples": 4,
+                "occupied": 4,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  742,
+                  235
+                ],
+                "samples": 10,
+                "occupied": 0,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  767,
+                  216
+                ],
+                "samples": 8,
+                "occupied": 8,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942274214189/756/225/28",
+          "table_center_mm": [
+            136.83,
+            -77.87,
+            20.66
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            389.46,
+            107.13,
+            18.26
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792942274214189/756/225/28",
+          "table_center_mm": [
+            136.83,
+            -77.87,
+            20.66
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            389.46,
+            -262.87,
+            18.26
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792942605792623,
+      "depth_ns": 792942580428930,
+      "skew_ms": 25.36,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 29.63,
+      "spread_mm": 4.61,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        134.41,
+        -78.15,
+        29.63
+      ],
+      "target_id": "dc82e546eb00/792942605792623/756/225/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942605792623/756/225/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942605792623/756/225/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792942999222728,
+      "depth_ns": 792942985021627,
+      "skew_ms": 14.2,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 26.96,
+      "spread_mm": 2.76,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        139.05,
+        -79.13,
+        26.96
+      ],
+      "target_id": "dc82e546eb00/792942999222728/756/225/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942999222728/756/225/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792942999222728/756/225/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792943332083118,
+      "depth_ns": 792943287406855,
+      "skew_ms": 44.68,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 29.83,
+      "spread_mm": 4.88,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        134.07,
+        -78.08,
+        29.83
+      ],
+      "target_id": "dc82e546eb00/792943332083118/756/225/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792943332083118/756/225/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792943332083118/756/225/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792943665437600,
+      "depth_ns": 792943680925760,
+      "skew_ms": 15.49,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 28.62,
+      "spread_mm": 2.46,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        136.16,
+        -78.52,
+        28.62
+      ],
+      "target_id": "dc82e546eb00/792943665437600/756/225/28",
+      "geometry": {
+        "center_mm": [
+          135.16,
+          -77.52,
+          28.62
+        ],
+        "yaw_deg": -36,
+        "edge_support": [
+          0.49300000071525574,
+          0.8659999966621399,
+          0.5389999747276306,
+          0.9079999923706055
+        ],
+        "face_uv": [
+          [
+            752,
+            213
+          ],
+          [
+            777,
+            223
+          ],
+          [
+            758,
+            239
+          ],
+          [
+            732,
+            228
+          ]
+        ],
+        "jaw_axis_deg": 54,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              780,
+              236
+            ],
+            "height_mm": 27.79,
+            "obstruction": true
+          },
+          {
+            "pixel": [
+              730,
+              215
+            ],
+            "height_mm": 29.68,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  772,
+                  233
+                ],
+                "samples": 44,
+                "occupied": 26,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  738,
+                  219
+                ],
+                "samples": 13,
+                "occupied": 13,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  742,
+                  235
+                ],
+                "samples": 16,
+                "occupied": 0,
+                "quadrants": 4,
+                "status": "lower surface observed"
+              },
+              {
+                "pixel": [
+                  767,
+                  216
+                ],
+                "samples": 9,
+                "occupied": 9,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943665437600/756/225/28",
+          "table_center_mm": [
+            135.16,
+            -77.52,
+            21.62
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            387.79,
+            107.48,
+            19.22
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792943665437600/756/225/28",
+          "table_center_mm": [
+            135.16,
+            -77.52,
+            21.62
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            387.79,
+            -262.52,
+            19.22
+          ]
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792943999223946,
+      "depth_ns": 792943984137457,
+      "skew_ms": 15.09,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 28.52,
+      "spread_mm": 4.15,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        136.35,
+        -78.56,
+        28.52
+      ],
+      "target_id": "dc82e546eb00/792943999223946/756/225/28",
+      "geometry_block": "Ambiguous tile orientation or center",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792943999223946/756/225/28"
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Ambiguous tile orientation or center",
+            "Height consistent only. Verify tile center and clearance"
+          ],
+          "target_id": "dc82e546eb00/792943999223946/756/225/28"
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        756,
+        225
+      ],
+      "rgb_ns": 792944336098194,
+      "depth_ns": 792944277434981,
+      "skew_ms": 58.66,
+      "expected_mm": 28,
+      "samples": 45,
+      "height_mm": 29.72,
+      "spread_mm": 4.65,
+      "reason": "Height consistent only. Verify tile center and clearance",
+      "projected_surface_mm": [
+        134.25,
+        -78.12,
+        29.72
+      ],
+      "target_id": "dc82e546eb00/792944336098194/756/225/28",
+      "geometry": {
+        "center_mm": [
+          133.25,
+          -77.12,
+          29.72
+        ],
+        "yaw_deg": -36,
+        "edge_support": [
+          0.5230000019073486,
+          0.8299999833106995,
+          0.5360000133514404,
+          0.8949999809265137
+        ],
+        "face_uv": [
+          [
+            752,
+            213
+          ],
+          [
+            777,
+            223
+          ],
+          [
+            758,
+            239
+          ],
+          [
+            732,
+            228
+          ]
+        ],
+        "jaw_axis_deg": 54,
+        "neighbor_probes": [
+          {
+            "pixel": [
+              780,
+              236
+            ],
+            "height_mm": 26.27,
+            "obstruction": true
+          },
+          {
+            "pixel": [
+              730,
+              215
+            ],
+            "height_mm": 31.59,
+            "obstruction": true
+          }
+        ],
+        "finger_sweeps": [
+          {
+            "width_mm": 22,
+            "tips": [
+              {
+                "pixel": [
+                  772,
+                  233
+                ],
+                "samples": 45,
+                "occupied": 9,
+                "quadrants": 4,
+                "status": "obstruction"
+              },
+              {
+                "pixel": [
+                  738,
+                  219
+                ],
+                "samples": 8,
+                "occupied": 8,
+                "quadrants": 3,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          },
+          {
+            "width_mm": 30,
+            "tips": [
+              {
+                "pixel": [
+                  742,
+                  235
+                ],
+                "samples": 9,
+                "occupied": 0,
+                "quadrants": 4,
+                "status": "unknown"
+              },
+              {
+                "pixel": [
+                  767,
+                  216
+                ],
+                "samples": 8,
+                "occupied": 8,
+                "quadrants": 4,
+                "status": "obstruction"
+              }
+            ],
+            "clearance_verified": false
+          }
+        ]
+      },
+      "geometry_block": "Adjacent surface at jaw height",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944336098194/756/225/28",
+          "table_center_mm": [
+            133.25,
+            -77.12,
+            22.72
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            385.88,
+            107.88,
+            20.32
+          ]
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Adjacent surface at jaw height"
+          ],
+          "target_id": "dc82e546eb00/792944336098194/756/225/28",
+          "table_center_mm": [
+            133.25,
+            -77.12,
+            22.72
+          ],
+          "jaw_axis_deg": 54,
+          "nominal_base_center_mm": [
+            385.88,
+            -262.12,
+            20.32
+          ]
+        }
+      ]
+    }
+  ],
+  "770_308": [
+    {
+      "error": "RGB and depth arrivals differ by more than 80 ms",
+      "motion_allowed": false
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792941595845333,
+      "depth_ns": 792941590521642,
+      "skew_ms": 5.32,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.32,
+      "spread_mm": 1.82,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792942134894373,
+      "depth_ns": 792942186755011,
+      "skew_ms": 51.86,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.33,
+      "spread_mm": 1.44,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792942404676140,
+      "depth_ns": 792942388790954,
+      "skew_ms": 15.89,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.61,
+      "spread_mm": 1.67,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792942737668575,
+      "depth_ns": 792942681374009,
+      "skew_ms": 56.29,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 6.06,
+      "spread_mm": 1.23,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792943130465813,
+      "depth_ns": 792943085941936,
+      "skew_ms": 44.52,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.04,
+      "spread_mm": 1.82,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792943463886100,
+      "depth_ns": 792943388878394,
+      "skew_ms": 75.01,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.97,
+      "spread_mm": 1.64,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792943798425306,
+      "depth_ns": 792943782028702,
+      "skew_ms": 16.4,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.61,
+      "spread_mm": 1.71,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "motion_allowed": false,
+      "calibration_verified": false,
+      "pose": "dc82e546eb0087a265fdb128000de427244d2148d6ad39ac353a6c91c4245505",
+      "registration": "7478b45e3121beb6fd34f3a37e6c107f5937a48f2b83dd2a40bbdbac651169be",
+      "pin": [
+        770,
+        308
+      ],
+      "rgb_ns": 792944131263223,
+      "depth_ns": 792944085007771,
+      "skew_ms": 46.26,
+      "expected_mm": 28,
+      "samples": 44,
+      "height_mm": 5.48,
+      "spread_mm": 1.7,
+      "reason": "Height disagrees with selected layer",
+      "candidates": [
+        {
+          "arm": "right",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        },
+        {
+          "arm": "left",
+          "motion_allowed": false,
+          "blocks": [
+            "Parking, swept path and wrist alignment unverified",
+            "Camera and arm transformations unverified",
+            "Height disagrees with selected layer"
+          ],
+          "target_id": null
+        }
+      ]
+    },
+    {
+      "error": "RGB and depth arrivals differ by more than 80 ms",
+      "motion_allowed": false
+    }
+  ]
+}

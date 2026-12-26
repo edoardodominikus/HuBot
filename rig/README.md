@@ -9,6 +9,7 @@ These files describe **one physical setup**: our two SO-101 arms, our D435i and 
 | `../configs/real_joint_map*_calibrated.yaml` | The fitted arm models in use |
 | `../configs/wrist_camera*.json` | Wrist camera lens calibration |
 | `table_survey/` | Overhead camera pose, table survey, reference picture (18 December) and D435i factory geometry |
+| `recorded/` | Earlier surveys (13 and 14 December). The simulated table and the tests need them |
 | `arm_check/` | Read only joint check of both arms, needed at startup |
 | `web_motion/default_pose.json` | Saved default position of each arm |
 | `settings/` | Serial ports, camera ports and arm identity |

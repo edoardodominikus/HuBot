@@ -32,6 +32,8 @@ put rig/table_survey/d435i_factory.json    outputs/integration/d435i_factory_202
 put rig/arm_check/left.json                outputs/integration/arm_check_1797243647124174481/left.json
 put rig/arm_check/right.json               outputs/integration/arm_check_1797243647124174481/right.json
 put rig/web_motion/default_pose.json       outputs/integration/web_motion/default_pose.json
+# Earlier surveys, needed by the simulated table (scripts/connected_sim.py) and the tests.
+while IFS= read -r f; do put "rig/recorded/$f" "outputs/$f"; done < <(cd rig/recorded && find . -type f | sed 's#^\./##' | sort)
 put rig/settings/stand_setup.json          configs/stand_setup.json
 put hardware/configs/motion.left-validated.json          "$HW/configs/motion.json"
 put hardware/configs/right/motion.right-validated.json   "$HW/configs/right/motion.json"
