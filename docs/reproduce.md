@@ -128,6 +128,8 @@ The new folder under `outputs/lack_d435i/` holds `marker_pose.json` and `rgb.png
 .venv/bin/python -m scripts.commission_table POSE_FOLDER/marker_pose.json POSE_FOLDER/survey.json
 ```
 
+The calibration sweep and the Hu push read the survey from a fixed place, so copy it there too: `cp POSE_FOLDER/survey.json outputs/integration/survey.json`.
+
 ### 4.5 Wrist cameras and joint map
 
 1. `scripts/wrist_intrinsics.py` measures the lens from a ChArUco board on a screen. Results go to `configs/wrist_camera.json` and `configs/wrist_camera_right.json`.
@@ -191,7 +193,16 @@ bash jobs/tests.sh                                                            # 
 cd hardware && source scripts/env.sh && python -m unittest discover -s tests  # safety limits, fake motors
 ```
 
-Many tests read the rig files. Run `bash scripts/restore_rig.sh --simulation-only` first, on a computer with no arms attached. Some tests also need recorded runs from our data drive and will still fail or skip.
+Many tests read the rig files. On a computer with no arms attached, run `bash scripts/restore_rig.sh --simulation-only` first.
+
+We ran both suites on a fresh clone on 26 December 2026. About 1,000 tests passed. The failures that remain have these causes:
+
+1. **Motion approvals are off.** The motion profile tests, the simulated 17 tile Hu sweep, and two hardware tests need approved motion files. The simulator follows the same approvals as the real arm.
+2. **Simulated player room** (`test_player_table.py`). It wants an overhead to arm correction for the 18 December survey, which was never measured. The real demo does not use it.
+3. **Older known failures.** Two tests stop with "Invalid opening flowers", and one or two each in `test_flip_flow.py`, `test_stand_flow.py` and `test_carry_lift.py` compare against earlier arm settings.
+4. **Order of the tests.** `test_hand_insert.py` and `test_wrist_glare.py` can fail with "a second copy of the motor code" when they share a run with some other files. They pass on their own.
+
+Tests that need our large recordings skip themselves.
 
 ## What is not in this repository
 

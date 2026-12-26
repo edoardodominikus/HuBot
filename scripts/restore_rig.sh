@@ -37,8 +37,9 @@ while IFS= read -r f; do put "rig/recorded/$f" "outputs/$f"; done < <(cd rig/rec
 put rig/settings/stand_setup.json          configs/stand_setup.json
 put hardware/configs/motion.left-validated.json          "$HW/configs/motion.json"
 put hardware/configs/right/motion.right-validated.json   "$HW/configs/right/motion.json"
-if [[ "$1" == "--this-is-the-team7-rig" ]]; then
-  put rig/settings/hardware.json           "$HW/configs/hardware.json"
-  put rig/settings/right/hardware.json     "$HW/configs/right/hardware.json"
+put rig/settings/hardware.json             "$HW/configs/hardware.json"
+put rig/settings/right/hardware.json       "$HW/configs/right/hardware.json"
+if [[ "$1" == "--simulation-only" ]]; then
+  echo "NOTE: delete $HW/configs/hardware.json and $HW/configs/right/hardware.json before connecting your own arms."
 fi
 echo "Done. No motion is approved. Read docs/reproduce.md before switching on any 'approved' flag."
