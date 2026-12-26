@@ -2,9 +2,9 @@
 
 HuBot is a robot that takes one seat in a four player game of Taiwanese 16 tile Mahjong. It uses two low cost SO-101 arms, one overhead RealSense D435i camera and two wrist cameras. It reads the tiles, follows the game, chooses its discard, and moves real tiles on a real table.
 
-[![HuBot demo video](docs/media/hubot_thumbnail.jpg)](https://youtu.be/7Q8S7-Y7HKk)
+[![HuBot demo video](docs/media/hubot_thumbnail.jpg)](docs/media/Team7_HuBot.mp4)
 
-**[Watch the demo video](https://youtu.be/7Q8S7-Y7HKk)** · Robotics final project, National Taiwan University, December 2026, Team 7
+**[Watch the demo video](docs/media/Team7_HuBot.mp4)** ([also on YouTube](https://youtu.be/7Q8S7-Y7HKk)) · [Progress slides, 7 December](docs/reports/HUBOT_PROGRESS_SLIDES_2026-12-07.pdf) · Robotics final project, National Taiwan University, December 2026, Team 7
 
 ## What it does
 
@@ -47,7 +47,7 @@ Arm results come from the run logs of December 2026. The dates are given where a
 Ubuntu 24.04 with Python 3.12. For a machine without a display, install OSMesa first (`sudo apt install libosmesa6`).
 
 ```bash
-git clone git@github.com:edoardodominikus/HuBot.git
+git clone https://github.com/edoardodominikus/HuBot.git
 cd HuBot
 bash scripts/setup.sh                                             # creates .venv with pinned versions
 .venv/bin/python -m pip install -r requirements-maijong.txt       # Taiwanese rules engine
@@ -92,6 +92,7 @@ No licence has been chosen yet for our own code, so all rights are reserved for 
 | --- | --- |
 | SO-101 MuJoCo model | Apache 2.0 (`assets/robots/robotstudio_so101/LICENSE`) |
 | Mahjong-YOLO base weights | MIT (`assets/models/mahjong-yolo11s/UPSTREAM_LICENSE`) |
+| Music in the demo video, "Chipnese" by Spring Spring | CC0 |
 | Ultralytics (detector library) | AGPL-3.0 |
 | MoGe code (optional, not included) | MIT |
 | MoGe-2 and SAM 3 weights (optional, not included) | Their own model licences, read them before use |
