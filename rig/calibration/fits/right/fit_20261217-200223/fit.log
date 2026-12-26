@@ -1,0 +1,9 @@
+progress 1/3
+progress 2/3
+progress 3/3
+{'frames': 60, 'marker_frames': 42, 'low_train': 15, 'low_validation': 6, 'wall_frames': 4}
+now marker median 2.27 max 6.07 (n=42) | low_heldout median 3.08 max 6.0 (n=6) | wall median 8.15 max 10.44 (n=4) 
+M1  marker median 3.76 max 8.37 (n=42) | low_heldout median 7.03 max 10.63 (n=6) | wall median 10.05 max 10.05 (n=4) {'bx': -1.77, 'by': -1.9, 'bz': 1.7, 'z_shoulder_pan': -0.5}
+M2  marker median 2.23 max 7.54 (n=42) | low_heldout median 2.58 max 5.1 (n=6) | wall median 10.0 max 11.0 (n=4) {'bx': 5.79, 'by': 2.5, 'bz': 11.73, 'z_shoulder_pan': 2.96, 'z_shoulder_lift': -16.83, 'z_elbow_flex': -39.02, 'z_wrist_flex': 23.43}
+M3  marker median 1.75 max 4.81 (n=42) | low_heldout median 1.83 max 5.39 (n=6) | wall median 10.05 max 11.0 (n=4) {'bx': 5.36, 'by': 2.21, 'bz': 14.0, 'z_shoulder_pan': 7.82, 'z_shoulder_lift': -25.34, 'z_elbow_flex': -30.4, 'z_wrist_flex': 14.06, 'mrx': 0.87, 'mry': 0.28, 'mrz': 0.64, 'mtx': 0.66, 'mty': 0.65, 'mtz': 1.02}
+best M3 | recommend install: False ['wall_mm'] -> outputs/calibration/right/fit_20261217-200223

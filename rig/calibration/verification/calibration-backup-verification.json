@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "manifest": "calibration_backups/20261113T125755_498863Z/manifest.json",
+  "backup_files_verified": 2,
+  "current_calibration_matches_backup": true,
+  "calibration_sha256": "bc6e90535b4b4c3046794ce86d5864e841ce68b7ba42e59075bec16f932d671d"
+}

@@ -1,0 +1,12 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "PASS (controller issue found and fixed afterwards)",
+  "joint": "elbow_flex",
+  "range_raw": [701, 2841],
+  "origin": 2832,
+  "nudge": {"command": "-", "direction": "- raises the forearm (unfolds)", "target": 2782, "settled": 2790, "drifted_to": 2783},
+  "return": {"target": 2832, "settled": 2825, "note": "correction goal clamped to range top 2841"},
+  "issue": "Both corrections fired about 0.6 s after the command, during the slow start (acceleration ramp and lifting the forearm), not after a real stall. The extra 40-count goal let the joint creep past target while waiting at the prompt (2790 to 2783).",
+  "fix": "settle(): no correction until 1.5 s after each goal write and the last 0.5 s spans at most 2 counts. Offline test test_slow_start_does_not_trigger_correction added.",
+  "post_check": "PASS (read-only): all six torque off, status 0; elbow back at 2832, other joints unchanged"
+}

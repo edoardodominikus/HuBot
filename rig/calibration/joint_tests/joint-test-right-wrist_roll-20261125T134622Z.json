@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "arm": "right",
+   "joint": "wrist_roll",
+   "origin": 2059,
+   "range": [
+    1658,
+    2458
+   ],
+   "event": "start",
+   "t": 177707.135
+  },
+  {
+   "command": "+",
+   "target": 2109,
+   "position": 2099,
+   "event": "moved",
+   "t": 177710.88
+  },
+  {
+   "command": "r",
+   "target": 2059,
+   "position": 2064,
+   "event": "moved",
+   "t": 177717.687
+  }
+ ],
+ "exit_code": 0,
+ "error": null
+}

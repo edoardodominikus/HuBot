@@ -1,0 +1,131 @@
+{
+  "arm": "right",
+  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B90149753-if00",
+  "time_ns": 1797243648048128080,
+  "monotonic_ns": 807371011856031,
+  "calibration_sha256": "e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805",
+  "motors": {
+    "shoulder_pan": {
+      "ID": 1,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 33,
+      "Present_Position": 1955,
+      "Present_Load": 0,
+      "Present_Voltage": 125,
+      "Homing_Offset": 717,
+      "Min_Position_Limit": 936,
+      "Max_Position_Limit": 3148,
+      "matches_calibration": true
+    },
+    "shoulder_lift": {
+      "ID": 2,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 35,
+      "Present_Position": 1211,
+      "Present_Load": 0,
+      "Present_Voltage": 126,
+      "Homing_Offset": -405,
+      "Min_Position_Limit": 832,
+      "Max_Position_Limit": 3017,
+      "matches_calibration": true
+    },
+    "elbow_flex": {
+      "ID": 3,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 36,
+      "Present_Position": 2603,
+      "Present_Load": 0,
+      "Present_Voltage": 125,
+      "Homing_Offset": -599,
+      "Min_Position_Limit": 1098,
+      "Max_Position_Limit": 3146,
+      "matches_calibration": true
+    },
+    "wrist_flex": {
+      "ID": 4,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 37,
+      "Present_Position": 1855,
+      "Present_Load": 0,
+      "Present_Voltage": 124,
+      "Homing_Offset": 1222,
+      "Min_Position_Limit": 1731,
+      "Max_Position_Limit": 3142,
+      "matches_calibration": true
+    },
+    "wrist_roll": {
+      "ID": 5,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 36,
+      "Present_Position": 2195,
+      "Present_Load": 0,
+      "Present_Voltage": 125,
+      "Homing_Offset": 1750,
+      "Min_Position_Limit": 0,
+      "Max_Position_Limit": 4095,
+      "matches_calibration": true
+    },
+    "gripper": {
+      "ID": 6,
+      "Model_Number": 777,
+      "Torque_Enable": 0,
+      "Status": 0,
+      "Operating_Mode": 0,
+      "Present_Temperature": 36,
+      "Present_Position": 2191,
+      "Present_Load": 0,
+      "Present_Voltage": 125,
+      "Homing_Offset": -450,
+      "Min_Position_Limit": 1918,
+      "Max_Position_Limit": 3291,
+      "matches_calibration": true
+    }
+  },
+  "limits": {
+    "shoulder_pan": [
+      936,
+      2631
+    ],
+    "shoulder_lift": [
+      971,
+      2204
+    ],
+    "elbow_flex": [
+      1372,
+      3042
+    ],
+    "wrist_flex": [
+      1731,
+      2716
+    ],
+    "wrist_roll": [
+      1658,
+      2443
+    ],
+    "gripper": [
+      2046,
+      2567
+    ]
+  },
+  "blocks": [
+    "Profile approvals incomplete"
+  ],
+  "passive_joint_blocks": [],
+  "gripper_enabled_in_profile": false,
+  "motion_allowed": false
+}

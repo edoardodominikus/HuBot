@@ -1,0 +1,289 @@
+{
+ "arm": "right",
+ "runs": [
+  "/mnt/hdd/mahjongbot/grasp_runs/20261215-232207-dry"
+ ],
+ "models": {
+  "M0": {
+   "params": {},
+   "train_frames_used": 7,
+   "diagnostics": null,
+   "validation_mm": null,
+   "validation_aruco_mm": {
+    "n": 1,
+    "mean": 7.07,
+    "median": 7.07,
+    "p95": 7.07,
+    "max": 7.07
+   },
+   "validation_yaw_deg": null,
+   "repeat_diff_mm": null,
+   "per_pose": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "M1": {
+   "params": {
+    "bx": -2.045,
+    "by": -2.048,
+    "bz": -0.31,
+    "z_shoulder_pan": 4.699
+   },
+   "train_frames_used": 25,
+   "diagnostics": {
+    "singular_values": [
+     20.54,
+     18.31,
+     6.07,
+     4.25
+    ],
+    "condition": 4.8,
+    "param_sd": {
+     "bx": 0.361,
+     "by": 0.456,
+     "bz": 0.693,
+     "z_shoulder_pan": 0.868
+    },
+    "top_correlations": [
+     [
+      0.785,
+      "by",
+      "z_shoulder_pan"
+     ],
+     [
+      0.582,
+      "bx",
+      "z_shoulder_pan"
+     ],
+     [
+      0.472,
+      "by",
+      "bz"
+     ],
+     [
+      0.364,
+      "bx",
+      "bz"
+     ]
+    ],
+    "train_rms_px": 8.47
+   },
+   "validation_mm": null,
+   "validation_aruco_mm": {
+    "n": 1,
+    "mean": 6.31,
+    "median": 6.31,
+    "p95": 6.31,
+    "max": 6.31
+   },
+   "validation_yaw_deg": null,
+   "repeat_diff_mm": null,
+   "per_pose": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "M2": {
+   "params": {
+    "bx": 2.976,
+    "by": 2.189,
+    "bz": 4.622,
+    "z_shoulder_pan": 3.134,
+    "z_shoulder_lift": 61.412,
+    "z_elbow_flex": -80.952,
+    "z_wrist_flex": 23.217
+   },
+   "train_frames_used": 25,
+   "diagnostics": {
+    "singular_values": [
+     28.03,
+     21.45,
+     9.12,
+     4.89,
+     3.01,
+     0.81,
+     0.58
+    ],
+    "condition": 48.4,
+    "param_sd": {
+     "bx": 0.374,
+     "by": 0.395,
+     "bz": 1.542,
+     "z_shoulder_pan": 0.739,
+     "z_shoulder_lift": 4.875,
+     "z_elbow_flex": 5.082,
+     "z_wrist_flex": 3.902
+    },
+    "top_correlations": [
+     [
+      0.774,
+      "by",
+      "z_shoulder_pan"
+     ],
+     [
+      0.769,
+      "z_elbow_flex",
+      "z_wrist_flex"
+     ],
+     [
+      0.556,
+      "z_shoulder_lift",
+      "z_elbow_flex"
+     ],
+     [
+      0.552,
+      "bz",
+      "z_shoulder_lift"
+     ]
+    ],
+    "train_rms_px": 7.62
+   },
+   "validation_mm": {
+    "n": 1,
+    "mean": 1.41,
+    "median": 1.41,
+    "p95": 1.41,
+    "max": 1.41
+   },
+   "validation_aruco_mm": {
+    "n": 1,
+    "mean": 5.33,
+    "median": 5.33,
+    "p95": 5.33,
+    "max": 5.33
+   },
+   "validation_yaw_deg": {
+    "n": 1,
+    "mean": 2.0,
+    "median": 2.0,
+    "p95": 2.0,
+    "max": 2.0
+   },
+   "repeat_diff_mm": null,
+   "per_pose": [
+    null,
+    {
+     "look_at_mm": [
+      29.0,
+      -26.0
+     ],
+     "error_mm": 1.4
+    },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "M3": {
+   "params": {
+    "bx": 3.061,
+    "by": 1.224,
+    "bz": 0.918,
+    "z_shoulder_pan": 2.018,
+    "z_shoulder_lift": 37.658,
+    "z_elbow_flex": -47.066,
+    "z_wrist_flex": 2.968,
+    "mrx": 2.859,
+    "mry": 0.003,
+    "mrz": 0.112,
+    "mtx": -1.56,
+    "mty": 12.628,
+    "mtz": -11.158
+   },
+   "train_frames_used": 25,
+   "diagnostics": {
+    "singular_values": [
+     111.98,
+     110.78,
+     14.22,
+     12.71,
+     11.14,
+     9.24,
+     4.79,
+     4.29,
+     3.48,
+     3.09,
+     1.62,
+     0.72,
+     0.49
+    ],
+    "condition": 228.0,
+    "param_sd": {
+     "bx": 0.388,
+     "by": 0.399,
+     "bz": 1.84,
+     "z_shoulder_pan": 0.987,
+     "z_shoulder_lift": 4.96,
+     "z_elbow_flex": 5.662,
+     "z_wrist_flex": 4.612,
+     "mrx": 0.205,
+     "mry": 0.151,
+     "mrz": 0.26,
+     "mtx": 0.777,
+     "mty": 1.035,
+     "mtz": 1.413
+    },
+    "top_correlations": [
+     [
+      0.834,
+      "mry",
+      "mtx"
+     ],
+     [
+      0.783,
+      "mrx",
+      "mty"
+     ],
+     [
+      0.728,
+      "z_elbow_flex",
+      "z_wrist_flex"
+     ],
+     [
+      0.575,
+      "z_shoulder_lift",
+      "z_elbow_flex"
+     ]
+    ],
+    "train_rms_px": 7.16
+   },
+   "validation_mm": null,
+   "validation_aruco_mm": {
+    "n": 1,
+    "mean": 4.02,
+    "median": 4.02,
+    "p95": 4.02,
+    "max": 4.02
+   },
+   "validation_yaw_deg": null,
+   "repeat_diff_mm": null,
+   "per_pose": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "chosen": "M2"
+}

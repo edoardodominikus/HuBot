@@ -22,3 +22,6 @@ hardware/configs/right/hardware.json
 hardware/configs/right/motion.json
 configs/storage.json
 configs/stand_setup.json
+
+# Optional MoGe-2 and SAM 3 code and weights (docs/reproduce.md)
+models/

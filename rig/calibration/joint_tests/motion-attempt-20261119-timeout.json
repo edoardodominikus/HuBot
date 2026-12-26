@@ -1,0 +1,14 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "FAIL (timeout)",
+  "joint": "shoulder_pan",
+  "profile": {"speed_raw": 50, "acceleration_raw": 1, "torque_limit_raw": 300, "step_raw": 12, "tracking_tolerance_raw": 3, "settle_timeout_seconds": 5.0},
+  "servo_gains": {"P": 16, "I": 0, "D": 32},
+  "position_before": 2220,
+  "target": 2232,
+  "trace": "2220 x3, 2223, 2226, then 2226 held for about 5 s",
+  "stalled_short_by_counts": 6,
+  "return_command_sent": false,
+  "post_check": "PASS: all six torque off, status 0, shoulder_pan speed/acceleration/torque limit restored (0/0/1000), pan at 2226",
+  "interpretation": "Responsive, correct direction, smooth stop, no fault. Stalls 6 counts short: P-only loop (I=0) output at small error is below friction. Same pattern as 2026-11-13. Raising the torque cap would not help at this error size; the 3-count tolerance is tighter than this servo's steady-state error at P=16."
+}

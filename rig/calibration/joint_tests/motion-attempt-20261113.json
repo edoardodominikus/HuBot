@@ -1,0 +1,29 @@
+{
+  "timestamp_utc": "2026-11-13T13:35:04.145526+00:00",
+  "reported_local_time": "2026-11-13 21:35 Asia/Taipei",
+  "status": "FAIL",
+  "stage": "Torque enable acknowledgement",
+  "user_reported_error": "ConnectionError: Failed to enable torque after 1 tries on 'shoulder_pan' (motor ID 1): Checksum error.",
+  "sequence_analysis": "The baseline Goal_Position write succeeded. FEETECH documents that Goal_Position can enable torque itself. The script then sent a separate torque enable write, where the checksum error occurred. This makes the second write a likely source of the failure, but does not prove the motor response cause.",
+  "nudge_target_sent": false,
+  "baseline_goal_position_written": 2047,
+  "position_before_counts": 2047,
+  "position_after_read_only_check_counts": 2047,
+  "post_check": {
+    "status": "PASS",
+    "all_six_torque_enable": 0,
+    "all_six_operating_mode": 0,
+    "all_six_servo_status": 0,
+    "shoulder_pan_speed_raw": 0,
+    "shoulder_pan_acceleration_raw": 254,
+    "shoulder_pan_torque_limit_raw": 1000,
+    "other_arm_joint_settings_restored": true,
+    "motor_write_commands_sent_during_check": false
+  },
+  "host_check": {
+    "usb_serial_device_still_present": true,
+    "serial_port_open_users": false,
+    "kernel_usb_disconnect_seen_in_recent_log": false
+  },
+  "action": "The controller was corrected to check torque after the baseline position write and only send a separate enable if needed. One corrected retry of the same approved nudge and return is permitted. If the checksum error repeats, stop and diagnose the bus."
+}

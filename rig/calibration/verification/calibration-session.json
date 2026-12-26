@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "stage": "completed_and_readback_verified",
+  "robot_id": "so101_left",
+  "calibration_file": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/configs/calibration/so101_left.json",
+  "calibration_sha256": "bc6e90535b4b4c3046794ce86d5864e841ce68b7ba42e59075bec16f932d671d",
+  "verified_at_utc": "2026-11-13T12:59:42.694676+00:00",
+  "operator_reported_completion_local": "2026-11-13 20:57:54 +08:00",
+  "calibration_file_saved": true,
+  "controller_currently_enumerated": true,
+  "torque_state": "All six motors read Torque_Enable 0 and servo Status 0 during post-calibration verification.",
+  "saved_offsets_and_limits_match_device": true,
+  "backup_manifest": "calibration_backups/20261113T125755_498863Z/manifest.json",
+  "position_targets_sent_by_assistant": false,
+  "motion_test_status": "NOT TESTED",
+  "next_action": "Prepare and review conservative single-joint motion settings before requesting explicit approval for a physically supervised powered test.",
+  "previous_attempts": [
+    {
+      "status": "FAIL",
+      "stage": "failed_communication_timeout",
+      "robot_id": "so101_left",
+      "exec_session_id": 40908,
+      "transcript": "logs/calibration-20261112T132121.log",
+      "updated_at_utc": "2026-11-13T03:57:29.520582+00:00",
+      "torque_state": "Torque was disabled before manual recording. Cleanup disable-torque requests timed out on all six motors. Final state is unverified after the communication loss.",
+      "motor_settings_changed": true,
+      "homing_offsets_updated_by_this_calibration": true,
+      "position_targets_sent": false,
+      "next_action": "Keep powered motion disabled. Inspect USB/power/cabling and re-establish read-only communication before any calibration retry. Do not send ENTER or restart the previous session.",
+      "approval_scope": "Calibration only, no powered motion test.",
+      "recorded_joints": [
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "gripper"
+      ],
+      "wrist_roll": "Excluded from manual range recording by the official procedure. Do not rotate unnecessarily or wind cables.",
+      "exit_code": 1,
+      "finished_at_local": "2026-11-12 21:24:35 +08:00",
+      "calibration_file_saved": false,
+      "controller_currently_enumerated": false,
+      "failure": "Position sync read timed out on motor 1. All six disable-torque cleanup requests timed out. Controller USB serial node absent on 2026-11-13 check."
+    }
+  ]
+}

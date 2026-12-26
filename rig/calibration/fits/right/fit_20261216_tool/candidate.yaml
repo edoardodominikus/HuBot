@@ -1,0 +1,40 @@
+arm: right
+model: M3 balanced (marker corners + one vote per low frame)
+base_position_m:
+- -0.25216
+- -0.18524
+- 0.00959
+joint_zeros_raw:
+  shoulder_pan: 2026.31
+  shoulder_lift: 1993.54
+  elbow_flex: 2121.59
+  wrist_flex: 2002.47
+  wrist_roll: 3080.7
+mount_rotvec:
+- 0.15857
+- -0.01018
+- -0.01355
+mount_t_m:
+- 0.00251
+- 0.00842
+- -0.05074
+validation_mm:
+  marker_mm:
+    n: 64
+    mean: 2.16
+    median: 1.77
+    p95: 4.92
+    max: 7.69
+  low_heldout_mm:
+    n: 6
+    mean: 2.89
+    median: 2.58
+    p95: 4.88
+    max: 5.1
+  wall_mm:
+    n: 17
+    mean: 2.35
+    median: 2.24
+    p95: 3.73
+    max: 4.24
+note: CANDIDATE. Install only after the operator's OK (scripts.calib_fit.install).

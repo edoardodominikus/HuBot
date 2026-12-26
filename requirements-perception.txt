@@ -1,0 +1,8 @@
+# Optional extras for MoGe-2 and SAM 3 next to the detector, on top of requirements-yolo.txt.
+# Versions from the environment that ran on the real table. Installed by scripts/setup_vision.sh --perception.
+clip @ git+https://github.com/ultralytics/CLIP.git@7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40
+timm==1.0.32
+ftfy==6.3.1
+regex==2026.9.10
+huggingface_hub==1.31.0
+safetensors==0.8.0

@@ -1,0 +1,28 @@
+arm: right
+model: M1
+base_position_m:
+- -0.25739
+- -0.1891
+- -0.00368
+joint_zeros_raw:
+  shoulder_pan: 2024.14
+  shoulder_lift: 2027.5
+  elbow_flex: 2136.4
+  wrist_flex: 1996.4
+  wrist_roll: 3080.7
+mount_rotvec:
+- 0.14272
+- -0.00851
+- -0.01503
+mount_t_m:
+- -0.00017
+- 0.00663
+- -0.0534
+validation_mm:
+  n: 1
+  mean: 9.49
+  median: 9.49
+  p95: 9.49
+  max: 9.49
+note: CANDIDATE, not installed. Camera pose metrics only; gripper accuracy needs the
+  placement test.

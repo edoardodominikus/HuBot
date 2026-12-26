@@ -132,7 +132,7 @@ New recordings with the twin calibration attached retain its version. The older 
 
 ## 8. Reproduce the measurements
 
-The [batch report](../outputs/integration/twin_20261216.json) lists all sampled frames and both log hashes. The [progress ledger](../HUBOT_REAL_WORLD_PROGRESS.md) summarizes results. Choose a fresh output path for each run.
+The batch report (`outputs/integration/twin_20261216.json`, lab computer only) lists all sampled frames and both log hashes. The [progress ledger](reports/HUBOT_REAL_WORLD_PROGRESS.md) summarizes results. Choose a fresh output path for each run.
 
 ```bash
 PYTHONPATH=.:src OPENBLAS_NUM_THREADS=1 .venv/bin/python -m scripts.verify_twin \
@@ -186,7 +186,7 @@ Add `--twin-tcp NEW_REPORT.json` to the matching recorded review. The camera das
 
 ## 11. Browser and temporal replay measurements
 
-The [browser report](../outputs/integration/twin_browser_final_20261216.json) uses Chrome 147 in headless mode with GPU rendering disabled. It loads the camera dashboard, moves the orbit through the canvas pointer handler and measures 120 samples after 15 warmup frames per setting. The 953 × 590 canvas was ready in 3.95 seconds. The benchmark uses saved observation `803327816262622` and the installed profile manifest `9c5de4d3c34a5203`.
+The browser report (`outputs/integration/twin_browser_final_20261216.json`, lab computer only) uses Chrome 147 in headless mode with GPU rendering disabled. It loads the camera dashboard, moves the orbit through the canvas pointer handler and measures 120 samples after 15 warmup frames per setting. The 953 × 590 canvas was ready in 3.95 seconds. The benchmark uses saved observation `803327816262622` and the installed profile manifest `9c5de4d3c34a5203`.
 
 | Layers | Redraw FPS | Median interval (ms) | p95 interval (ms) |
 |---|---:|---:|---:|
@@ -194,7 +194,7 @@ The [browser report](../outputs/integration/twin_browser_final_20261216.json) us
 | Fused | 59.49 | 16.8 | 18.91 |
 | Native, MoGe 2 and fused | 51.00 | 16.7 | 38.11 |
 
-These are cached scene redraw speeds. They do not measure the live camera rate, model latency, cloud rebuild rate or motion controller timing. The [standalone viewer](../outputs/preview/HuBot-3D.html) remains an earlier offline snapshot. Use the camera dashboard for the updated review tools.
+These are cached scene redraw speeds. They do not measure the live camera rate, model latency, cloud rebuild rate or motion controller timing. The standalone viewer (`outputs/preview/HuBot-3D.html`, lab computer only) remains an earlier offline snapshot. Use the camera dashboard for the updated review tools.
 
 ```bash
 PYTHONPATH=.:src OPENBLAS_NUM_THREADS=1 .venv/bin/python -m scripts.benchmark_twin_browser \
@@ -205,7 +205,7 @@ PYTHONPATH=.:src OPENBLAS_NUM_THREADS=1 .venv/bin/python -m scripts.verify_turn_
   /tmp/twin-turns-new.json
 ```
 
-The [full recording audit](../outputs/integration/twin_public_changes_20261216.json) covers all 2,631 scanned bundles in `combined_1713`. Median camera arrival spread was 45.75 ms and p95 was 78.21 ms. The archive contained no synchronized arm samples or confirmed events. There were three uncertain changes and zero turn proposals. These observations have no ground truth labels. They cannot establish recall or precision.
+The full recording audit (`outputs/integration/twin_public_changes_20261216.json`, lab computer only) covers all 2,631 scanned bundles in `combined_1713`. Median camera arrival spread was 45.75 ms and p95 was 78.21 ms. The archive contained no synchronized arm samples or confirmed events. There were three uncertain changes and zero turn proposals. These observations have no ground truth labels. They cannot establish recall or precision.
 
 | Last supporting observation | Cell | Review finding |
 |---|---|---|
@@ -217,7 +217,7 @@ The earlier 4 pixel radius around box centers often yielded fewer than 15 native
 
 ## 12. Assigned discard rows
 
-The agreed layout has 72 marked cells. The advisor, row classifier and twin use the same assignments in `scripts/discard_layout.py`. [View the recorded example](../outputs/preview/hubot-discard-rows.png) or append `#rows=803363738254851` to the local replay room URL from section 7. The viewer reads two preceding detector observations and the requested frame. Choose **Game and strategy** to inspect the supporting observations. Select a colored cell to check its assigned player and table coordinates.
+The agreed layout has 72 marked cells. The advisor, row classifier and twin use the same assignments in `scripts/discard_layout.py`. View the recorded example (`outputs/preview/hubot-discard-rows.png`, lab computer only) or append `#rows=803363738254851` to the local replay room URL from section 7. The viewer reads two preceding detector observations and the requested frame. Choose **Game and strategy** to inspect the supporting observations. Select a colored cell to check its assigned player and table coordinates.
 
 | Printed cells | Assigned seat |
 |---|---|
@@ -233,12 +233,12 @@ The optional `--auto-human-discards` mode belongs to the live recording advisor.
 
 After a confirmed turn enters `awaiting_discard`, the observer checks three baseline scans, one newly occupied assigned cell and three stable supporting scans. It checks the original RGBD evidence, marker alignment, detector identity, raised surface, earlier discard locations, rack, flowers and game sequence. Uncertain observations, missed evidence, an unexpected seat or shared overflow require manual review. A validated event enters the normal game log with `confirmed_by` set to `automatic assigned row` and the evidence stored under `row_evidence`. The game then enters `awaiting_response` and calculates HuBot's legal actions. No pass or claim is inferred from a row or a timeout. No motor command is sent.
 
-The [three recorded observations](../outputs/integration/twin_discard_rows_20261216.json) consistently showed 4p at DR08, assigned to Right. The minimum recorded face confidence was 0.8549. The tile was already present. This archive uses a previous detector checkpoint and lacks a live game history. It validates row assignment only. Tests with constructed evidence covered each human player, the claim window, duplicate prevention, wrong rows and shared overflow. Physical automatic acceptance remains untested.
+The three recorded observations (`outputs/integration/twin_discard_rows_20261216.json`, lab computer only) consistently showed 4p at DR08, assigned to Right. The minimum recorded face confidence was 0.8549. The tile was already present. This archive uses a previous detector checkpoint and lacks a live game history. It validates row assignment only. Tests with constructed evidence covered each human player, the claim window, duplicate prevention, wrong rows and shared overflow. Physical automatic acceptance remains untested.
 
 
 ## 13. Both end effectors in the live viewer
 
-[Open the offline preview](../outputs/preview/dual-tcp.png). It combines a recorded table scene with simulated feedback from separately archived joint readings.
+Open the offline preview (`outputs/preview/dual-tcp.png`, lab computer only). It combines a recorded table scene with simulated feedback from separately archived joint readings.
 
 On the next approved live WebMotion launch, add `--twin-feedback` to the existing dashboard arguments. Keep the calibrated pickup check and audited arm snapshot. Leave `--joint-feedback` off. The new option defaults to off. A standalone HTML snapshot or an earlier dashboard process cannot receive this feed.
 
@@ -253,7 +253,7 @@ Chrome tests used mock feedback and a recorded scene. Physical refresh rate, con
 
 ## 14. Follow the game
 
-[See the panel](../outputs/preview/follow-the-game.png). Start the dashboard with `--auto-turns` ([command](../HUBOT_CAMERA_RUNBOOK.md#follow-the-game-17-december)). It replaces `--auto-human-discards`, which still works alone. The twin shows the same status under **Scene summary** and **Game and strategy**.
+See the panel (`outputs/preview/follow-the-game.png`, lab computer only). Start the dashboard with `--auto-turns` ([command](reports/HUBOT_CAMERA_RUNBOOK.md#follow-the-game-17-december)). It replaces `--auto-human-discards`, which still works alone. The twin shows the same status under **Scene summary** and **Game and strategy**.
 
 ### What happens by itself and what needs a person
 

@@ -1,0 +1,37 @@
+{
+  "robot_type": "so101_follower",
+  "robot_id": "so101_left",
+  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91031182-if00",
+  "baudrate": 1000000,
+  "expected_model": "sts3215",
+  "hardware_confirmed": true,
+  "evidence": "One connected 12 V SO-ARM101 follower kit, operator-confirmed 12 V DC and 8 A adapter. Six IDs 1..6 report model 777. Official manual calibration saved as so101_left and all offsets and limits read back exactly. All six torque states off and fault statuses zero. Gearing, physical joint assignment and collision clearance are not independently verified.",
+  "motors": {
+    "shoulder_pan": 1,
+    "shoulder_lift": 2,
+    "elbow_flex": 3,
+    "wrist_flex": 4,
+    "wrist_roll": 5,
+    "gripper": 6
+  },
+  "camera_candidates": [
+    "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9.3.1:1.0-video-index0",
+    "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9.3.2:1.0-video-index0"
+  ],
+  "wrist_camera": null,
+  "motor_inventory_verified": true,
+  "servo_voltage_variant_label_verified": false,
+  "joint_id_mapping_physically_verified": false,
+  "inventory_timestamp_utc": "2026-11-12T13:15:15.152808+00:00",
+  "servo_voltage_variant_confirmed": true,
+  "servo_voltage_variant_confirmation_source": "Operator confirmed 12 V DC in response to the pre-calibration confirmation request, supported by the supplied 12 V follower kit specification. No physical label was independently inspected by software.",
+  "calibration_approval": {
+    "approved": true,
+    "timestamp_utc": "2026-11-12T13:21:08.122802+00:00",
+    "scope": "Official interactive calibration of so101_left only. No powered joint control or gripper test is approved.",
+    "user_statement": "yes its 12v dc. start calibration."
+  },
+  "calibration_verified": true,
+  "calibration_verified_at_utc": "2026-11-13T12:59:42.694676+00:00",
+  "calibration_sha256": "bc6e90535b4b4c3046794ce86d5864e841ce68b7ba42e59075bec16f932d671d"
+}

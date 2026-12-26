@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "arm": "right",
+   "joint": "wrist_flex",
+   "origin": 1835,
+   "range": [
+    842,
+    2716
+   ],
+   "event": "start",
+   "t": 177883.611
+  },
+  {
+   "command": "+",
+   "target": 1885,
+   "position": 1877,
+   "event": "moved",
+   "t": 177886.784
+  },
+  {
+   "command": "r",
+   "target": 1835,
+   "position": 1843,
+   "event": "moved",
+   "t": 177889.62
+  }
+ ],
+ "exit_code": 0,
+ "error": null
+}

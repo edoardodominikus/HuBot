@@ -1,0 +1,12 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "FAIL (return timed out, gravity sag)",
+  "joint": "wrist_flex",
+  "range_raw": [1583, 3130],
+  "profile": {"speed_raw": 50, "acceleration_raw": 1, "torque_limit_raw": 300, "step_raw": 50, "tracking_tolerance_raw": 10, "settle_timeout_seconds": 5.0},
+  "origin": 2346,
+  "nudge": {"target": 2396, "settled": 2388, "short_by": 8, "direction": "+ moved the gripper down"},
+  "return": {"target": 2346, "stalled_at": 2360, "short_by": 14, "note": "lifting against gravity; held at 2360 for about 5 s, then timeout"},
+  "post_check": "PASS (read-only preflight): all six torque off, status 0, settings restored; wrist_flex left at 2360; other joints unchanged",
+  "interpretation": "Moves smoothly both ways, no fault. With P=16, I=0 the servo needs position error to generate holding torque, so lifting the gripper against gravity leaves a steady sag (14 counts, about 1.2 deg, about 2 mm at the jaw tips). Heavier joints (elbow, shoulder lift) will sag more."
+}

@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-11-13T07:38:29.875340+00:00",
+  "status": "FAIL",
+  "motors": [
+    {
+      "name": "shoulder_pan",
+      "id": 1,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "shoulder_lift",
+      "id": 2,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "elbow_flex",
+      "id": 3,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "wrist_flex",
+      "id": 4,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "wrist_roll",
+      "id": 5,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "gripper",
+      "id": 6,
+      "status": "NOT TESTED"
+    }
+  ],
+  "scope": "Expected IDs 1..6 at configured baudrate only. Duplicate IDs, extra motors and gearing cannot be ruled out by these reads.",
+  "error": "No read/write access to /dev/serial/by-id/usb-1a86_USB_Single_Serial_5B91031182-if00. Check device ACL and host device visibility."
+}

@@ -1,0 +1,59 @@
+/media/edoardo/Crucial X6/NTU/Term 2/Robotics/MahjongBot/scripts/depth_fusion.py:46: RuntimeWarning: invalid value encountered in matmul
+  return ((p - self.reg.tvec) @ self.reg.R)[..., 2]
+1214-230617-dry     end    R:01?12?2??22? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1214-230617-dry     start  R:01?12?2?222? sam:.xx.x.xxxxx. L:000000000000 sam:............ | W02 lower d435 8.9 moge 14.5 sam off [-6.9, 3.1]
+1214-231504-dry     end    R:01?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............
+1214-231504-dry     start  R:?1112?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W04 upper d435 21.9 moge 14.0 sam off [-10.2, 6.2]
+1214-231529-dry     end    R:01112?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1214-231529-dry     start  R:?1?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............ | W04 upper d435 22.5 moge 14.0 sam off [-10.4, 5.7]
+1214-231819-dry     end    R:01?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............
+1214-231819-dry     start  R:01112?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W01 lower d435 7.0 moge 2.4 sam off None
+1214-231838-dry     end    R:01?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............
+1214-231838-dry     start  R:01?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............ | W01 lower d435 7.0 moge 2.3 sam off None
+1214-234622-dry     end    R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1214-234622-dry     start  R:01?12?2??22? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W02 lower d435 8.2 moge 14.1 sam off [-7.2, 3.0]
+1215-000211-dry     end    R:01?12?2?222? sam:.xx.x.xxxxx. L:000000000000 sam:............
+1215-000211-dry     start  R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W02 lower d435 9.6 moge 14.0 sam off [-7.2, 3.0]
+1215-004324-dry     end    R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1215-004324-dry     start  R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W02 lower d435 8.4 moge 14.2 sam off [-6.5, 2.9]
+1215-012455-dry     end    R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1215-012455-dry     start  R:01112?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............ | W02 lower d435 7.1 moge 14.3 sam off [-6.6, 2.9]
+1215-013924-dry     end    R:01112?2??22? sam:.x.xx.xxxxx. L:000000000000 sam:............
+1215-013924-dry     start  R:01?12?2?222? sam:.x.xx.xxxxx. L:000000000000 sam:............ | W02 lower d435 10.7 moge 14.5 sam off [-6.8, 3.1] wrist off [7.8, 1.0]
+1215-151616-grasp   end    R:12222222222? sam:xxxxxxxxxxx. L:2222??????2? sam:xxxx......x.
+1215-200830-grasp   end    R:?1?12?2?222? sam:x..xx.xxxxx. L:000000000000 sam:............
+1215-200830-grasp   start  R:01?12?2?222? sam:.x.xx.x.xxx. L:000000000000 sam:............ | W02 lower d435 6.9 moge 14.1 sam off [-6.9, 2.9] wrist off [7.2, 0.3]
+1215-201231-grasp   end    R:?1?12?2?222? sam:x..xx.x.xx.. L:000000000000 sam:............
+1215-201231-grasp   start  R:?1?12?2?222? sam:x..xx.x.xxx. L:000000000000 sam:............ | W04 upper d435 22.7 moge 14.0 sam off [-10.2, 6.2]
+1215-203846-grasp   end    R:?1?12?2??22? sam:x..xx.xxxxxx L:1?1111?????? sam:.xxxx.xx.xxx
+1215-203846-grasp   start  R:?1?12?2??22? sam:.x.xx.xxxxxx L:??1111?11??? sam:.xxxx.x.xxxx | W06 upper d435 21.5 moge None sam off None
+1215-204319-dry     end    R:?1?12?2??22? sam:x..xx.xxxxx. L:??1111111??? sam:.xxxx.x.xxxx
+1215-204319-dry     start  R:?1?12?2?222? sam:x..xx.xxxxx. L:1?11111111?? sam:.xxxx.x.xxxx | W40 upper d435 29.5 moge 18.9 sam off None wrist off [-7.6, 14.3]
+1215-211000-dry     start  R:?1?12?2??22? sam:.x.xx.xxxxx. L:???111?1???? sam:x.xxx.xx.xxx | W38 upper d435 27.1 moge 19.7 sam off [0.8, 2.2]
+1215-211704-grasp   end    R:?1?12?2?222? sam:x..xx.xxxxx. L:22222222??22 sam:x.xxxx.xx.xx
+1215-211704-grasp   start  R:?1?12?2?222? sam:x..xx.xxxxx. L:22222222??22 sam:x.xxxx.xxxxx | W04 upper d435 22.4 moge 13.4 sam off [-9.3, 5.7]
+1215-212437-grasp   end    R:?1?12?2?222? sam:x..xx.xxxxx. L:22222222??22 sam:x.xxxx.xxx.x
+1215-212437-grasp   start  R:?1?12?2?222? sam:x..xx.xxxxx. L:?2222222??22 sam:.xxxxx.xx.xx | W04 upper d435 25.2 moge 13.0 sam off [-8.6, 4.7] wrist off [9.4, 2.5]
+1215-213154-grasp   end    R:?1?12?2?222? sam:x..xx.xxxxx. L:22222222??22 sam:x.xxxx.xxxxx
+1215-213154-grasp   start  R:?1?12?2?222? sam:x..xx.xxxxx. L:22222222??22 sam:x.xxxx.xx.xx | W04 upper d435 22.7 moge 13.8 sam off [-9.8, 5.3] wrist off [9.8, 2.5]
+1215-222126-grasp   start  R:01?12?2??22? sam:.x.xx.xxxxx. L:22222222??22 sam:x.xxxxxxx.xx | W02 lower d435 13.6 moge 14.4 sam off [-6.1, 2.8] wrist off [9.2, -0.0]
+1215-232001-dry     end    R:2?012?2?222? sam:xx..x.xxxxx. L:22222222??22 sam:x.xxx.xxx.xx
+1215-232042-dry     end    R:01112?2?222? sam:.x.xx.xxxxx. L:22222222??22 sam:x.xxxx.xxx.x
+1215-232207-dry     end    R:01112?2?222? sam:.x.xx.xxxxx. L:22222222??22 sam:x.xxxx.xx.xx
+1215-234808-dry     end    R:01112?2?222? sam:.x.xx.x.xxx. L:22222222??22 sam:x.xxxxxxx.xx
+1216-121904-dry     end    R:01112?2??22? sam:.x.xx.xxxx.. L:22222222???? sam:x.xxxx.x..xx
+1216-122658-dry     end    R:01112?2??22? sam:.x.xx.x.xxx. L:2222222???11 sam:xxxxxxxx.xx.
+1216-132738-dry     end    R:01112?2??22? sam:.x.xx.x.xxx. L:2222222???22 sam:x.xxxx.x..x.
+1216-140751-grasp   end    R:00?12?2?222? sam:...xx.xxxxx. L:2222222??222 sam:x.xxxx.x.xxx
+1216-140751-grasp   start  R:01112?2??22? sam:.x.xx.x.xxxx L:2222222??222 sam:x.xxxx.x.xxx | W02 lower d435 10.4 moge 15.0 sam off [-7.1, 3.3] wrist off [3.0, -0.9]
+1216-141520-grasp   end    R:01112?2??22? sam:.x.xx.x.xxx. L:2222222???2? sam:x.xxxx.x.x.x
+1216-141520-grasp   start  R:01112?2??22? sam:.x.xx.x.xxx. L:2222222??222 sam:x.xxxx.x.xx. | W04 upper d435 22.7 moge 13.6 sam off [-9.5, 5.9]
+1216-141706-grasp   end    R:00012?2??22? sam:...xx.xxxxx. L:?222222???22 sam:x.xxxx.x.xxx
+1216-141706-grasp   start  R:01112?2??22? sam:.x.xx.x.xxx. L:2222222??222 sam:x.xxxx.x.xx. | W02 lower d435 10.8 moge 13.9 sam off [-5.7, 3.1] wrist off [2.4, -0.9]
+1216-161655-grasp   end    R:00?1??2?222? sam:..x.xxxxxxx. L:2222222??222 sam:x.xxxxxx...x
+1216-161655-grasp   start  R:00012?2??22? sam:...xx.x.xxx. L:2222222??222 sam:x.xxxxxx.x.x | W05 upper d435 25.8 moge 22.9 sam off [-0.1, 0.9] wrist off [2.4, -0.2]
+1216-162211-dry     end    R:00?12?2??22? sam:..xx..xxxxx. L:2222222??222 sam:x.xxxxxx...x
+1216-162211-dry     start  R:00?1??2?222? sam:..xx.xx.xxx. L:2222222??222 sam:x.xxxxxxxx.x | W37 upper d435 27.3 moge 23.5 sam off [-2.8, -3.9]
+1216-162501-grasp   end    R:00?1??2?222? sam:..x.x.xxxxx. L:2222222??222 sam:x.xxxxxxxxxx
+1216-162501-grasp   start  R:00?1??2?222? sam:..x.xxxxxxx. L:2222222??222 sam:x.xxxxxxxx.x | W06 lower d435 15.3 moge None sam off [10.5, 4.9]
+1216-162802-grasp   start  R:2222222?222? sam:.xxxxxxxxxx. L:2222222??222 sam:xx.xxxxx..xx | W01 upper d435 26.1 moge 30.7 sam off None

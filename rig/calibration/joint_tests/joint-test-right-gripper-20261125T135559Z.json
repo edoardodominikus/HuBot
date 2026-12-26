@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "arm": "right",
+   "joint": "gripper",
+   "origin": 2057,
+   "range": [
+    2046,
+    2767
+   ],
+   "event": "start",
+   "t": 178235.72
+  },
+  {
+   "command": "o",
+   "target": 2107,
+   "position": 2098,
+   "event": "moved",
+   "t": 178281.63
+  },
+  {
+   "command": "r",
+   "target": 2057,
+   "position": 2066,
+   "event": "moved",
+   "t": 178295.282
+  }
+ ],
+ "exit_code": 0,
+ "error": null
+}

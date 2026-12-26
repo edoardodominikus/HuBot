@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-12-14T09:40:30.330295+00:00",
+  "status": "FAIL",
+  "motors": [
+    {
+      "name": "shoulder_pan",
+      "id": 1,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "shoulder_lift",
+      "id": 2,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "elbow_flex",
+      "id": 3,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "wrist_flex",
+      "id": 4,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "wrist_roll",
+      "id": 5,
+      "status": "NOT TESTED"
+    },
+    {
+      "name": "gripper",
+      "id": 6,
+      "status": "NOT TESTED"
+    }
+  ],
+  "scope": "Expected IDs 1..6 at configured baudrate only. Duplicate IDs, extra motors and gearing cannot be ruled out by these reads.",
+  "error": "\nCould not connect on port '/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B90149753-if00'. Make sure you are using the correct port.\nTry running `lerobot-find-port`\n"
+}

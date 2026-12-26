@@ -1,0 +1,126 @@
+{
+  "timestamp_utc": "2026-12-14T09:45:11.643563+00:00",
+  "status": "PASS",
+  "calibration_file": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/configs/calibration/so101_right.json",
+  "motors": [
+    {
+      "name": "shoulder_pan",
+      "id": 1,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 1,
+      "device_calibration": {
+        "homing_offset": 717,
+        "range_min": 936,
+        "range_max": 3148
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 1952,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 2212
+    },
+    {
+      "name": "shoulder_lift",
+      "id": 2,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 2,
+      "device_calibration": {
+        "homing_offset": -405,
+        "range_min": 832,
+        "range_max": 3017
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 836,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 2185
+    },
+    {
+      "name": "elbow_flex",
+      "id": 3,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 3,
+      "device_calibration": {
+        "homing_offset": -599,
+        "range_min": 1098,
+        "range_max": 3146
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 3142,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 2048
+    },
+    {
+      "name": "wrist_flex",
+      "id": 4,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 4,
+      "device_calibration": {
+        "homing_offset": 1222,
+        "range_min": 1731,
+        "range_max": 3142
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 2224,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 1411
+    },
+    {
+      "name": "wrist_roll",
+      "id": 5,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 5,
+      "device_calibration": {
+        "homing_offset": 1750,
+        "range_min": 0,
+        "range_max": 4095
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 1957,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 4095
+    },
+    {
+      "name": "gripper",
+      "id": 6,
+      "status": "PASS",
+      "model_number": 777,
+      "device_id": 6,
+      "device_calibration": {
+        "homing_offset": -450,
+        "range_min": 1918,
+        "range_max": 3291
+      },
+      "matches_file": true,
+      "torque": 0,
+      "operating_mode": 0,
+      "position_raw": 1919,
+      "servo_status": 0,
+      "current_within_recorded_range": true,
+      "recorded_span_counts": 1373
+    }
+  ],
+  "motor_write_commands_sent": false,
+  "scope": "File integrity and motor readback only. Does not certify collision clearance, cable travel, physical joint identity or completeness of the manually measured range.",
+  "sha256": "e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805",
+  "file_validation": "PASS",
+  "all_current_positions_within_recorded_ranges": true
+}

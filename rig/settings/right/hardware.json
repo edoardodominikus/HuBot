@@ -1,0 +1,32 @@
+{
+  "robot_type": "so101_follower",
+  "robot_id": "so101_right",
+  "port": "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5B90149753-if00",
+  "baudrate": 1000000,
+  "expected_model": "sts3215",
+  "hardware_confirmed": true,
+  "evidence": "Second 12 V SO-ARM101 follower (right arm), operator-confirmed same kit and 12 V supply. Read-only inventory 2026-11-25 (diagnostics/motors-right.json): IDs 1..6 report model 777, firmware 3.10, 12.4-12.6 V, 34-36 C, torque off, position mode, no faults. Homing offsets already non-zero but position limits 0..4095 (same as the left arm before its calibration). Not calibrated yet; gearing, joint mapping and collision clearance not verified.",
+  "motors": {
+    "shoulder_pan": 1,
+    "shoulder_lift": 2,
+    "elbow_flex": 3,
+    "wrist_flex": 4,
+    "wrist_roll": 5,
+    "gripper": 6
+  },
+  "camera_candidates": [
+    "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9.3.2:1.0-video-index0"
+  ],
+  "wrist_camera": null,
+  "motor_inventory_verified": true,
+  "servo_voltage_variant_label_verified": false,
+  "servo_voltage_variant_confirmed": true,
+  "servo_voltage_variant_confirmation_source": "Operator, 2026-11-25: 'yes same 12v kit, power on, go step 2' (same 12 V SO-101 follower kit as the left arm, on its own 12 V supply). No physical label inspected by software.",
+  "joint_id_mapping_physically_verified": false,
+  "created_utc": "2026-11-25T13:31:22.957978+00:00",
+  "inventory_timestamp_utc": "2026-11-25T13:31:23.227222+00:00",
+  "calibration_verified": true,
+  "calibration_verified_at_utc": "2026-12-14T09:45:11.643563+00:00",
+  "calibration_sha256": "e105ff99110d9e864e0b860bae6a0c09c623f96320b3f82c85a9596e2c9c6805",
+  "calibration_note": "Recalibrated 2026-12-14 and verified by verify_calibration.py (rig/calibration/verification). The file on the lab machine still carried the 2026-11-25 hash; this shared copy was corrected."
+}

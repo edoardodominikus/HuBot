@@ -1,0 +1,12 @@
+[
+  {
+    "source": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/configs/calibration/so101_left.json",
+    "backup": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/calibration_backups/20261125T133703_825401Z/1/so101_left.json",
+    "sha256": "bc6e90535b4b4c3046794ce86d5864e841ce68b7ba42e59075bec16f932d671d"
+  },
+  {
+    "source": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/diagnostics/motors.json",
+    "backup": "/mnt/linux-data/edoardo/Projects/S0101-ARM/so101_workspace/calibration_backups/20261125T133703_825401Z/motor-inventory.json",
+    "sha256": "61ff1d72198569ffee62e0d08a79bbca79f223b22fb9d8d46824ff4eede9945e"
+  }
+]

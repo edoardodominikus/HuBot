@@ -1,0 +1,27 @@
+arm: right
+model: M3 balanced (marker corners + one vote per low frame, slide sheet)
+base_position_m:
+- -0.25222
+- -0.18516
+- 0.00945
+joint_zeros_raw:
+  shoulder_pan: 2026.22
+  shoulder_lift: 1993.84
+  elbow_flex: 2121.79
+  wrist_flex: 2002.18
+  wrist_roll: 3080.7
+mount_rotvec:
+- 0.15847
+- -0.01031
+- -0.01352
+mount_t_m:
+- 0.00262
+- 0.0084
+- -0.05075
+validation_mm:
+  marker_cv_median: 1.8
+  low_heldout_median: 2.8
+  low_heldout_max: 5.1
+  wall_median: 2.2
+  wall_max: 4.2
+note: CANDIDATE, not installed

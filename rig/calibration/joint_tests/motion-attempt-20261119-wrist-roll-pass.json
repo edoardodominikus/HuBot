@@ -1,0 +1,12 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "PASS",
+  "joint": "wrist_roll",
+  "range_raw": [2150, 4000],
+  "profile": {"speed_raw": 50, "acceleration_raw": 1, "torque_limit_raw": 300, "step_raw": 50, "tracking_tolerance_raw": 10, "settle_timeout_seconds": 5.0},
+  "origin": 2974,
+  "nudge": {"target": 3024, "settled": 3017, "short_by": 7},
+  "return": {"target": 2974, "settled": 2980, "short_by": 6},
+  "direction": "+ rolled counter-clockwise as seen by the operator standing behind the robot",
+  "post_check": "PASS (read-only preflight): all six torque off, status 0, wrist_roll settings restored; other joints pan 2176, lift 1023, elbow 2835, wrist_flex 2346, gripper 2047 (unchanged within 1 count)"
+}

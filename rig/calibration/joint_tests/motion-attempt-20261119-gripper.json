@@ -1,0 +1,13 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "PASS (functional): opened 50 counts and closed; close stopped on jaw contact",
+  "joint": "gripper",
+  "run_by": "assistant, operator supervising ('go gripper')",
+  "range_raw": [2047, 2998],
+  "open_direction": 1,
+  "origin": 2047,
+  "open": {"target": 2097, "result": "within tolerance (log head not captured)"},
+  "close": {"target": 2047, "stopped_at": 2058, "note": "no correction possible: goal already at range limit 2047; timed out after 5 s"},
+  "post_check": "PASS (read-only): all six torque off, status 0, gripper torque limit back to 500; other joints unchanged",
+  "interpretation": "2047 is the hand-squeezed closed reading; under a 30% cap the jaws meet at about 2058. Stopping on contact is the normal gripper behaviour (it will also stop on a tile). Grasp control should close toward 2047 and treat a stall as 'gripped', not as a failure."
+}

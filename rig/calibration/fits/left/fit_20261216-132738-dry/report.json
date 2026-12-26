@@ -1,0 +1,143 @@
+{
+ "arm": "left",
+ "data": {
+  "frames": 60,
+  "marker_frames": 38,
+  "low_train": 15,
+  "low_validation": 6,
+  "wall_frames": 1
+ },
+ "models": {
+  "now": {
+   "marker_mm": {
+    "n": 38,
+    "mean": 12.58,
+    "median": 11.99,
+    "p95": 18.84,
+    "max": 21.62
+   },
+   "low_heldout_mm": {
+    "n": 6,
+    "mean": 8.45,
+    "median": 8.83,
+    "p95": 9.42,
+    "max": 9.49
+   },
+   "wall_mm": {
+    "n": 1,
+    "mean": 8.94,
+    "median": 8.94,
+    "p95": 8.94,
+    "max": 8.94
+   }
+  },
+  "M1": {
+   "marker_mm": {
+    "n": 38,
+    "mean": 4.35,
+    "median": 3.77,
+    "p95": 9.07,
+    "max": 9.41
+   },
+   "low_heldout_mm": {
+    "n": 6,
+    "mean": 5.85,
+    "median": 6.09,
+    "p95": 8.31,
+    "max": 8.54
+   },
+   "wall_mm": {
+    "n": 1,
+    "mean": 8.25,
+    "median": 8.25,
+    "p95": 8.25,
+    "max": 8.25
+   },
+   "low_votes": 7,
+   "params": {
+    "bx": -4.7,
+    "by": 22.14,
+    "bz": -6.9,
+    "z_shoulder_pan": -19.44
+   }
+  },
+  "M2": {
+   "marker_mm": {
+    "n": 38,
+    "mean": 3.97,
+    "median": 3.83,
+    "p95": 7.16,
+    "max": 7.69
+   },
+   "low_heldout_mm": {
+    "n": 6,
+    "mean": 5.2,
+    "median": 5.19,
+    "p95": 8.55,
+    "max": 9.0
+   },
+   "wall_mm": {
+    "n": 1,
+    "mean": 6.0,
+    "median": 6.0,
+    "p95": 6.0,
+    "max": 6.0
+   },
+   "low_votes": 9,
+   "params": {
+    "bx": -1.99,
+    "by": 19.17,
+    "bz": 1.39,
+    "z_shoulder_pan": -18.75,
+    "z_shoulder_lift": -2.62,
+    "z_elbow_flex": -30.57,
+    "z_wrist_flex": 17.05
+   }
+  },
+  "M3": {
+   "marker_mm": {
+    "n": 38,
+    "mean": 2.9,
+    "median": 2.5,
+    "p95": 5.08,
+    "max": 11.56
+   },
+   "low_heldout_mm": {
+    "n": 6,
+    "mean": 2.4,
+    "median": 2.53,
+    "p95": 3.84,
+    "max": 4.12
+   },
+   "wall_mm": {
+    "n": 1,
+    "mean": 5.0,
+    "median": 5.0,
+    "p95": 5.0,
+    "max": 5.0
+   },
+   "low_votes": 12,
+   "params": {
+    "bx": -3.16,
+    "by": 18.65,
+    "bz": 7.71,
+    "z_shoulder_pan": -13.83,
+    "z_shoulder_lift": -15.01,
+    "z_elbow_flex": -30.04,
+    "z_wrist_flex": 18.18,
+    "mrx": -0.17,
+    "mry": -1.38,
+    "mrz": 0.39,
+    "mtx": 8.72,
+    "mty": -2.13,
+    "mtz": 4.68
+   }
+  }
+ },
+ "best": "M3",
+ "recommend_install": true,
+ "not_recommended_because": [],
+ "runs": [
+  "/mnt/hdd/mahjongbot/grasp_runs/20261216-132738-dry"
+ ]
+}

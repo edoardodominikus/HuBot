@@ -1,0 +1,270 @@
+{
+ "right": [
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W02",
+   "margin_mm": 0.973,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-164651-grasp",
+   "time": "2026-12-19 16:47:06"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.1,
+    3.0
+   ],
+   "slot": "W03",
+   "margin_mm": 0.615,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-170944-grasp",
+   "time": "2026-12-19 17:09:54"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.744,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-175159-grasp",
+   "time": "2026-12-19 17:52:10"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 1.025,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-195856-grasp",
+   "time": "2026-12-19 19:59:16"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.904,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-200557-grasp",
+   "time": "2026-12-19 20:06:07"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    1.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 1.062,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-210337-grasp",
+   "time": "2026-12-19 21:03:48"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    1.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.929,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-211241-grasp",
+   "time": "2026-12-19 21:12:51"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    1.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.968,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-213903-grasp",
+   "time": "2026-12-19 21:39:13"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    1.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.716,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-221426-grasp",
+   "time": "2026-12-19 22:14:37"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    1.0,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.706,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-223059-grasp",
+   "time": "2026-12-19 22:31:09"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    -1.8,
+    4.1
+   ],
+   "slot": "W01",
+   "margin_mm": 0.792,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-225122-grasp",
+   "time": "2026-12-19 22:51:33"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    -0.8,
+    4.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.87,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-230328-grasp",
+   "time": "2026-12-19 23:03:39"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    -1.8,
+    4.1
+   ],
+   "slot": "W01",
+   "margin_mm": 0.769,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-230905-grasp",
+   "time": "2026-12-19 23:09:15"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.1,
+    3.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.937,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261219-233528-grasp",
+   "time": "2026-12-19 23:35:39"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.1,
+    3.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.977,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-114726-grasp",
+   "time": "2026-12-21 11:47:37"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    -0.9,
+    3.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.949,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-120904-grasp",
+   "time": "2026-12-21 12:09:13"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W01",
+   "margin_mm": 1.016,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-122759-grasp",
+   "time": "2026-12-21 12:28:09"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.634,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-131159-grasp",
+   "time": "2026-12-21 13:12:18"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W01",
+   "margin_mm": 0.99,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-131647-grasp",
+   "time": "2026-12-21 13:16:56"
+  },
+  {
+   "calibration": "c83f1009362e2fd8",
+   "shift_mm": [
+    0.0,
+    2.0
+   ],
+   "slot": "W01",
+   "margin_mm": 1.054,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261221-145559-grasp",
+   "time": "2026-12-21 14:56:09"
+  }
+ ],
+ "left": [
+  {
+   "calibration": "af2aba953817ad9c",
+   "shift_mm": [
+    1.0,
+    -3.0
+   ],
+   "slot": "W39",
+   "margin_mm": 0.294,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261216-191442-dry",
+   "time": "2026-12-16 19:15:19"
+  },
+  {
+   "calibration": "af2aba953817ad9c",
+   "shift_mm": [
+    1.0,
+    -4.0
+   ],
+   "slot": "W39",
+   "margin_mm": 0.278,
+   "prior_used": true,
+   "run": "/mnt/hdd/mahjongbot/grasp_runs/20261216-200518-grasp",
+   "time": "2026-12-16 20:05:54"
+  }
+ ]
+}

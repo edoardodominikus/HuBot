@@ -1,0 +1,14 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "PASS",
+  "joint": "shoulder_pan",
+  "profile": {"speed_raw": 50, "acceleration_raw": 1, "torque_limit_raw": 300, "step_raw": 50, "tracking_tolerance_raw": 10, "settle_timeout_seconds": 5.0},
+  "servo_gains": {"P": 16, "I": 0, "D": 32},
+  "origin": 2226,
+  "nudge": {"target": 2276, "settled": 2268, "short_by": 8, "time_s": "about 1.2", "trace": [2226, 2226, 2226, 2231, 2236, 2240, 2245, 2252, 2257, 2263, 2268]},
+  "return": {"target": 2226, "settled": 2231, "short_by": 5, "trace": [2270, 2270, 2270, 2268, 2263, 2259, 2255, 2249, 2243, 2237, 2231]},
+  "other_joints_before": {"shoulder_lift": 1043, "elbow_flex": 2833, "wrist_flex": 2907, "wrist_roll": 2941, "gripper": 2046},
+  "other_joints_after": {"shoulder_lift": 1043, "elbow_flex": 2833, "wrist_flex": 2907, "wrist_roll": 2941, "gripper": 2046},
+  "torque_after": "all six 0 (joint_stream ready line)",
+  "notes": "Travel speed about 50 counts/s as commanded, about 0.3 s start delay. Settles 5-8 counts short in both directions (P-only loop, I=0)."
+}

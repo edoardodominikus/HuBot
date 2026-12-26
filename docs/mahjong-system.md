@@ -1,6 +1,6 @@
 # How the Mahjong system works
 
-This guide follows a tile from the table to the game state and then to the robot's decision. For setup and runnable examples, start with the [README](../README.md#mahjong-simulation).
+This guide follows a tile from the table to the game state and then to the robot's decision. For setup and runnable examples, start with the [README](testbed-guide.md#mahjong-simulation).
 
 ## Which demo should I run?
 
@@ -92,7 +92,7 @@ For example, seat 1 discards East. Seat 3 claims Pong. That skips seat 2's norma
 
 If the detector sees nothing conclusive, that alone is insufficient to confirm a pass. The console uses a helper's `pass` or claim confirmation. The fixed demos supply their own pass events. The shuffled rules replay lets mAIjong arbitrate responses. A live system still needs to know when the human claim window closes and which claim wins if multiple players respond.
 
-See the [game rules in the README](../README.md#game-rules-used-in-the-demos) for the standard Hu shape, legal melds, and replacement-draw rules.
+See the [game rules in the README](testbed-guide.md#game-rules-used-in-the-demos) for the standard Hu shape, legal melds, and replacement-draw rules.
 
 ## What the robot remembers and how it uses that information
 
@@ -163,7 +163,7 @@ The uploaded ZIP matched the `mahjong` base branch byte for byte. That baseline 
 
 The original fixed-slot round in [`left_arm_round.py`](../demos/left_arm_round.py) uses the preset East in **slot 16**. Automatic mode ranks faces, checks which slot the arm can remove and refill, and then moves that tile. Seed 867 demonstrates **slots 9 and 16**. The contact fixture tests a different motion from **slot 15**. Its arm tips White Dragon from the rack, regrips it, and places it in the public discard area. Those three verified positions do not establish reach across the full rack.
 
-Existing files edited since the ZIP include `README.md`, four demo files (`left_arm_round.py`, `playing_turn.py`, `lack_taiwanese.py`, `lack_taiwanese_turn.py`), and four library files (`robot.py`, `scene.py`, `tile_faces.py`, `yolo.py`). Those changes cover automatic play, fixture and opponent-slot bookkeeping, inverse kinematics, scene customization, and tile detection. The [repository layout](../README.md#repository-layout) shows where to find simulation presets, assets, hardware scripts, and tests.
+Existing files edited since the ZIP include `README.md`, four demo files (`left_arm_round.py`, `playing_turn.py`, `lack_taiwanese.py`, `lack_taiwanese_turn.py`), and four library files (`robot.py`, `scene.py`, `tile_faces.py`, `yolo.py`). Those changes cover automatic play, fixture and opponent-slot bookkeeping, inverse kinematics, scene customization, and tile detection. The [repository layout](testbed-guide.md#repository-layout) shows where to find simulation presets, assets, hardware scripts, and tests.
 
 ## What has been verified and what still needs integration?
 

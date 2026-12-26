@@ -1,0 +1,10 @@
+{
+  "date_local": "2026-11-19 Asia/Taipei",
+  "status": "PASS",
+  "joint": "shoulder_lift",
+  "range_raw": [1015, 3198],
+  "origin": 1031,
+  "nudge": {"command": "+", "direction": "+ moves the arm down (operator observation)", "target": 1081, "settled": 1072, "drifted_to": 1080},
+  "return": {"target": 1031, "stopped_at": 1042, "correction": "1 of 3 after about 1.6 s, goal 1020", "settled": 1040},
+  "note": "First run of the fixed settle logic: no premature correction during the start ramp; one correction after a real stall."
+}

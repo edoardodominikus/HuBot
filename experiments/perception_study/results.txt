@@ -1,0 +1,13 @@
+frames 10 paper points 1190
+D435i raw                          wall28  26.1 [ 23.6, 29.1]  single14  13.8 [ 13.0, 14.4]  RMSE  2.0  frame std 0.75 | paper p95|err|  6.4  sparse 0.00
+D435i + paper correction           wall28  26.8 [ 23.6, 30.0]  single14  12.4 [ 11.4, 13.7]  RMSE  1.9  frame std 0.98 | paper p95|err|  5.2  sparse 0.00
+MoGe-2 vits scale only             wall28  15.6 [  8.8, 19.7]  single14  11.5 [ 10.0, 13.1]  RMSE 11.3  frame std 0.76 | paper p95|err| 10.5  sparse 0.00
+MoGe-2 vits affine to paper        wall28  14.1 [  6.2, 19.4]  single14   9.6 [  8.1, 11.3]  RMSE 12.9  frame std 0.86 | paper p95|err|  9.0  sparse 0.00
+MoGe-2 vits affine+quadratic to paper wall28  10.7 [  5.7, 15.1]  single14   7.3 [  6.5,  8.4]  RMSE 15.8  frame std 0.68 | paper p95|err|  5.2  sparse 0.00
+MoGe-2 vits affine to D435i (fusion) wall28  14.1 [  6.2, 19.5]  single14   9.8 [  7.8, 11.8]  RMSE 12.8  frame std 1.17 | paper p95|err|  9.4  sparse 0.00
+MoGe-2 vits local paper 80 mm      wall28  10.1 [  7.2, 12.7]  single14   6.4 [  4.7,  8.0]  RMSE 16.3  frame std 0.73 | paper p95|err|  9.0  sparse 0.00
+MoGe-2 vitl scale only             wall28  21.9 [ 20.6, 23.9]  single14  19.7 [ 19.0, 20.3]  RMSE  6.0  frame std 0.51 | paper p95|err| 14.3  sparse 0.00
+MoGe-2 vitl affine to paper        wall28  21.4 [ 16.8, 25.1]  single14  18.2 [ 17.3, 19.2]  RMSE  6.5  frame std 0.41 | paper p95|err|  8.3  sparse 0.00
+MoGe-2 vitl affine+quadratic to paper wall28  24.7 [ 20.7, 28.4]  single14  11.8 [ 11.1, 12.4]  RMSE  3.7  frame std 0.34 | paper p95|err|  2.1  sparse 0.00
+MoGe-2 vitl affine to D435i (fusion) wall28  21.4 [ 17.4, 24.6]  single14  18.3 [ 16.9, 19.8]  RMSE  6.5  frame std 0.66 | paper p95|err|  8.7  sparse 0.00
+MoGe-2 vitl local paper 80 mm      wall28  23.8 [ 21.1, 26.4]  single14  13.2 [ 12.2, 14.1]  RMSE  3.9  frame std 0.32 | paper p95|err|  8.3  sparse 0.00

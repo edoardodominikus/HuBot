@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "arm": "right",
+   "joint": "shoulder_lift",
+   "origin": 1101,
+   "range": [
+    971,
+    2296
+   ],
+   "event": "start",
+   "t": 178092.791
+  },
+  {
+   "command": "+",
+   "target": 1151,
+   "position": 1144,
+   "event": "moved",
+   "t": 178101.374
+  },
+  {
+   "command": "r",
+   "target": 1101,
+   "position": 1111,
+   "event": "moved",
+   "t": 178103.936
+  }
+ ],
+ "exit_code": 0,
+ "error": null
+}

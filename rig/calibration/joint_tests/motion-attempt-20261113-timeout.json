@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-11-13T13:42:54.669703+00:00",
+  "reported_local_time": "2026-11-13 21:42 Asia/Taipei",
+  "status": "FAIL",
+  "stage": "Shoulder pan nudge did not settle within timeout",
+  "target_raw": 2059,
+  "position_before_counts": 2047,
+  "positions_reported_during_motion": [2047, 2049, 2054, 2055],
+  "post_timeout_position_counts": 2057,
+  "measured_change_counts": 10,
+  "measured_change_degrees_approx": 0.88,
+  "target_gap_at_post_check_counts": 2,
+  "program_timeout_seconds": 3.0,
+  "program_tracking_tolerance_counts": 3,
+  "post_check": {
+    "status": "PASS",
+    "all_six_torque_enable": 0,
+    "all_six_operating_mode": 0,
+    "all_six_servo_status": 0,
+    "shoulder_pan_speed_raw": 0,
+    "shoulder_pan_acceleration_raw": 254,
+    "shoulder_pan_torque_limit_raw": 1000,
+    "shoulder_pan_voltage_v": 12.4,
+    "shoulder_pan_temperature_c": 38,
+    "faults": []
+  },
+  "other_joint_positions_before": {
+    "shoulder_lift": 1027,
+    "elbow_flex": 2835,
+    "wrist_flex": 2916,
+    "wrist_roll": 2885,
+    "gripper": 2071
+  },
+  "other_joint_positions_after": {
+    "shoulder_lift": 1288,
+    "elbow_flex": 2551,
+    "wrist_flex": 2922,
+    "wrist_roll": 2885,
+    "gripper": 2071
+  },
+  "other_joint_position_change_cause": "Unknown. Manual repositioning or sag while torque was disabled are possible.",
+  "nudge_test_complete": false,
+  "return_to_start_command_sent": false,
+  "motor_write_commands_sent_during_post_check": false,
+  "action": "Motion profile disabled. Do not retry until the arm and support of unpowered joints are inspected."
+}

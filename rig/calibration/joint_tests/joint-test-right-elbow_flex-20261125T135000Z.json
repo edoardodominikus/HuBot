@@ -1,0 +1,31 @@
+{
+ "events": [
+  {
+   "arm": "right",
+   "joint": "elbow_flex",
+   "origin": 3041,
+   "range": [
+    1272,
+    3042
+   ],
+   "event": "start",
+   "t": 177922.157
+  },
+  {
+   "command": "-",
+   "target": 2991,
+   "position": 2997,
+   "event": "moved",
+   "t": 177931.711
+  },
+  {
+   "command": "r",
+   "target": 3041,
+   "position": 3031,
+   "event": "moved",
+   "t": 177935.695
+  }
+ ],
+ "exit_code": 0,
+ "error": null
+}

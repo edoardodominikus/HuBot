@@ -1,0 +1,6 @@
+{
+  "left_wrist_camera": "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9.3.1:1.0-video-index0",
+  "right_wrist_camera": "/dev/v4l/by-path/pci-0000:00:14.0-usb-0:9.3.3:1.0-video-index0",
+  "table_calibration": "outputs/lack_d435i/table_20261218_181958/marker_pose.json",
+  "note": "USB routing as of 2026-12-14. Left 9.3.1, right 9.3.3 per the right wrist marker survey. Both cameras report the same name and serial. Recheck side identity after moving cables. Historical table calibration and correction unchanged. Verify separately before any motion. Camera pose recalibrated 20261218_182117."
+}
