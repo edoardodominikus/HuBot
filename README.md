@@ -14,6 +14,18 @@ HuBot is a robot that takes one seat in a four player game of Taiwanese 16 tile 
 4. **Moves the tiles.** The right arm draws from the wall with wrist camera guidance and stands the tile up. Either a hand tile or the drawn tile is pushed out as the discard.
 5. **Reveals the winning hand.** Both arms push the 17 standing tiles flat, face up. A coordinator keeps the arms apart.
 
+## The web dashboard
+
+One web page shows the game, HuBot's reasons and a live 3D twin of the table and both arms. These pictures are from a live test game on 19 December 2026.
+
+![HuBot calls Chi on a discarded 3s, and the page asks whether another player claims it](docs/media/dashboard_chi.png)
+
+*HuBot calls Chi on a discarded 3s. The page asks whether another player claims it.*
+
+![HuBot has won with a discarded 6s, and the twin shows both arms revealing the hand](docs/media/dashboard_hu.png)
+
+*HuBot has won with a discarded 6s. The twin shows both arms revealing the hand.*
+
 ## Results on the real table
 
 Arm results come from the run logs of December 2026. The dates are given where a result covers only some days.
