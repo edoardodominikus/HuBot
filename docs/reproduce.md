@@ -74,9 +74,18 @@ This copies the survey, arm check, default pose and settings from [rig/](../rig/
 
 ```bash
 cd hardware && source scripts/env.sh
-python scripts/verify_calibration.py --arm left
-python scripts/verify_calibration.py --arm right
+SO101_ARM=left  python scripts/verify_calibration.py
+SO101_ARM=right python scripts/verify_calibration.py
 ```
+
+**Switching motion on.** The demo ran with these `approved` flags set to true. Read the limits, stand next to the arms, then change them yourself:
+
+| File | Flags |
+| --- | --- |
+| `hardware/configs/motion.json` (left) | `approved`, `multi_joint`, `grasp`, `servo_gains`, `streaming`, and `fast` inside `streaming` |
+| `hardware/configs/right/motion.json` (right) | `approved`, `multi_joint`, `grasp`, `streaming` |
+
+The dry run confirmations of our operator are not restored either, so the dashboard asks for new dry runs before the first real pick, flip and Hu.
 
 If the camera or table was moved at all, repeat steps 4.3, 4.4 and 4.7.
 
@@ -88,6 +97,8 @@ cp hardware/configs/hardware.example.json hardware/configs/right/hardware.json
 cp configs/stand_setup.example.json configs/stand_setup.json
 ls -l /dev/serial/by-id/ /dev/v4l/by-path/      # find your ports and cameras
 ```
+
+Set `robot_id` in the right arm file to `so101_right`. Check the motor supply on the label of your servos (ours are 12 V), and only then set `servo_voltage_variant_confirmed` and `hardware_confirmed` to true. The calibration script stops without them.
 
 Fill in the serial port and robot id (`so101_left`, `so101_right`) for each arm, and the two wrist camera paths. Both wrist cameras report the same name, so only the USB port tells them apart.
 
@@ -102,8 +113,8 @@ cd hardware
 SO101_ARM=left  bash scripts/calibrate.sh
 SO101_ARM=right bash scripts/calibrate.sh
 source scripts/env.sh
-python scripts/verify_calibration.py --arm left
-python scripts/verify_calibration.py --arm right
+SO101_ARM=left  python scripts/verify_calibration.py
+SO101_ARM=right python scripts/verify_calibration.py
 ```
 
 The script backs up the motor registers, then runs the official `lerobot-calibrate`. You move each joint by hand through its range. The results are `hardware/configs/calibration/so101_left.json` and `so101_right.json`. Our own files are in the same place, so move them away first.
@@ -143,10 +154,16 @@ This made our arms accurate enough to pick tiles. Repeat it for each arm.
 ```bash
 CUDA_VISIBLE_DEVICES=0 bash jobs/calib_plan_check.sh --arm right   # plans the sweep and tests it in simulation
 .venv/bin/python -m scripts.run_calibration --arm right --plan outputs/calibration/right/plan_ID.json
-PYTHONPATH=src:. .venv/bin/python -m scripts.calib_fit RUN_FOLDER
+PYTHONPATH=src:. .venv/bin/python -m scripts.calib_balanced --arm right RUN_FOLDER
 ```
 
-Read the validation error in `report.json`. If it is better than the installed map, install the candidate with the `install` function in `scripts/calib_fit.py`. It writes `configs/real_joint_map_calibrated.yaml` or the right arm version, and ties it to the servo calibration by hash. Our reports are in `rig/calibration/fits/`.
+`calib_balanced` is the fit that we installed on both arms. The older `calib_fit` failed on our real data. Read the validation error in `report.json`. If it is better than the installed map, install the candidate:
+
+```bash
+PYTHONPATH=src:.:scripts .venv/bin/python -c "from scripts.calib_fit import install; print(install('FIT_FOLDER/candidate.yaml', 'FIT_FOLDER/report.json'))"
+```
+
+This writes `configs/real_joint_map_calibrated.yaml` or the right arm version, and ties it to the servo calibration by hash. Our reports are in `rig/calibration/fits/`.
 
 ### 4.7 Arm check and default position
 
@@ -198,8 +215,8 @@ Many tests read the rig files. On a computer with no arms attached, run `bash sc
 We ran both suites on a fresh clone on 26 December 2026. About 1,000 tests passed. The failures that remain have these causes:
 
 1. **Motion approvals are off.** The motion profile tests, the simulated 17 tile Hu sweep, and two hardware tests need approved motion files. The simulator follows the same approvals as the real arm.
-2. **Simulated player room** (`test_player_table.py`). It wants an overhead to arm correction for the 18 December survey, which was never measured. The real demo does not use it.
-3. **Older known failures.** Two tests stop with "Invalid opening flowers", and one or two each in `test_flip_flow.py`, `test_stand_flow.py` and `test_carry_lift.py` compare against earlier arm settings.
+2. **Simulated player room** (`test_player_table.py`). Nine tests want an overhead to arm correction for the 18 December survey, which was never measured. The real demo does not use this room. One more test fails there for a reason we did not look into.
+3. **Older known failures.** Two tests stop with "Invalid opening flowers", and one or two each fail in `test_flip_flow.py`, `test_stand_flow.py` and `test_carry_lift.py`. They also failed before this repository was made. We did not look into the cause.
 4. **Order of the tests.** `test_hand_insert.py` and `test_wrist_glare.py` can fail with "a second copy of the motor code" when they share a run with some other files. They pass on their own.
 
 Tests that need our large recordings skip themselves.
@@ -208,7 +225,7 @@ Tests that need our large recordings skip themselves.
 
 | Item | Why | What it means for you |
 | --- | --- | --- |
-| Labelled real photos for the detector | They are with the vision member and are not on the lab computer | The trained weights are included. Retraining from the generated images works, but the last training steps cannot be repeated exactly |
+| Labels of the real photos, and the photos of 14 December | The labels are with the vision member. The 14 December photos show hands and legs of people | The trained weights and 152 of the 252 original photos are included ([projects/vision/photos/](../projects/vision/photos/README.md)). The last training steps cannot be repeated exactly without the labels |
 | Raw run logs, frames and videos (over 60 GB) | Too large | The numbers in the paper come from these logs |
 | MoGe-2 and SAM 3 weights | Too large, separate licences | Optional, see above |
 | Slides and presentation files | Too large | Not needed to run HuBot |

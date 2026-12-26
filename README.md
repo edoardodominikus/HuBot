@@ -16,16 +16,17 @@ HuBot is a robot that takes one seat in a four player game of Taiwanese 16 tile 
 
 ## Results on the real table
 
-From the run logs of 18 to 21 December 2026.
+Arm results come from the run logs of December 2026. The dates are given where a result covers only some days.
 
 | Measurement | Result |
 | --- | --- |
-| Wall draws | 33 of 33 (28 of them at the first wall slot), median 90 s |
-| Drawn tile left standing after the flip | 18 of 21 |
-| Hand tile discard pushes | 18 done |
-| Drawn tile discard pushes | 2 of 3 |
+| Wall draws in a turn, 18 to 21 December | 33 of 33 (28 of them at the first wall slot), median 90 s |
+| Drawn tile left standing after the flip, first runs, 18 to 19 December | 2 of 5 |
+| Drawn tile left standing after the flip, with the camera check, 19 to 21 December | 18 of 21 |
+| Hand tile discard pushes | 18 done, 3 refused before moving |
+| Drawn tile discard pushes, 19 December | 2 of 3 |
 | Complete two arm Hu reveals | 13, the fastest took 158 s for 17 tiles |
-| Tile faces read on held out real photos | 494 of 495 |
+| Tile detector on 23 held out photos of two sessions | 494 of 495 tiles |
 
 **Known limits.** HuBot is slow next to a person. The arms reach only part of the wall. HuBot's own Chi and Kong are not automated, and a person still helps when a step fails. Two full turns ran without a recorded human step.
 

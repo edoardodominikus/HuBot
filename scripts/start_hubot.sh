@@ -25,9 +25,10 @@ for f in "$PYTHON" "$YOLO_PYTHON" "$HW/.venv/bin/python" "$POSE/marker_pose.json
          "$HW/configs/hardware.json" "$HW/configs/motion.json" \
          "$HW/configs/right/hardware.json" "$HW/configs/right/motion.json" \
          "$HW/configs/calibration/so101_left.json" "$HW/configs/calibration/so101_right.json" \
-         projects/vision/weights/hubot_with_real3_1280.pt; do
+         outputs/integration/survey.json projects/vision/weights/hubot_with_real3_1280.pt; do
   [[ -e "$f" ]] || { echo "missing: $f"; missing=1; }
 done
+[[ -e outputs/integration/web_motion/default_pose.json ]] || echo "note: no default position saved yet (docs/reproduce.md, 4.7)"
 ((missing == 0)) || { echo "See docs/reproduce.md."; exit 1; }
 [[ "${1:-}" != "--check" ]] || { echo "All files are there."; exit 0; }
 if pgrep -f 'python[0-9.]* .*scripts/play_table\.py' >/dev/null; then
