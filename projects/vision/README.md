@@ -5,7 +5,7 @@ A real-time detector for all 42 Taiwanese mahjong tile faces. A YOLO11s model st
 1. **Copy-paste images** (`tools/make_synth.py`): scanned faces warped onto random backgrounds as hand rows, discard areas and scattered tiles, with tile-back distractors.
 2. **Simulator images** (`tools/make_sim.py`): the LACK rig in MuJoCo, with both arms, clamps and the D435i, and the scans as tile faces. Layout, arm poses, colours, lights and camera are randomised for every frame. Labels come from the simulator.
 
-Both label the tile **face** with an axis-aligned box. A face is labelled only when at least half of it is visible, it is seen at less than about 65°, and it is not cut by the image border.
+Both label the tile **face** with an axis-aligned box. The simulator requires at least half the projected face to be visible, a viewing angle within about 65° of the face normal and at least 70% of the box inside the image. It also rejects very small boxes.
 
 ## Classes
 
@@ -65,10 +65,10 @@ These are results on generated validation images. They are optimistic and do not
 | `with_sim` | the same, plus 3,300 simulator images, starting from `from_mahjong` | 0.983 | 0.850 |
 | `with_real` | the same, plus 36 labelled real frames × 5 and 6 in val, starting from `with_sim` | 0.987 | 0.866 |
 | `with_real2` | the same, plus 84 lab frames (s002) × 5 and 14 in val, starting from `with_real` | 0.988 | 0.875 |
-| `with_real3` | the same, plus 85 frames at the new table with grid paper (s003) × 5 and 3 in val, starting from `with_real2` | 0.990 | 0.880 |
-| `with_real3_1280` | the same data, trained at imgsz 1280 (batch 8) instead of 960, starting from `with_real3` | 0.994 | 0.895 |
+| `with_real3` | the same, plus 85 frames at the new table with grid paper (s003) × 5 and 3 in val, starting from `with_real2` | 0.990 | 0.881 |
+| `with_real3_1280` | the same data, trained at imgsz 1280 (batch 8) instead of 960, starting from `with_real3` | 0.994 | 0.896 |
 
-The rows use different validation sets, so they cannot be compared directly. On the six held-out real frames (356 tiles), `with_real` misses 1 tile against 17 for `with_sim`, with about 9 wrong classes for both. Sideways `5s`/`6s`/`9s` read as `7s`, and `6z`/`1z` read as `4z`. In live tests fluorescent lights are sometimes detected as tiles. `with_real2` adds the s002 lab session with negatives and confusable tiles, and roughly halves the wrong classes and extra boxes on real frames. `with_real3` adds s003, taken at a new table with a printed grid paper. `with_real2` put hundreds of boxes on the grid paper's printed cells, and `with_real3` puts none there. The 23 held-out test frames (s002 and s003) are in `data/images/test` and `data/labels/test`, which `train.py` evaluates on automatically. See `weights/README.md` and `HANDOFF.md`.
+The rows use different validation sets, so they cannot be compared directly. On six validation photos from s001 (356 tiles), `with_real` missed one tile and `with_sim` missed 17. Sideways `5s`/`6s`/`9s` read as `7s`, and `6z`/`1z` read as `4z`. In live tests fluorescent lights are sometimes detected as tiles. `with_real2` adds the s002 lab session with negatives and confusable tiles, and roughly halves the wrong classes and extra boxes on real frames. `with_real3` adds s003, taken at a new table with a printed grid paper. `with_real2` put hundreds of boxes on the grid paper's printed cells, and `with_real3` puts none there. The original evaluation used 23 test photos from s002 and s003. The complete test images and labels are absent from this release. The final detector classified 494 of 495 labelled tiles correctly, missed none and produced one extra box. See `weights/README.md` and `HANDOFF.md`.
 
 ## Licences
 

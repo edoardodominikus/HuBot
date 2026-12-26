@@ -54,10 +54,10 @@ Set `MAHJONG_MODELS` to use another folder.
 | Table | IKEA LACK side table, 55 × 55 cm, 45 cm high |
 | Arms | Two SO-ARM101 follower arms with 12 V Feetech STS3215 servos, one 12 V 8 A supply for each arm |
 | Mounting | G clamps on the robot's edge. Arm bases near 17 cm left and right of the middle |
-| Fingertips | Small balls on the jaw tips, 4.5 mm in the simulation model |
+| Fingertips | Two small balls on the left gripper, positioned 4.5 mm from the tips in the simulation model |
 | Overhead camera | Intel RealSense D435i on a Benro TSL08AS2CSH tripod, about 37 cm above the table |
-| Wrist cameras | Two USB cameras (Sonix 05a3:9230), 640 × 480 at 30 fps |
-| Tiles | Taiwanese set, 144 tiles, 22 × 30 × 14 mm |
+| Wrist cameras | Two USB cameras (Sonix 05a3:9230), 1280 × 720 MJPEG. The live system recorded at 10 fps |
+| Tiles | Taiwanese set, 144 tiles, 22 × 30 × 14 mm. Our set lacked one `3s` and one `8s` |
 | Table sheet | [HUBOT_SLIDE_A4.pdf](layout/HUBOT_SLIDE_A4.pdf), printed at 100 percent, with the 96 mm ArUco marker (DICT_4X4_50, ID 0) uncovered |
 
 See [lack-setup.md](lack-setup.md) for the clamp positions and the camera mount. The servo ids are 1 to 6 from shoulder pan to gripper.
@@ -76,6 +76,7 @@ This copies the survey, arm check, default pose and settings from [rig/](../rig/
 cd hardware && source scripts/env.sh
 SO101_ARM=left  python scripts/verify_calibration.py
 SO101_ARM=right python scripts/verify_calibration.py
+cd ..
 ```
 
 **Switching motion on.** The demo ran with these `approved` flags set to true. Read the limits, stand next to the arms, then change them yourself:
@@ -85,7 +86,7 @@ SO101_ARM=right python scripts/verify_calibration.py
 | `hardware/configs/motion.json` (left) | `approved`, `multi_joint`, `grasp`, `servo_gains`, `streaming`, and `fast` inside `streaming` |
 | `hardware/configs/right/motion.json` (right) | `approved`, `multi_joint`, `grasp`, `streaming` |
 
-The dry run confirmations of our operator are not restored either, so the dashboard asks for new dry runs before the first real pick, flip and Hu.
+The restore script does not restore the operator’s dry run confirmations. Check each motion mode separately. The dashboard can start a combined Hu sequence without requiring a new dry run for that sequence.
 
 If the camera or table was moved at all, repeat steps 4.3, 4.4 and 4.7.
 
@@ -115,6 +116,7 @@ SO101_ARM=right bash scripts/calibrate.sh
 source scripts/env.sh
 SO101_ARM=left  python scripts/verify_calibration.py
 SO101_ARM=right python scripts/verify_calibration.py
+cd ..
 ```
 
 The script backs up the motor registers, then runs the official `lerobot-calibrate`. You move each joint by hand through its range. The results are `hardware/configs/calibration/so101_left.json` and `so101_right.json`. Our own files are in the same place, so move them away first.
@@ -125,13 +127,22 @@ Start from `hardware/configs/motion.example.json`. Our tested limits are in `mot
 
 ### 4.3 Overhead camera
 
+For a new D435i, use a Python environment with `pyrealsense2` for both commands below. Registration saves the depth and colour geometry. The pose measurement reads the colour intrinsics directly from the connected camera. The registration file must have a new name if the output already exists.
+
 ```bash
-.venv/bin/python scripts/d435i_registration.py outputs/integration/d435i_factory.json   # needs pyrealsense2
-.venv/bin/python scripts/recalibrate_d435i.py               # measures the pose, changes nothing
-.venv/bin/python scripts/recalibrate_d435i.py --activate    # adopts it in configs/stand_setup.json
+mkdir -p outputs/integration
+.venv/bin/python scripts/d435i_registration.py outputs/integration/d435i_factory.json
+.venv/bin/python scripts/d435i_table_pose.py --printed-grid
 ```
 
-The new folder under `outputs/lack_d435i/` holds `marker_pose.json` and `rgb.png`.
+Use the printed output folder under `outputs/lack_d435i/` in place of `POSE_FOLDER` below. Check the table outline and axes in `overlay.png` before adopting the saved pose.
+
+```bash
+.venv/bin/python scripts/recalibrate_d435i.py --use-existing POSE_FOLDER/marker_pose.json
+.venv/bin/python scripts/recalibrate_d435i.py --use-existing POSE_FOLDER/marker_pose.json --activate
+```
+
+Review any warnings before continuing. The second command updates `configs/stand_setup.json` if the checks pass. Running `recalibrate_d435i.py` without `--use-existing` reuses the intrinsics from the previous survey. Use that mode only with the same camera.
 
 ### 4.4 Table survey
 
@@ -143,16 +154,21 @@ The calibration sweep and the Hu push read the survey from a fixed place, so cop
 
 ### 4.5 Wrist cameras and joint map
 
-1. `scripts/wrist_intrinsics.py` measures the lens from a ChArUco board on a screen. Results go to `configs/wrist_camera.json` and `configs/wrist_camera_right.json`.
-2. `scripts/wrist_marker_capture.py --arm left` records the table marker while you move the arm by hand, with torque off.
-3. `scripts/fit_wrist_joint_map.py` fits the joint directions, zeros and base. Results are `configs/real_joint_map.yaml` and `configs/real_joint_map_right.yaml`.
+1. Run `scripts/wrist_intrinsics.py` separately for each camera with `--show-board` and `--device` set to its USB path from `configs/stand_setup.json`. Use `--output configs/wrist_camera.json` for the left camera and `--output configs/wrist_camera_right.json` for the right. The default output is the left file.
+2. Use `scripts/wrist_marker_capture.py` with `--arm left`, then `--arm right`. Record the table marker while moving each arm by hand with torque off.
+3. Run `scripts/fit_wrist_joint_map.py` separately with `--arm left` and `--arm right`. The corresponding outputs are `configs/real_joint_map.yaml` and `configs/real_joint_map_right.yaml`.
 
 ### 4.6 Automatic calibration sweep
 
-This made our arms accurate enough to pick tiles. Repeat it for each arm.
+Plan and check the sweep in simulation for each arm. On the lab machine, inspect the shared queue and reservations with `gpu-status` before submitting the planning job.
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 bash jobs/calib_plan_check.sh --arm right   # plans the sweep and tests it in simulation
+tspgpu -L calib_plan_check-right bash jobs/calib_plan_check.sh --arm right
+```
+
+Wait for the job to finish successfully and review the plan before any physical motion. Replace `plan_ID.json` with the plan it produced and `RUN_FOLDER` with the folder from the real sweep.
+
+```bash
 .venv/bin/python -m scripts.run_calibration --arm right --plan outputs/calibration/right/plan_ID.json
 PYTHONPATH=src:. .venv/bin/python -m scripts.calib_balanced --arm right RUN_FOLDER
 ```
@@ -176,32 +192,28 @@ This only reads the motors, so support the arms with torque off. It uses the LeR
 
 ## 5. Run
 
-Check that every file is there. This moves nothing:
+For a new rig, set the paths to your own pose, registration and arm check before checking the files. Replace the example paths with the ones from section 4. On the restored team rig the launcher uses its saved defaults.
+
+```bash
+export POSE=outputs/lack_d435i/table_DATE
+export REGISTRATION=outputs/integration/d435i_factory.json
+export ARM_CHECK=outputs/integration/arm_check_NUMBER
+```
+
+Check the files without starting the hardware, then inspect the cameras with motion disabled. Close the camera preview before starting the full demo.
 
 ```bash
 bash scripts/start_hubot.sh --check
-```
-
-First look at the cameras only, with no motion:
-
-```bash
 .venv/bin/python scripts/play_table.py --camera-debug
 ```
 
-Then the full demo. **Both arms move to their default position as soon as the page opens.**
+The lab uses the shared GPU queue through `tspgpu`. Before starting the full demo, check that the wrapper is available and inspect the shared queue and reservations with `gpu-status`. If the wrapper is missing, stop here on the lab machine. The launcher has an untested direct GPU fallback that bypasses the shared queue.
+
+**Both arms move to their default positions when the page opens.** Keep hands clear. To stop, press Ctrl+C and wait for the arms to fold.
 
 ```bash
 bash scripts/start_hubot.sh
 ```
-
-Stop it with Ctrl+C and wait for the arms to fold. For your own rig, set the three folders first:
-
-```bash
-POSE=outputs/lack_d435i/table_DATE REGISTRATION=outputs/integration/d435i_factory.json \
-ARM_CHECK=outputs/integration/arm_check_NUMBER bash scripts/start_hubot.sh
-```
-
-On our lab computer the detector goes through a shared GPU queue (`tspgpu`). When that command does not exist, `start_hubot.sh` starts the detector directly on the GPU number in `GPU`. This direct start has not been tried on the real table.
 
 ## 6. Tests
 

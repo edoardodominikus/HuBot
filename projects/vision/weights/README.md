@@ -5,7 +5,7 @@ All five are YOLO11s detectors for the 42 tile faces. Class order and names are 
 | File | Use it for | Trained from | Training data |
 | --- | --- | --- | --- |
 | `hubot_with_real3_1280.pt` | **Default.** The overhead D435i view of the rig, including the table with the printed grid paper. Run it at imgsz 1280 only | `hubot_with_real3.pt` | The same data as `hubot_with_real3.pt`, trained again at imgsz 1280 (the photos' own width) instead of 960 |
-| `hubot_with_real3.pt` | Previous default. Trained at 960 | `hubot_with_real2.pt` | Copy-paste, simulator and 205 labelled real photos from three sessions, among them 12 photos of the grid paper with no tiles |
+| `hubot_with_real3.pt` | Previous default. Trained at 960 | `hubot_with_real2.pt` | Copy-paste, simulator and 205 labelled real photos from three sessions, including empty grid photos |
 | `hubot_with_real2.pt` | Fallback and comparisons. Puts many boxes on the grid paper | `hubot_with_real.pt` | Copy-paste, simulator and 120 labelled real photos from two sessions, 23 of them empty-table negatives |
 | `hubot_with_real.pt` | Older fallback | `hubot_with_sim.pt` | Copy-paste, simulator and 36 labelled real photos |
 | `hubot_with_sim.pt` | Comparisons. Has not seen real photos | Mahjong-YOLO → `from_mahjong` | Copy-paste and simulator only |
@@ -45,15 +45,15 @@ The lineage is `assets/models/mahjong-yolo11s/yolo11s_best.pt`, then `from_mahjo
 
 ## Results
 
-**Generated validation set.** This set is mostly copy-paste and simulator images. The numbers are optimistic, and the rows use different val sets.
+**Generated validation set.** This set is mostly copy-paste and simulator images. The numbers are optimistic, and the rows use different val sets. The values below are the saved checkpoint metrics rounded to three decimal places.
 
 | Model | P | R | mAP50 | mAP50-95 |
 | --- | --- | --- | --- | --- |
 | `with_sim` | 0.970 | 0.940 | 0.983 | 0.850 |
 | `with_real` | 0.975 | 0.952 | 0.987 | 0.866 |
 | `with_real2` | 0.979 | 0.956 | 0.988 | 0.875 |
-| `with_real3` | 0.982 | 0.961 | 0.990 | 0.880 |
-| `with_real3_1280` | 0.986 | 0.977 | 0.994 | 0.895 |
+| `with_real3` | 0.982 | 0.961 | 0.990 | 0.881 |
+| `with_real3_1280` | 0.987 | 0.977 | 0.994 | 0.896 |
 
 **Real frames that no model trained on.** conf 0.4, class-agnostic NMS at IoU 0.6, imgsz 960. A prediction matches a label at IoU 0.5 or more. Each cell is correct / wrong class / missed / extra boxes.
 
@@ -83,7 +83,9 @@ Almost all of the extra boxes of `with_real2` on s003 sit on the grid paper's pr
 | s003 test | 288 | 284 / 4 / 0 / 0 | 285 / 1 / 2 / 0 | 287 / 0 / 1 / 0 | 287 / 1 / 0 / 0 |
 | s002 test | 207 | 203 / 4 / 0 / 0 | 206 / 1 / 0 / 0 | 205 / 1 / 1 / 0 | 207 / 0 / 0 / 1 |
 
-At 1280 the two remaining errors are a `3m` whose top stroke sits at the tile edge, read as `2m` (both models), and a `7m` boxed half on its neighbour and read as `3m`. The difference between the two models is a couple of tiles on 23 frames, so it is a small gain, in line with the val numbers.
+At 1280 the final model correctly classified 494 of 495 labelled tiles. It read one `3m` as `2m`, missed no tiles and produced one extra `3m` box near a `7m`. The previous model made two class errors and missed two tiles. The difference is small on these 23 photos.
+
+The test above used confidence 0.5 and NMS IoU 0.6. The [dashboard detector](../../../scripts/live_yolo.py) runs at 1280 with confidence 0.25 and class agnostic NMS IoU 0.7. The [game flow](../../../scripts/turn_flow.py) applies a further confidence threshold of 0.5 when assigning detections to cells. The standalone examples above use their own settings.
 
 ## Known weaknesses
 
